@@ -1,0 +1,471 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "2db424d08cb1e4b6e288",
+  "position": {
+    "x": 24,
+    "y": 472,
+    "z": 1000,
+    "height": 228,
+    "width": 1232,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "SourcePath"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.SourcePath",
+              "nativeQueryRef": "SourcePath",
+              "displayName": "Workbook"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "SourceRow"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.SourceRow",
+              "nativeQueryRef": "SourceRow",
+              "displayName": "Row"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "AssetName"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.AssetName",
+              "nativeQueryRef": "AssetName",
+              "displayName": "job_name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "Status"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.Status",
+              "nativeQueryRef": "Status",
+              "displayName": "Status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "Reason"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.Reason",
+              "nativeQueryRef": "Reason",
+              "displayName": "Reason / action"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "DriverNodeType"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.DriverNodeType",
+              "nativeQueryRef": "DriverNodeType",
+              "displayName": "driver_node_type"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "StartTime"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.StartTime",
+              "nativeQueryRef": "StartTime",
+              "displayName": "start_time"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "EndTime"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.EndTime",
+              "nativeQueryRef": "EndTime",
+              "displayName": "end_time"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "MaxWorkers"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.MaxWorkers",
+              "nativeQueryRef": "MaxWorkers",
+              "displayName": "max_w"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "AvgWorkers"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.AvgWorkers",
+              "nativeQueryRef": "AvgWorkers",
+              "displayName": "avg_w"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "DBUs"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.DBUs",
+              "nativeQueryRef": "DBUs",
+              "displayName": "dbus"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacityExcluded"
+                    }
+                  },
+                  "Property": "CostUsd"
+                }
+              },
+              "queryRef": "SourceCapacityExcluded.CostUsd",
+              "nativeQueryRef": "CostUsd",
+              "displayName": "cost_usd"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'fixedWidth'"
+                }
+              }
+            },
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "118D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.SourcePath"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "48D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.SourceRow"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "130D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.AssetName"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "134D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.Status"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "254D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.Reason"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "144D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.DriverNodeType"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "110D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.StartTime"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "110D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.EndTime"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "46D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.MaxWorkers"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "46D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.AvgWorkers"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "46D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.DBUs"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "46D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacityExcluded.CostUsd"
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Excluded invalid rows (auto-excluded from all Fabric & Databricks calculations)'"
+                }
+              }
+            },
+            "heading": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Heading3'"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

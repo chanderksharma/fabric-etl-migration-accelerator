@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Databricks Migration Assessment"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a8e4c1d9-5b72-4f38-9c61-2d8a7e4f1b09"
+  }
+}

@@ -1,0 +1,199 @@
+name: Promote Fabric ALM
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_stage:
+        description: Adjacent Fabric Deployment Pipeline target stage
+        required: true
+        default: Test
+        type: choice
+        options:
+          - Test
+          - Production
+      promotion_scope:
+        description: Selected items by default; All explicitly includes the source stage
+        required: false
+        default: Selected
+        type: choice
+        options:
+          - Selected
+          - All
+      selected_items:
+        description: 'JSON array, for example [{"name":"Notebook_1","type":"Notebook"}]'
+        required: false
+        default: "[]"
+        type: string
+      dependencies_reviewed:
+        description: Confirm Selected items include dependencies or target dependencies exist
+        required: false
+        default: false
+        type: boolean
+      deployment_note:
+        description: Fabric Deployment Pipeline audit note
+        required: false
+        default: Promote validated accelerator-generated Fabric items
+        type: string
+      use_preview_deployment_plan:
+        description: Use the configured preview Deployment Plan
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: fabric-alm-${{ vars.FABRIC_DEPLOYMENT_PIPELINE_ID || inputs.target_stage }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan Fabric ALM promotion
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_LABELS || '["self-hosted", "Windows", "X64"]') }}
+    timeout-minutes: 10
+    environment:
+      name: ${{ inputs.target_stage == 'Production' && 'test' || 'dev' }}
+    outputs:
+      promotion_plan: ${{ steps.plan.outputs.promotion_plan }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Plan Fabric ALM promotion
+        id: plan
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          FABRIC_DEPLOYMENT_PIPELINE_ID: ${{ vars.FABRIC_DEPLOYMENT_PIPELINE_ID }}
+          FABRIC_SOURCE_STAGE_NAME: ${{ inputs.target_stage == 'Production' && (vars.FABRIC_TEST_STAGE_NAME || 'Test') || (vars.FABRIC_DEV_STAGE_NAME || 'Development') }}
+          FABRIC_TARGET_STAGE_NAME: ${{ inputs.target_stage == 'Production' && (vars.FABRIC_PROD_STAGE_NAME || 'Production') || (vars.FABRIC_TEST_STAGE_NAME || 'Test') }}
+          FABRIC_VARIABLE_LIBRARY_NAME: ${{ vars.FABRIC_VARIABLE_LIBRARY_NAME }}
+          FABRIC_DEPLOYMENT_PLAN_ID: ${{ vars.FABRIC_DEPLOYMENT_PLAN_ID }}
+          FABRIC_DEPLOYMENT_NOTE: ${{ inputs.deployment_note }}
+          INPUT_ACTIVE_VALUE_SET_NAME: ${{ inputs.target_stage == 'Production' && (vars.FABRIC_PROD_VALUE_SET_NAME || 'prod') || (vars.FABRIC_TEST_VALUE_SET_NAME || 'test') }}
+          INPUT_PROMOTION_SCOPE: ${{ inputs.promotion_scope }}
+          INPUT_SELECTED_ITEMS: ${{ inputs.selected_items }}
+          INPUT_DEPENDENCIES_REVIEWED: ${{ inputs.dependencies_reviewed }}
+          INPUT_PREVIEW_DEPLOYMENT_PLAN: ${{ inputs.use_preview_deployment_plan }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:INPUT_PROMOTION_SCOPE -notin @('Selected', 'All')) {
+            throw 'promotion_scope must be Selected or All'
+          }
+          if ($env:INPUT_DEPENDENCIES_REVIEWED -notin @('true', 'false')) {
+            throw 'dependencies_reviewed must be true or false'
+          }
+          if ($env:INPUT_PREVIEW_DEPLOYMENT_PLAN -notin @('true', 'false')) {
+            throw 'use_preview_deployment_plan must be true or false'
+          }
+          $Parameters = @{
+            Operation = 'PlanPromotion'
+            DeploymentPipelineId = $env:FABRIC_DEPLOYMENT_PIPELINE_ID
+            SourceStageName = $env:FABRIC_SOURCE_STAGE_NAME
+            TargetStageName = $env:FABRIC_TARGET_STAGE_NAME
+            PromotionScope = $env:INPUT_PROMOTION_SCOPE
+            SelectedItemsJson = $env:INPUT_SELECTED_ITEMS
+            DependenciesReviewed = $env:INPUT_DEPENDENCIES_REVIEWED -eq 'true'
+            DeploymentNote = $env:FABRIC_DEPLOYMENT_NOTE
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:FABRIC_VARIABLE_LIBRARY_NAME)) {
+            $Parameters.VariableLibraryName = $env:FABRIC_VARIABLE_LIBRARY_NAME
+            $Parameters.ActiveValueSetName = $env:INPUT_ACTIVE_VALUE_SET_NAME
+          } else {
+            $Parameters.VariableLibraryName = ''
+            $Parameters.ActiveValueSetName = ''
+          }
+          if ($env:INPUT_PREVIEW_DEPLOYMENT_PLAN -eq 'true') {
+            $Parameters.DeploymentPlanId = $env:FABRIC_DEPLOYMENT_PLAN_ID
+            $Parameters.EnablePreviewDeploymentPlan = $true
+          } else {
+            $Parameters.DeploymentPlanId = ''
+          }
+          $PlanJson = (& ./scripts/Invoke-FabricAlm.ps1 @Parameters | Out-String).Trim()
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $Plan = $PlanJson | ConvertFrom-Json -ErrorAction Stop
+          $CompactPlan = $Plan | ConvertTo-Json -Depth 20 -Compress
+          if ([Text.Encoding]::UTF8.GetByteCount($CompactPlan) -gt 1MB) {
+            throw 'Promotion plan exceeds the output size limit'
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_OUTPUT)) {
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "promotion_plan=$CompactPlan" -Encoding utf8
+          }
+
+  promote:
+    name: Promote Fabric ALM stage
+    needs: plan
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_LABELS || '["self-hosted", "Windows", "X64"]') }}
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.target_stage == 'Production' && 'prod' || 'test' }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Promote reviewed Fabric ALM plan
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          FABRIC_DEPLOYMENT_PIPELINE_ID: ${{ vars.FABRIC_DEPLOYMENT_PIPELINE_ID }}
+          FABRIC_SOURCE_STAGE_NAME: ${{ inputs.target_stage == 'Production' && (vars.FABRIC_TEST_STAGE_NAME || 'Test') || (vars.FABRIC_DEV_STAGE_NAME || 'Development') }}
+          FABRIC_TARGET_STAGE_NAME: ${{ inputs.target_stage == 'Production' && (vars.FABRIC_PROD_STAGE_NAME || 'Production') || (vars.FABRIC_TEST_STAGE_NAME || 'Test') }}
+          FABRIC_VARIABLE_LIBRARY_NAME: ${{ vars.FABRIC_VARIABLE_LIBRARY_NAME }}
+          FABRIC_DEPLOYMENT_PLAN_ID: ${{ vars.FABRIC_DEPLOYMENT_PLAN_ID }}
+          FABRIC_DEPLOYMENT_NOTE: ${{ inputs.deployment_note }}
+          INPUT_ACTIVE_VALUE_SET_NAME: ${{ inputs.target_stage == 'Production' && (vars.FABRIC_PROD_VALUE_SET_NAME || 'prod') || (vars.FABRIC_TEST_VALUE_SET_NAME || 'test') }}
+          INPUT_PROMOTION_SCOPE: ${{ inputs.promotion_scope }}
+          INPUT_SELECTED_ITEMS: ${{ inputs.selected_items }}
+          INPUT_DEPENDENCIES_REVIEWED: ${{ inputs.dependencies_reviewed }}
+          INPUT_PREVIEW_DEPLOYMENT_PLAN: ${{ inputs.use_preview_deployment_plan }}
+          INPUT_REVIEWED_PLAN: ${{ needs.plan.outputs.promotion_plan }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:INPUT_PROMOTION_SCOPE -notin @('Selected', 'All')) {
+            throw 'promotion_scope must be Selected or All'
+          }
+          if ($env:INPUT_DEPENDENCIES_REVIEWED -notin @('true', 'false')) {
+            throw 'dependencies_reviewed must be true or false'
+          }
+          if ($env:INPUT_PREVIEW_DEPLOYMENT_PLAN -notin @('true', 'false')) {
+            throw 'use_preview_deployment_plan must be true or false'
+          }
+          if ([string]::IsNullOrWhiteSpace($env:INPUT_REVIEWED_PLAN)) {
+            throw 'A successful preflight promotion plan is required'
+          }
+          $Parameters = @{
+            Operation = 'Promote'
+            DeploymentPipelineId = $env:FABRIC_DEPLOYMENT_PIPELINE_ID
+            SourceStageName = $env:FABRIC_SOURCE_STAGE_NAME
+            TargetStageName = $env:FABRIC_TARGET_STAGE_NAME
+            PromotionScope = $env:INPUT_PROMOTION_SCOPE
+            SelectedItemsJson = $env:INPUT_SELECTED_ITEMS
+            DependenciesReviewed = $env:INPUT_DEPENDENCIES_REVIEWED -eq 'true'
+            ReviewedPlanJson = $env:INPUT_REVIEWED_PLAN
+            DeploymentNote = $env:FABRIC_DEPLOYMENT_NOTE
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:FABRIC_VARIABLE_LIBRARY_NAME)) {
+            $Parameters.VariableLibraryName = $env:FABRIC_VARIABLE_LIBRARY_NAME
+            $Parameters.ActiveValueSetName = $env:INPUT_ACTIVE_VALUE_SET_NAME
+          } else {
+            $Parameters.VariableLibraryName = ''
+            $Parameters.ActiveValueSetName = ''
+          }
+          if ($env:INPUT_PREVIEW_DEPLOYMENT_PLAN -eq 'true') {
+            $Parameters.DeploymentPlanId = $env:FABRIC_DEPLOYMENT_PLAN_ID
+            $Parameters.EnablePreviewDeploymentPlan = $true
+          } else {
+            $Parameters.DeploymentPlanId = ''
+          }
+          ./scripts/Invoke-FabricAlm.ps1 @Parameters
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

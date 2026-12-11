@@ -1,0 +1,20 @@
+EVALUATE
+CALCULATETABLE(
+    SUMMARIZECOLUMNS(
+        'SourceCapacityExcluded'[SourcePath],
+        'SourceCapacityExcluded'[SourceRow],
+        'SourceCapacityExcluded'[AssetName],
+        'SourceCapacityExcluded'[Status],
+        'SourceCapacityExcluded'[Reason],
+        'SourceCapacityExcluded'[StartTime],
+        'SourceCapacityExcluded'[EndTime],
+        'SourceCapacityExcluded'[DriverNodeType],
+        'SourceCapacityExcluded'[MaxWorkers],
+        'SourceCapacityExcluded'[AvgWorkers],
+        'SourceCapacityExcluded'[DBUs],
+        'SourceCapacityExcluded'[CostUsd],
+        "RowCount", COUNTROWS('SourceCapacityExcluded')
+    ),
+    'AssessmentRun'[IsLatestCompletedRun] = TRUE()
+)
+ORDER BY 'SourceCapacityExcluded'[SourcePath] ASC, 'SourceCapacityExcluded'[SourceRow] ASC

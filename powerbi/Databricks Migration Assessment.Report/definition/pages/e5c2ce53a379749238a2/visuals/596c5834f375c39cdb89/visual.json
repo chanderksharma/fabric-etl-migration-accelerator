@@ -1,0 +1,207 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "596c5834f375c39cdb89",
+  "position": {
+    "x": 24,
+    "y": 96,
+    "z": 1000,
+    "height": 116,
+    "width": 1232,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Included Source Runs KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Included Source Runs KPI",
+              "nativeQueryRef": "Included Source Runs KPI",
+              "displayName": "Included Runs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Invalid Source Runs KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Invalid Source Runs KPI",
+              "nativeQueryRef": "Invalid Source Runs KPI",
+              "displayName": "Invalid Auto-Excluded"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Incomplete Source Runs KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Incomplete Source Runs KPI",
+              "nativeQueryRef": "Incomplete Source Runs KPI",
+              "displayName": "Incomplete Ignored"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Manually Excluded Runs KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Manually Excluded Runs KPI",
+              "nativeQueryRef": "Manually Excluded Runs KPI",
+              "displayName": "Manually Excluded"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Valid Source Run Rate % KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Valid Source Run Rate % KPI",
+              "nativeQueryRef": "Valid Source Run Rate % KPI",
+              "displayName": "Valid Run Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Unpriced Valid Runs KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Unpriced Valid Runs KPI",
+              "nativeQueryRef": "Unpriced Valid Runs KPI",
+              "displayName": "Unpriced Valid Runs"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "22D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "label": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "layout": [
+        {
+          "properties": {
+            "columnCount": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            },
+            "rowCount": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "maxTiles": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            },
+            "autoGrid": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ]
+    }
+  }
+}

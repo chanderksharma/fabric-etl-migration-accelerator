@@ -1,0 +1,192 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "527e06c82e79bc9d214b",
+  "position": {
+    "x": 24,
+    "y": 96,
+    "z": 1000,
+    "height": 116,
+    "width": 1232,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Recommended Source SKU KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Recommended Source SKU KPI",
+              "nativeQueryRef": "Recommended Source SKU KPI",
+              "displayName": "Smoothed Minimum SKU"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Included Source Runs KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Included Source Runs KPI",
+              "nativeQueryRef": "Included Source Runs KPI",
+              "displayName": "Included Runs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Invalid Source Runs KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Invalid Source Runs KPI",
+              "nativeQueryRef": "Invalid Source Runs KPI",
+              "displayName": "Invalid Auto-Excluded"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Observed Spark CU-Hours KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Observed Spark CU-Hours KPI",
+              "nativeQueryRef": "Observed Spark CU-Hours KPI",
+              "displayName": "Observed Spark CU-h"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Reported Source DBUs KPI"
+                }
+              },
+              "queryRef": "SourceCapacity.Reported Source DBUs KPI",
+              "nativeQueryRef": "Reported Source DBUs KPI",
+              "displayName": "Reported DBUs"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "22D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "label": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "layout": [
+        {
+          "properties": {
+            "columnCount": {
+              "expr": {
+                "Literal": {
+                  "Value": "5D"
+                }
+              }
+            },
+            "rowCount": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "maxTiles": {
+              "expr": {
+                "Literal": {
+                  "Value": "5D"
+                }
+              }
+            },
+            "autoGrid": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ]
+    }
+  }
+}

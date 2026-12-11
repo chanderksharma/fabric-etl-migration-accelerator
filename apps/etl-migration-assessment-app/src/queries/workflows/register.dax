@@ -1,0 +1,25 @@
+EVALUATE
+CALCULATETABLE(
+    SUMMARIZECOLUMNS(
+        'WorkflowAssessment'[WorkflowKey],
+        'WorkflowAssessment'[WorkflowPath],
+        'WorkflowAssessment'[SourcePlatform],
+        'WorkflowAssessment'[BusinessDomain],
+        'WorkflowAssessment'[BusinessOwner],
+        'WorkflowAssessment'[AssetType],
+        'WorkflowAssessment'[NativeId],
+        'WorkflowAssessment'[Folder],
+        'WorkflowAssessment'[ToolCount],
+        'WorkflowAssessment'[ConnectionCount],
+        'WorkflowAssessment'[ComplexityScore],
+        'WorkflowAssessment'[ComplexityBand],
+        'WorkflowAssessment'[RecommendedTarget],
+        'WorkflowAssessment'[MigrationWave],
+        'WorkflowAssessment'[RecommendationReason],
+        'WorkflowAssessment'[EstimatedEffortDays],
+        'WorkflowAssessment'[RegistryVersion],
+        "Assets", [Assessed Assets]
+    ),
+    'AssessmentRun'[IsLatestCompletedRun] = TRUE()
+)
+ORDER BY 'WorkflowAssessment'[ComplexityScore] DESC, 'WorkflowAssessment'[WorkflowPath] ASC

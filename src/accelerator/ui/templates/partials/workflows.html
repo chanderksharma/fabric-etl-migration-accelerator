@@ -1,0 +1,89 @@
+<div class="page-header">
+  <div>
+    <h1>Workflows Register</h1>
+    <p>Implementation Route is the expected Fabric build pattern, not a destination platform. Custom build means automated code generation is not available.</p>
+  </div>
+  {% if run %}
+  <span class="badge {% if run.routing_basis == 'compiler_confirmed' %}badge-ok{% else %}badge-info{% endif %}">
+    {{ run.routing_basis }}
+  </span>
+  {% endif %}
+</div>
+
+{% if not run or not run.result %}
+<div class="card"><div class="empty-inline">Select a completed assessment run to inspect workflows.</div></div>
+{% else %}
+<div class="card">
+  <form class="form-row" hx-get="/ui/workflows" hx-target="#stage" hx-swap="innerHTML">
+    <input type="hidden" name="run_id" value="{{ run.id }}" />
+    <input type="hidden" name="business_domain" value="{{ business_domain }}" />
+    <div class="field">
+      <label for="wf-search">Search Workflow</label>
+      <input id="wf-search" name="q" type="search" value="{{ q }}" placeholder="Filter by path or tool…" />
+    </div>
+    <div class="field" style="max-width: 180px;">
+      <label for="wf-wave">Wave</label>
+      <select id="wf-wave" name="wave">
+        <option value="">All waves</option>
+        {% for w in wave_options %}
+        <option value="{{ w }}" {% if w == wave %}selected{% endif %}>{{ w | wave_label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" style="max-width: 220px;">
+      <label for="wf-target">Implementation Route</label>
+      <select id="wf-target" name="target">
+        <option value="">All routes</option>
+        {% for t in target_options %}
+        <option value="{{ t }}" {% if t == target %}selected{% endif %}>{{ t | implementation_route }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Workflow</th>
+          <th>Source</th>
+          <th>Business Domain</th>
+          <th>Owner</th>
+          <th>Complexity</th>
+          <th>Wave</th>
+          <th>Implementation Route</th>
+          {% if feature_flags.estimated_person_days %}<th>Effort (d)</th>{% endif %}
+          <th>Tool Review</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for idx, wf in workflows %}
+        <tr class="clickable"
+          hx-get="/ui/runs/{{ run.id }}/workflows/{{ idx }}/drawer?tab=summary"
+          hx-target="#drawer-host"
+          hx-swap="innerHTML">
+          <td><strong>{{ wf.path }}</strong></td>
+          <td><span class="badge">{{ wf.source_product }}</span></td>
+          <td>{{ wf.business_domain }}</td>
+          <td>{{ wf.business_owner }}</td>
+          <td>{{ wf.complexity_band }} ({{ wf.complexity_score }})</td>
+          <td><span class="badge badge-info">{{ wf.migration_wave | wave_label }}</span></td>
+          <td>{{ wf.recommended_target | implementation_route }}</td>
+          {% if feature_flags.estimated_person_days %}<td>{{ wf.estimated_effort_days }}</td>{% endif %}
+          <td>
+            {% if wf.unsupported_tools %}
+            <span class="badge badge-warn">{{ wf.unsupported_tools | length }}</span>
+            {% else %}
+            <span class="badge badge-ok">0</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7"><div class="empty-inline">No workflows match the selected filters.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}

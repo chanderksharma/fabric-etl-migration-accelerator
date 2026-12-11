@@ -1,0 +1,581 @@
+<div class="page-header">
+  <div>
+    <h1>Fabric Capacity Estimate</h1>
+    {% if source_estimates %}
+    <p>Databricks job telemetry translated into a practical Fabric Spark starting capacity.</p>
+    {% else %}
+    <p>Deterministic F-SKU capacity model (v{{ estimate.model_version if estimate else '3.3.0' }}) for Dataflow Gen2, Fabric Notebook, Pipeline, and Mixed workloads.</p>
+    {% endif %}
+  </div>
+  {% if run and run.status == 'completed' %}
+  <div class="btn-row">
+    {% if source_estimates %}
+    <a class="btn btn-sm" href="/api/runs/{{ run.id }}/source-capacity?business_domain={{ business_domain | urlencode }}">Export Source Capacity JSON</a>
+    {% if source_estimates[0].excluded_rows %}
+    <a class="btn btn-sm" href="/api/runs/{{ run.id }}/source-capacity/invalid-rows.csv?business_domain={{ business_domain | urlencode }}">Export Invalid Rows CSV</a>
+    {% endif %}
+    {% else %}
+    <a class="btn btn-sm" href="/api/runs/{{ run.id }}/capacity/export?format=json&amp;business_domain={{ business_domain | urlencode }}">Export JSON</a>
+    <a class="btn btn-sm" href="/api/runs/{{ run.id }}/capacity/export?format=csv&amp;business_domain={{ business_domain | urlencode }}">Export Capacity CSV</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if run and source_estimates %}
+{% set source_estimate = source_estimates[0] %}
+{% set metrics = source_estimate.summary_metrics %}
+{% set invalid_runs = metrics.get('invalid_runs', source_estimate.excluded_count) | int %}
+{% set incomplete_runs = metrics.get('incomplete_runs', 0) | int %}
+{% set optimized = source_estimate.recommendations | selectattr('scenario', 'equalto', 'Optimized') | first %}
+{% set balance = source_estimate.recommendations | selectattr('scenario', 'equalto', 'Balance') | first %}
+{% set peak = source_estimate.recommendations | selectattr('scenario', 'equalto', 'Peak') | first %}
+<div class="card" style="border-left: 4px solid var(--accent);">
+  <div class="page-header" style="margin-bottom: 4px;">
+    <h2 style="margin: 0;">Projected F-SKU (Balanced): {{ balance.recommended_tier if balance else 'Blocked' }}</h2>
+    <span class="badge {% if source_estimate.status == 'provisional' %}badge-warn{% else %}badge-err{% endif %}">
+      {{ 'Pilot before purchase' if source_estimate.status == 'provisional' else source_estimate.status | title }}
+    </span>
+  </div>
+  <p style="margin: 0; color: var(--muted); font-size: 13px;">
+    Balanced provides midpoint operational headroom between Smoothed Minimum and Peak
+    overlapping demand. Compare Smoothed Minimum, Balanced, and Peak below and validate
+    with a representative pilot before purchase.
+  </p>
+</div>
+
+{% if invalid_runs > 0 %}
+<div class="banner banner-warn">
+  <div>
+    <strong>{{ invalid_runs }} invalid row{{ '' if invalid_runs == 1 else 's' }} auto-excluded</strong>
+    — Excluded rows contribute zero DBUs, cost, CU-hours, and VM allocations.
+    Review the <strong>Excluded Invalid Rows</strong> table below and fix the source values on <code>Job Inputs</code>.
+  </div>
+</div>
+{% endif %}
+
+{% if incomplete_runs > 0 %}
+<div class="banner banner-info">
+  <div>
+    <strong>{{ incomplete_runs }} incomplete input row{{ '' if incomplete_runs == 1 else 's' }} ignored</strong>
+    — Half-entered or blank rows awaiting input do not affect Fabric or Databricks results.
+  </div>
+</div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Smoothed Minimum</div>
+    <div class="kpi-value">{{ optimized.recommended_tier if optimized else 'Blocked' }}</div>
+    <div class="kpi-sub">{{ optimized.required_units | round(2) if optimized else 0 }} CUs · burst-dependent minimum starting point</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Balanced</div>
+    <div class="kpi-value">{{ balance.recommended_tier if balance else 'N/A' }}</div>
+    <div class="kpi-sub">{{ balance.required_units | round(2) if balance else 0 }} CUs · midpoint between smoothed minimum and peak</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Peak</div>
+    <div class="kpi-value">{{ peak.recommended_tier if peak else 'N/A' }}</div>
+    <div class="kpi-sub">{{ peak.required_units | round(2) if peak else 0 }} CUs · covers maximum overlapping demand</div>
+  </div>
+</div>
+
+{% if metrics.get('pricing_included') == 'true' %}
+{% set fabric_payg_monthly = metrics.get('fabric_balanced_payg_cost_monthly', metrics.get('fabric_payg_cost_monthly', 0)) %}
+{% set fabric_1y_monthly = metrics.get('fabric_balanced_1y_cost_monthly', metrics.get('fabric_1y_cost_monthly', 0)) %}
+<div class="card" style="border-left: 4px solid var(--ok);">
+  <div class="page-header" style="margin-bottom: 8px;">
+    <div>
+      <h2 style="margin: 0;">Estimated Fabric compute cost</h2>
+      <p style="margin: 2px 0 0; color: var(--muted); font-size: 12.5px;">
+        USD · {{ metrics.get('pricing_region', 'region not supplied') | replace('westeurope', 'West Europe') }} ·
+        {{ metrics.get('pricing_basis', 'pricing basis not supplied') }} ·
+        {{ metrics.get('pricing_source', 'Azure Retail List Pricing') }}
+      </p>
+    </div>
+    <span class="badge badge-ok">1-year reservation included</span>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">1-year reserved capacity</div>
+      <div class="kpi-value">{{ '${:,.2f}'.format(fabric_1y_monthly) }}</div>
+      <div class="kpi-sub">Estimated monthly compute for {{ balance.recommended_tier if balance else 'the Balanced SKU' }} (Balanced)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">PAYG comparison</div>
+      <div class="kpi-value">{{ '${:,.2f}'.format(fabric_payg_monthly) }}</div>
+      <div class="kpi-sub">Same SKU without the 1-year reservation</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Databricks compute cost</div>
+      <div class="kpi-value">{{ '${:,.2f}'.format(metrics.get('source_total_1y_cost_observed', 0)) }}</div>
+      <div class="kpi-sub">Uploaded {{ metrics.get('reporting_period_hours', 0) | round(0) | int }}-hour period; DBUs plus 1-year VM rates</div>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top: 14px;">
+    <div>
+      <h3 style="margin-top: 0;">Databricks source cost for the uploaded period</h3>
+      <div class="fact-grid">
+        <div class="fact">
+          <span>
+            DBU scenario cost
+            {% if metrics.get('dbu_selected_unit_rate') is not none %}
+            ({{ '${:,.4f}'.format(metrics.get('dbu_selected_unit_rate', 0)) }}/DBU{% if metrics.get('dbu_discount') is not none %}, {{ '{:.1f}%'.format(metrics.get('dbu_discount', 0) * 100) }} discount{% endif %})
+            {% endif %}
+          </span>
+          <strong>{{ '${:,.2f}'.format(metrics.get('source_dbu_cost_observed', 0)) }}</strong>
+        </div>
+        <div class="fact">
+          <span>
+            VM cost using 1-year rates
+            {% if metrics.get('vm_ri_discount') is not none %}
+            ({{ '{:.0f}%'.format(metrics.get('vm_ri_discount', 0) * 100) }} RI discount)
+            {% endif %}
+          </span>
+          <strong>{{ '${:,.2f}'.format(metrics.get('source_vm_1y_cost_observed', 0)) }}</strong>
+        </div>
+        <div class="fact">
+          <span>
+            VM cost using PAYG rates
+            {% if metrics.get('vm_payg_discount') is not none %}
+            ({{ '{:.0f}%'.format(metrics.get('vm_payg_discount', 0) * 100) }} PAYG discount)
+            {% endif %}
+          </span>
+          <strong>{{ '${:,.2f}'.format(metrics.get('source_vm_payg_cost_observed', 0)) }}</strong>
+        </div>
+        {% if metrics.get('source_vm_3y_cost_observed') is not none %}
+        <div class="fact">
+          <span>
+            VM cost using 3-year rates
+            {% if metrics.get('vm_ri_discount') is not none %}
+            ({{ '{:.0f}%'.format(metrics.get('vm_ri_discount', 0) * 100) }} RI discount)
+            {% endif %}
+          </span>
+          <strong>{{ '${:,.2f}'.format(metrics.get('source_vm_3y_cost_observed', 0)) }}</strong>
+        </div>
+        {% endif %}
+        <div class="fact"><span>Total with 1-year VM rates</span><strong>{{ '${:,.2f}'.format(metrics.get('source_total_1y_cost_observed', 0)) }}</strong></div>
+        <div class="fact"><span>Total with PAYG VM rates</span><strong>{{ '${:,.2f}'.format(metrics.get('source_total_payg_cost_observed', 0)) }}</strong></div>
+        {% if metrics.get('source_total_3y_cost_observed') is not none %}
+        <div class="fact"><span>Total with 3-year VM rates</span><strong>{{ '${:,.2f}'.format(metrics.get('source_total_3y_cost_observed', 0)) }}</strong></div>
+        {% endif %}
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top: 0;">Comparison scope</h3>
+      <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--muted);">
+        <li>Fabric values are monthly capacity commitments for the projected Balanced F-SKU.</li>
+        <li>Databricks values cover only the uploaded {{ metrics.get('reporting_period_hours', 0) | round(0) | int }}-hour extract period; they are not monthly extrapolations.</li>
+        <li>VM cost uses driver plus average-worker hours and the {{ metrics.get('pricing_source', 'Azure Retail List Pricing') }} rates.</li>
+        {% if metrics.get('dbu_discount') is not none or metrics.get('vm_payg_discount') is not none or metrics.get('vm_ri_discount') is not none %}
+        <li>
+          Applied Databricks discounts ({{ metrics.get('pricing_basis', 'Azure Retail list') }}):
+          {% if metrics.get('dbu_discount') is not none %}DBU {{ '{:.1f}%'.format(metrics.get('dbu_discount', 0) * 100) }}{% if metrics.get('dbu_list_unit_rate') is not none %} off {{ '${:,.2f}'.format(metrics.get('dbu_list_unit_rate', 0)) }} list{% endif %}{% endif %}{% if metrics.get('vm_payg_discount') is not none %} · VM PAYG {{ '{:.0f}%'.format(metrics.get('vm_payg_discount', 0) * 100) }}{% endif %}{% if metrics.get('vm_ri_discount') is not none %} · VM 1Y/3Y RI {{ '{:.0f}%'.format(metrics.get('vm_ri_discount', 0) * 100) }}{% endif %}.
+        </li>
+        {% endif %}
+        <li>Compute only: storage, networking, non-Spark workloads, and support are excluded.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% elif metrics.get('pricing_included') == 'partial' %}
+<div class="banner banner-warn">
+  {{ metrics.get('pricing_source', 'Pricing catalog') }} is active, but {{ metrics.get('pricing_unmapped_runs', 0) }}
+  included run(s) use valid Databricks VM SKU(s) without complete rates in the pricing catalog
+  {% if metrics.get('pricing_unmapped_skus') %}
+  (<code>{{ metrics.get('pricing_unmapped_skus') }}</code>)
+  {% endif %}.
+  Fabric capacity sizing includes them using verified vCPU counts, while cost totals are withheld until rates are supplied.
+</div>
+{% else %}
+<div class="banner banner-info">
+  <strong>Pricing is not available for this run.</strong>
+  Supply a complete pricing catalog to add PAYG, 1-year reservation, DBU, and VM cost comparisons.
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>How the three Fabric scenarios differ</h2>
+  <div class="focus-list">
+    <div class="focus-item">
+      <div>
+        <strong>Smoothed Minimum</strong>
+        <span>Uses workload timing, the largest individual job, daily processing volume, and Fabric Spark burst capacity to minimize committed capacity.</span>
+      </div>
+      <span class="badge badge-info">{{ optimized.recommended_tier if optimized else 'Blocked' }}</span>
+    </div>
+    <div class="focus-item">
+      <div>
+        <strong>Balanced</strong>
+        <span>Uses the midpoint between smoothed minimum demand and maximum overlapping demand for additional operational headroom.</span>
+      </div>
+      <span class="badge badge-info">{{ balance.recommended_tier if balance else 'N/A' }}</span>
+    </div>
+    <div class="focus-item">
+      <div>
+        <strong>Peak</strong>
+        <span>Sizes for the busiest observed overlap. Use it only when peak concurrency must fit without schedule optimization.</span>
+      </div>
+      <span class="badge badge-info">{{ peak.recommended_tier if peak else 'N/A' }}</span>
+    </div>
+  </div>
+  <p style="margin: 12px 0 0; color: var(--muted); font-size: 12.5px;">
+    <strong>Non-burst reference: {{ metrics.get('base_fit_sku', 'N/A') }}.</strong>
+    It assumes the workload must fit inside the SKU's steady capacity without
+    using Fabric Spark's temporary burst allowance. It is shown for comparison
+    alongside the three sizing scenarios.
+  </p>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Workload analyzed</h2>
+    <div class="fact-grid">
+      <div class="fact"><span>Job runs analyzed</span><strong>{{ source_estimate.modeled_count }}</strong></div>
+      <div class="fact"><span>Job runs excluded</span><strong>{{ source_estimate.excluded_count }}</strong></div>
+      {% if incomplete_runs > 0 %}
+      <div class="fact"><span>Incomplete rows ignored</span><strong>{{ incomplete_runs }}</strong></div>
+      {% endif %}
+      <div class="fact"><span>Estimated Fabric work</span><strong>{{ metrics.get('observed_spark_cu_hours', 0) | round(2) }} CU-h</strong></div>
+      <div class="fact"><span>Source consumption</span><strong>{{ metrics.get('reported_dbus', 0) | round(2) }} DBUs</strong></div>
+      <div class="fact"><span>Active schedule coverage</span><strong>{{ metrics.get('observed_scheduled_hours', 0) | round(2) }} h</strong></div>
+      <div class="fact"><span>Long-running jobs flagged</span><strong>{{ metrics.get('long_run_warnings', 0) }}</strong></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Key demand evidence</h2>
+    <div class="fact-grid">
+      <div class="fact"><span>Busiest overlapping demand</span><strong>{{ metrics.get('peak_average_allocation_cus', 0) | round(2) }} CUs</strong></div>
+      <div class="fact"><span>Maximum worker envelope</span><strong>{{ metrics.get('peak_maximum_worker_cus', 0) | round(2) }} CUs</strong></div>
+      <div class="fact"><span>Busiest 24-hour workload</span><strong>{{ metrics.get('worst_rolling_24h_cu_hours', 0) | round(2) }} CU-h</strong></div>
+      <div class="fact"><span>Worker-count assumption</span><strong>{{ metrics.get('worker_scenario', 'unknown') | title }}</strong></div>
+      <div class="fact"><span>VM catalog mapping</span><strong>{{ 'Embedded VM catalog' if metrics.get('vm_mapping_method') == 'embedded_vm_catalog' else 'Built-in Azure Databricks catalog' }}</strong></div>
+      <div class="fact"><span>Calculation version</span><strong>v{{ source_estimate.model_version }}</strong></div>
+    </div>
+  </div>
+</div>
+
+{% if source_estimate.excluded_rows %}
+<div class="card">
+  <div class="page-header" style="margin-bottom: 8px;">
+    <div>
+      <h2 style="margin: 0;">Excluded Invalid Rows</h2>
+      <p style="margin: 2px 0 0; color: var(--muted); font-size: 12.5px;">
+        Auto-excluded from all Fabric and Databricks calculations. Fix the source values on <code>Job Inputs</code> to include these executions.
+        {% if metrics.get('excluded_rows_truncated') == 'true' %}
+        Showing first {{ source_estimate.excluded_rows | length }} of {{ invalid_runs }} invalid rows.
+        {% endif %}
+      </p>
+    </div>
+    <span class="badge badge-warn">{{ invalid_runs }} auto-excluded</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Source row</th>
+          <th>job_name</th>
+          <th>Status</th>
+          <th>Reason / action</th>
+          <th>start_time</th>
+          <th>end_time</th>
+          <th>driver_node_type</th>
+          <th>max_workers</th>
+          <th>avg_workers</th>
+          <th>dbus</th>
+          <th>cost_usd</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in source_estimate.excluded_rows %}
+        <tr>
+          <td>{{ row.source_row if row.source_row is not none else '—' }}</td>
+          <td>{{ row.asset_name or '—' }}</td>
+          <td><span class="badge badge-warn">{{ row.status }}</span></td>
+          <td>{{ row.reason }}</td>
+          <td>{{ row.details.get('start_time') if row.details.get('start_time') is not none else '—' }}</td>
+          <td>{{ row.details.get('end_time') if row.details.get('end_time') is not none else '—' }}</td>
+          <td>{{ row.details.get('driver_node_type') if row.details.get('driver_node_type') is not none else '—' }}</td>
+          <td>{{ row.details.get('max_workers') if row.details.get('max_workers') is not none else '—' }}</td>
+          <td>{{ row.details.get('avg_workers') if row.details.get('avg_workers') is not none else '—' }}</td>
+          <td>{{ row.details.get('dbus') if row.details.get('dbus') is not none else '—' }}</td>
+          <td>{{ row.details.get('cost_usd') if row.details.get('cost_usd') is not none else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="banner banner-info">
+  <strong>Before choosing a SKU:</strong> validate worker-to-vCore mappings,
+  representative runtimes, overlapping job schedules, and measured Fabric CU
+  consumption in a pilot.
+  {% if metrics.get('pricing_included') == 'true' %}
+  Compute pricing ({{ metrics.get('pricing_basis', 'Azure Retail list') }}) is included; storage, network, non-Spark workloads, and
+  Autoscale Billing for Spark remain excluded.
+  {% else %}
+  Pricing, storage, network, non-Spark workloads, and Autoscale Billing for
+  Spark are not included.
+  {% endif %}
+</div>
+{% elif not run or not estimate %}
+<div class="card"><div class="empty-inline">Select a completed assessment run to model Fabric capacity.</div></div>
+{% else %}
+{% if error %}
+<div class="banner banner-err"><span>{{ error }}</span></div>
+{% endif %}
+{% if saved_notice %}
+<div class="banner banner-ok"><span>{{ saved_notice }}</span></div>
+{% endif %}
+
+{% set billing_mode = estimate.settings.spark_billing_mode %}
+{% set optimized = estimate.scenarios | selectattr('name', 'equalto', 'Optimized') | first %}
+{% set balance = estimate.scenarios | selectattr('name', 'equalto', 'Balance') | first %}
+{% set peak = estimate.scenarios | selectattr('name', 'equalto', 'Peak') | first %}
+<div class="card" style="border-left: 4px solid var(--accent);">
+  <div class="page-header" style="margin-bottom: 4px;">
+    <h2 style="margin: 0;">
+      {% if estimate.status == 'not_available' %}
+      No workflows are eligible for this model
+      {% else %}
+      Projected F-SKU (Balanced): {{ projected_sku }}
+      {% endif %}
+    </h2>
+    <span class="badge {% if estimate.status == 'planning_estimate' %}badge-ok{% elif estimate.status == 'inputs_required' %}badge-warn{% else %}badge-err{% endif %}">
+      {{ 'Preliminary (confirmed)' if estimate.status == 'planning_estimate' else ('Default assumptions' if estimate.status == 'inputs_required' else 'Not available') }}
+    </span>
+  </div>
+  <p style="margin: 0; color: var(--muted); font-size: 13px;">
+    {% if estimate.status == 'inputs_required' %}
+    {{ estimate.unconfirmed_count }} modeled workflow(s) currently use initial defaults (Daily, 1,000 rows). Edit refresh intervals, row counts, or Spark presets below and click <strong>Save &amp; Recalculate</strong> to confirm.
+    {% else %}
+    Balanced adds operational surge headroom and moderate concurrent batch overlap on the F-SKU ladder. Compare Smoothed Minimum, Balanced, and Peak below and validate representative workloads with Fabric Capacity Metrics before purchase commitments.
+    {% endif %}
+  </p>
+</div>
+
+<div class="kpi-grid">
+  {% for scenario in estimate.scenarios %}
+  <div class="kpi">
+    <div class="kpi-label">
+      {{ 'Smoothed Minimum' if scenario.name == 'Optimized' else ('Balanced' if scenario.name == 'Balance' else 'Peak') }}
+    </div>
+    <div class="kpi-value">{{ scenario.recommended_sku }}</div>
+    <div class="kpi-sub">
+      {{ scenario.required_cu | round(2) }} required CUs
+      {% if scenario.one_year_ri_monthly_usd is not none %}
+      · 1-year {{ '${:,.2f}'.format(scenario.one_year_ri_monthly_usd) }}/month
+      · PAYG {{ '${:,.2f}'.format(scenario.payg_monthly_usd) }}/month
+      {% else %}
+      · Price not available in pricing catalog
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="page-header" style="margin-bottom: 10px;">
+    <div>
+      <h2 style="margin: 0;">How the three Fabric scenarios differ</h2>
+      <p style="margin: 2px 0 0; color: var(--muted); font-size: 12.5px;">
+        USD · {{ estimate.pricing_region }} · {{ estimate.pricing_basis }} · {{ estimate.pricing_source }}
+      </p>
+    </div>
+  </div>
+  <div class="focus-list">
+    <div class="focus-item">
+      <div>
+        <strong>Smoothed Minimum</strong>
+        <span>Uses Fabric 24-hour background smoothing plus hourly-staggered concurrency under native burst ceilings (12× Dataflow/engine burst, 3× Spark burst vCores) and interactive demand.</span>
+      </div>
+      <span class="badge badge-info">{{ optimized.recommended_sku if optimized else 'N/A' }}</span>
+    </div>
+    <div class="focus-item">
+      <div>
+        <strong>Balanced</strong>
+        <span>Adds operational surge headroom and moderate concurrent batch overlap on the F-SKU ladder.</span>
+      </div>
+      <span class="badge badge-info">{{ balance.recommended_sku if balance else 'N/A' }}</span>
+    </div>
+    <div class="focus-item">
+      <div>
+        <strong>Peak</strong>
+        <span>Sizes for up to {{ estimate.settings.peak_concurrency_percent | round(0) | int }}% concurrent batch overlap and peak-day surge headroom.</span>
+      </div>
+      <span class="badge badge-info">{{ peak.recommended_sku if peak else 'N/A' }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Base F-SKU Monthly Demand</div>
+    <div class="kpi-value">{{ estimate.monthly_cu_hours | round(1) }}</div>
+    <div class="kpi-sub">{{ 'CU-hours (Dataflow + Pipeline)' if billing_mode == 'autoscale' else 'CU-hours across modeled workflows' }}</div>
+  </div>
+  {% if billing_mode == 'autoscale' %}
+  <div class="kpi">
+    <div class="kpi-label">Autoscale Spark Demand</div>
+    <div class="kpi-value">{{ estimate.autoscale_spark_monthly_cu_hours | round(1) }}</div>
+    <div class="kpi-sub">Spark CU-hours/month billed separately</div>
+  </div>
+  {% endif %}
+</div>
+
+<form hx-post="/ui/capacity" hx-target="#stage" hx-swap="innerHTML">
+  <input type="hidden" name="run_id" value="{{ run.id }}" />
+  <input type="hidden" name="business_domain" value="{{ business_domain }}" />
+
+  <div class="card">
+    <h2>Portfolio &amp; Spark Billing Settings</h2>
+    <div class="form-row">
+      <div class="field">
+        <label for="cap-billing-mode">Spark Notebook Billing Mode</label>
+        <select id="cap-billing-mode" name="spark_billing_mode">
+          <option value="capacity" {% if billing_mode == 'capacity' %}selected{% endif %}>Include in F-SKU (Default)</option>
+          <option value="autoscale" {% if billing_mode == 'autoscale' %}selected{% endif %}>Autoscale Billing for Spark</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cap-users">Interactive Users (0 = ETL-only)</label>
+        <input id="cap-users" name="active_users_per_day" type="number" min="0" value="{{ estimate.settings.peak_concurrent_users }}" />
+      </div>
+      <div class="field">
+        <label for="cap-days">Days / Month</label>
+        <input id="cap-days" name="days_per_month" type="number" min="1" max="366" value="{{ estimate.settings.days_per_month }}" />
+      </div>
+      <div class="field">
+        <label for="cap-util">Target Utilization (0–1)</label>
+        <input id="cap-util" name="target_utilization" type="number" step="0.05" min="0.1" max="1" value="{{ estimate.settings.target_utilization }}" />
+      </div>
+      <div class="field">
+        <label for="cap-overlap">Peak Overlap (%)</label>
+        <input id="cap-overlap" name="peak_concurrency_percent" type="number" min="5" max="100" step="5" value="{{ estimate.settings.peak_concurrency_percent | round(0) | int }}" />
+      </div>
+      <button type="submit" class="btn btn-primary">Save &amp; Recalculate</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="page-header" style="margin-bottom: 10px;">
+      <div>
+        <h2 style="margin: 0;">Editable Workflow Operational Inputs ({{ estimate.workflows | length }})</h2>
+        <p style="margin: 2px 0 0; color: var(--muted); font-size: 12.5px;">
+          Adjust run frequency, source rows per run, Spark vCores, and optional notebook runtime per workflow. Saving recalculates and confirms the values.
+        </p>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Save &amp; Recalculate</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Workflow</th>
+            <th>Refresh Interval</th>
+            <th>Rows / Run</th>
+            <th>Spark vCores / Runtime</th>
+            <th>Components (CU-s)</th>
+            <th>CU-s / Run</th>
+            <th>Monthly CU-h</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in estimate.workflows %}
+          {% set i = loop.index0 %}
+          {% set uses_notebook = (w.status != 'excluded') and ('Fabric Notebook' in (w.target_components or [])) %}
+          <tr>
+            <td>
+              <strong>{{ w.workflow_path }}</strong>
+              <span class="cell-note">
+                {{ w.target_components | join(' + ') if w.target_components else (w.recommended_target | implementation_route) }}
+                {% if w.model_basis %} · {{ 'Calibrated' if w.model_basis == 'calibrated' else 'Heuristic' }}{% endif %}
+                {% if w.status == 'excluded' %} · <span class="badge badge-err">excluded</span>{% endif %}
+              </span>
+              {% if w.exclusion_reason %}<span class="cell-note">{{ w.exclusion_reason }}</span>{% endif %}
+            </td>
+            <td>
+              {% if w.status == 'excluded' %}
+              —
+              {% else %}
+              <input type="hidden" name="wf_path_{{ i }}" value="{{ w.workflow_path }}" />
+              <select class="compact-input" name="wf_refresh_{{ i }}" aria-label="Refresh interval for {{ w.workflow_path }}">
+                {% for val, lbl in [(15, '15 min'), (30, '30 min'), (60, '60 min'), (120, '2 hr (120m)'), (240, '4 hr (240m)'), (360, '6 hr (360m)'), (720, '12 hr (720m)'), (1440, 'Daily (1440m)')] %}
+                <option value="{{ val }}" {% if w.refresh_interval_minutes == val %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+              {% endif %}
+            </td>
+            <td>
+              {% if w.status == 'excluded' %}
+              —
+              {% else %}
+              <input class="compact-input" type="number" min="1" name="wf_rows_{{ i }}"
+                aria-label="Source rows for {{ w.workflow_path }}"
+                value="{{ w.source_rows_per_run }}" />
+              {% if w.duration_driver and w.row_volume_threshold %}
+              <span class="cell-note">
+                {% if w.duration_driver == 'row_volume' %}Row volume drives duration{% else %}{{ w.duration_driver | title }} until ~{{ w.row_volume_threshold }} rows{% endif %}
+              </span>
+              {% endif %}
+              {% endif %}
+            </td>
+            <td>
+              {% if not uses_notebook %}
+              —
+              {% else %}
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <select class="compact-input" name="wf_vcores_{{ i }}" aria-label="Spark vCores for {{ w.workflow_path }}">
+                  {% for vc, vlbl in [(4, 'Small (4 vCores)'), (8, 'Medium (8 vCores)'), (16, 'Large (16 vCores)'), (32, '2x Large (32 vCores)'), (64, '4x Large (64 vCores)')] %}
+                  <option value="{{ vc }}" {% if w.spark_vcores == vc %}selected{% endif %}>{{ vlbl }}</option>
+                  {% endfor %}
+                </select>
+                <input class="compact-input" type="number" min="1" max="86400" name="wf_runtime_{{ i }}"
+                  aria-label="Notebook runtime seconds for {{ w.workflow_path }}"
+                  placeholder="Auto ({{ (w.effective_notebook_runtime_seconds | round(0) | int) if w.effective_notebook_runtime_seconds else 'sec' }}s)"
+                  value="{{ w.notebook_runtime_seconds if w.notebook_runtime_seconds is not none else '' }}" />
+              </div>
+              {% endif %}
+            </td>
+            <td style="font-size:12px;">
+              {% if w.status == 'excluded' %}—{% else %}
+              {% if w.dataflow_cu_seconds_per_run %}DF {{ w.dataflow_cu_seconds_per_run | round(0) | int }}{% endif %}
+              {% if w.notebook_cu_seconds_per_run %} · NB {{ w.notebook_cu_seconds_per_run | round(0) | int }}{% endif %}
+              {% if w.pipeline_cu_seconds_per_run %} · PL {{ w.pipeline_cu_seconds_per_run | round(0) | int }}{% endif %}
+              {% endif %}
+            </td>
+            <td>{{ (w.cu_seconds_per_run | round(1)) if w.cu_seconds_per_run is not none else '—' }}</td>
+            <td><strong>{{ (w.monthly_cu_hours | round(2)) if w.monthly_cu_hours is not none else '—' }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</form>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Coverage</h2>
+    <div class="fact-grid">
+      <div class="fact"><span>Modeled</span><strong>{{ estimate.modeled_count }}</strong></div>
+      <div class="fact"><span>Calibrated (Dataflow)</span><strong>{{ estimate.calibrated_count }}</strong></div>
+      <div class="fact"><span>Heuristic (Notebook/Mixed)</span><strong>{{ estimate.heuristic_count }}</strong></div>
+      <div class="fact"><span>Excluded</span><strong>{{ estimate.excluded_count }}</strong></div>
+      <div class="fact"><span>Coverage</span><strong>{{ estimate.coverage_percent | round(0) | int }}%</strong></div>
+      <div class="fact"><span>Model Version</span><strong>v{{ estimate.model_version }}</strong></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Assumptions &amp; Limitations</h2>
+    <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--muted);">
+      {% for item in estimate.assumptions %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}

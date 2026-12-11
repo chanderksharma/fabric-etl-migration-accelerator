@@ -1,0 +1,11 @@
+# Editable install of all five workspace packages from the repository root:
+#   python -m pip install -r requirements-editable.txt
+# Add extras as needed, e.g.:
+#   python -m pip install -r requirements-editable.txt -e ".[dev]"
+#   python -m pip install -r requirements-editable.txt -e ".[desktop]"
+-e ./packages/etl-migration-core
+-e ./packages/etl-portfolio-assessment
+-e ./packages/etl-pricing-org
+-e ./packages/etl-source-databricks
+-e ./packages/etl-target-fabric
+-e .

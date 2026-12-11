@@ -1,0 +1,237 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "e540626513fafd93f8d9",
+  "position": {
+    "x": 24,
+    "y": 228,
+    "z": 1000,
+    "height": 232,
+    "width": 604,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "SourcePath"
+                }
+              },
+              "queryRef": "SourceCapacity.SourcePath",
+              "nativeQueryRef": "SourcePath",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Optimized Source CUs"
+                }
+              },
+              "queryRef": "SourceCapacity.Optimized Source CUs",
+              "nativeQueryRef": "Optimized Source CUs",
+              "displayName": "Smoothed Min CUs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Balanced Source CUs"
+                }
+              },
+              "queryRef": "SourceCapacity.Balanced Source CUs",
+              "nativeQueryRef": "Balanced Source CUs",
+              "displayName": "Balanced CUs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Peak Average CUs"
+                }
+              },
+              "queryRef": "SourceCapacity.Peak Average CUs",
+              "nativeQueryRef": "Peak Average CUs",
+              "displayName": "Peak Avg CUs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Peak Maximum CUs"
+                }
+              },
+              "queryRef": "SourceCapacity.Peak Maximum CUs",
+              "nativeQueryRef": "Peak Maximum CUs",
+              "displayName": "Max Envelope CUs"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "SourceCapacity"
+                  }
+                },
+                "Property": "Peak Average CUs"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "categoryAxis": [
+        {
+          "properties": {
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "45D"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "legend": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Spark CU demand profile by workbook (Smoothed Min, Balanced, Peak & Max Envelope)'"
+                }
+              }
+            },
+            "heading": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Heading3'"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

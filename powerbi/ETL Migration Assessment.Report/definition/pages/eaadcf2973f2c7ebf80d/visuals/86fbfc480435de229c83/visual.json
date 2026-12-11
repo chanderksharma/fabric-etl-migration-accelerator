@@ -1,0 +1,207 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "86fbfc480435de229c83",
+  "position": {
+    "x": 24,
+    "y": 96,
+    "z": 1000,
+    "height": 116,
+    "width": 1232,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "CapacityProfile"
+                    }
+                  },
+                  "Property": "Recommended Fabric SKU KPI"
+                }
+              },
+              "queryRef": "CapacityProfile.Recommended Fabric SKU KPI",
+              "nativeQueryRef": "Recommended Fabric SKU KPI",
+              "displayName": "Smoothed Minimum SKU"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "CapacityProfile"
+                    }
+                  },
+                  "Property": "Required CUs (Optimized) KPI"
+                }
+              },
+              "queryRef": "CapacityProfile.Required CUs (Optimized) KPI",
+              "nativeQueryRef": "Required CUs (Optimized) KPI",
+              "displayName": "Smoothed Min CUs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "CapacityProfile"
+                    }
+                  },
+                  "Property": "Required CUs (Balanced) KPI"
+                }
+              },
+              "queryRef": "CapacityProfile.Required CUs (Balanced) KPI",
+              "nativeQueryRef": "Required CUs (Balanced) KPI",
+              "displayName": "Balanced CUs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "CapacityProfile"
+                    }
+                  },
+                  "Property": "Required CUs (Peak) KPI"
+                }
+              },
+              "queryRef": "CapacityProfile.Required CUs (Peak) KPI",
+              "nativeQueryRef": "Required CUs (Peak) KPI",
+              "displayName": "Peak CUs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "CapacityProfile"
+                    }
+                  },
+                  "Property": "UBS 1-Year RI Monthly KPI"
+                }
+              },
+              "queryRef": "CapacityProfile.UBS 1-Year RI Monthly KPI",
+              "nativeQueryRef": "UBS 1-Year RI Monthly KPI",
+              "displayName": "Fabric 1-Year / Month"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "CapacityProfile"
+                    }
+                  },
+                  "Property": "UBS PAYG Monthly KPI"
+                }
+              },
+              "queryRef": "CapacityProfile.UBS PAYG Monthly KPI",
+              "nativeQueryRef": "UBS PAYG Monthly KPI",
+              "displayName": "Fabric PAYG / Month"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "22D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "label": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ],
+      "layout": [
+        {
+          "properties": {
+            "columnCount": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            },
+            "rowCount": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "maxTiles": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            },
+            "autoGrid": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "paddingUniform": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "default"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,3279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+  <title>Offline Portfolio Assessment</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f7f5;
+      --surface: #ffffff;
+      --ink: #1c1c1c;
+      --muted: #5b5b5b;
+      --brand: #c50000;
+      --brand-soft: #fff0f0;
+      --border: #d4d4d1;
+      --ok: #16835d;
+      --warn: #a15c00;
+      --risk: #c4314b;
+      --info: #0f6cbd;
+      --shadow: none;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 Aptos, "Segoe UI", Arial, sans-serif;
+    }
+    header {
+      background: var(--surface);
+      color: var(--ink);
+      padding: 36px max(24px, calc((100vw - 1280px) / 2));
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 4px 0 0; font-size: 40px; font-weight: 300; letter-spacing: -.02em; }
+    header p { margin: 10px 0 0; color: var(--muted); }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      border-left: 4px solid var(--brand);
+      padding-left: 20px;
+    }
+    .header-eyebrow {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .offline-badge {
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 6px 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    [hidden] { display: none !important; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      padding: 0;
+      overflow-x: auto;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+      background: transparent;
+    }
+    .tab {
+      flex: 0 0 auto;
+      width: auto;
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+      white-space: nowrap;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+    }
+    .tab[aria-selected="true"] {
+      border-bottom-color: var(--brand);
+      background: transparent;
+      color: var(--brand);
+    }
+    .tab-panel:focus { outline: none; }
+    .meta, .controls, .panel, .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      box-shadow: var(--shadow);
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .meta div { padding: 14px 16px; background: var(--surface); }
+    .meta span, .kpi span { display: block; color: var(--muted); font-size: 12px; }
+    .meta strong { display: block; margin-top: 3px; word-break: break-word; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi { padding: 16px; }
+    .kpi strong { display: block; margin-top: 5px; font-size: 25px; font-weight: 500; }
+    .kpi small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .kpi-split-bar {
+      display: flex;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e9e9e6;
+      margin-top: 8px;
+      gap: 1px;
+    }
+    .kpi-seg-ok { background: var(--ok); }
+    .kpi-seg-warn { background: var(--warn); }
+    .kpi-seg-err { background: var(--risk); }
+    .kpi-seg-info { background: var(--info); }
+    .notice-banner {
+      background: #f0f6fc;
+      border: 1px solid #c7e0f4;
+      border-left: 4px solid var(--info);
+      border-radius: 2px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .panel-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .panel-heading h2 { margin: 0; }
+    .panel-heading p { margin: 4px 0 0; font-size: 12.5px; }
+    .overview-section { margin-bottom: 18px; }
+    .focus-list { display: grid; gap: 10px; }
+    .focus-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .focus-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .focus-item span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .jump-btn {
+      flex: 0 0 auto;
+      padding: 5px 10px;
+      font-size: 12px;
+      background: var(--brand-soft);
+      color: #9e0000;
+      border-color: transparent;
+      white-space: nowrap;
+    }
+    .jump-btn:hover { border-color: var(--brand); }
+    .kpi-jump { margin-top: 8px; }
+    .fact small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .attention-toggle[aria-pressed="true"] {
+      background: var(--brand);
+      color: white;
+      border-color: var(--brand);
+    }
+    .wave-link {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: var(--info);
+      font-weight: 600;
+      text-align: left;
+      text-decoration: underline;
+    }
+    .wave-link:hover { color: var(--brand); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .two-column {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .panel { padding: 18px; min-width: 0; }
+    .panel h2 { margin: 0 0 14px; font-size: 16px; }
+    .panel h3 { margin: 18px 0 8px; font-size: 14px; }
+    .panel p { color: var(--muted); }
+    .readiness {
+      display: inline-block;
+      margin-bottom: 8px;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-weight: 700;
+    }
+    .readiness.ok { background: #dff6ed; color: var(--ok); }
+    .readiness.warn { background: #fff1d6; color: var(--warn); }
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .fact { border-left: 3px solid var(--brand); padding: 4px 8px; }
+    .fact span { display: block; color: var(--muted); font-size: 11px; }
+    .fact strong { display: block; margin-top: 2px; font-size: 17px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 1fr) 2fr 38px;
+      gap: 9px;
+      align-items: center;
+      margin: 10px 0;
+    }
+    .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 9px; background: #edf0f6; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--brand); border-radius: inherit; }
+    .bar-count { text-align: right; font-weight: 700; }
+    .controls {
+      display: grid;
+      grid-template-columns: 2fr repeat(3, minmax(130px, 1fr)) auto auto;
+      gap: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .global-controls {
+      grid-template-columns: repeat(2, minmax(180px, 1fr)) auto 2fr;
+      align-items: center;
+    }
+    .scope-note { margin: 0; color: var(--muted); }
+    input, select, button {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: white;
+      color: var(--ink);
+      padding: 9px 10px;
+      font: inherit;
+    }
+    button { width: auto; cursor: pointer; font-weight: 700; }
+    input:focus, select:focus, button:focus {
+      outline: 3px solid var(--brand-soft);
+      border-color: var(--brand);
+    }
+    .table-panel { padding: 0; overflow: hidden; }
+    .table-heading {
+      display: flex;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-heading h2 { margin: 0; font-size: 16px; }
+    .table-wrap { overflow: auto; max-height: 640px; }
+    table { width: 100%; border-collapse: collapse; }
+    .table-panel table { min-width: 980px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f7f8fb;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    .table-panel tbody tr { cursor: pointer; }
+    .table-panel tbody tr:hover { background: #fafaff; }
+    .table-panel tbody tr:focus {
+      outline: 3px solid var(--brand-soft);
+      outline-offset: -3px;
+    }
+    .table-panel tbody tr.selected {
+      background: var(--brand-soft);
+      box-shadow: inset 4px 0 0 var(--brand);
+    }
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: #9e0000;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .risk { color: var(--risk); font-weight: 700; }
+    .detail-button {
+      width: auto;
+      padding: 5px 9px;
+      color: #9e0000;
+      background: var(--brand-soft);
+      border-color: transparent;
+    }
+    .details-panel { margin-top: 14px; }
+    .details-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+    .details-heading h2 { margin-bottom: 4px; word-break: break-word; }
+    .details-heading p { margin: 0; }
+    .detail-tabs {
+      display: flex;
+      gap: 4px;
+      margin-top: 18px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-tab {
+      flex: 0 0 auto;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .detail-tab[aria-selected="true"] {
+      border-bottom-color: var(--brand);
+      color: var(--brand);
+    }
+    .detail-tab-panel { padding-top: 4px; }
+    .detail-columns {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .detail-list { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+    .detail-list li { margin: 5px 0; overflow-wrap: anywhere; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: #9e0000;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .version-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .wave-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .wave-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fafaff;
+    }
+    .wave-card h3 { margin: 0 0 4px; }
+    .wave-card p { margin: 0; }
+    .scorecard { display: grid; gap: 10px; }
+    .scorecard-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: start;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .scorecard-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .scorecard-item span { display: block; color: var(--muted); font-size: 12px; }
+    .status {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status.ok { background: #dff6ed; color: var(--ok); }
+    .status.warn { background: #fff1d6; color: var(--warn); }
+    .status.risk { background: #fde7eb; color: var(--risk); }
+    .detail-table-wrap { overflow: auto; margin-top: 12px; }
+    .detail-table-wrap table { min-width: 760px; }
+    .complexity-scale {
+      position: relative;
+      height: 14px;
+      margin: 20px 0 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #72c6a9 0 20%, #f0bf67 20% 60%, #df7183 60% 100%);
+    }
+    .complexity-marker {
+      position: absolute;
+      top: -5px;
+      width: 4px;
+      height: 24px;
+      border: 2px solid white;
+      border-radius: 2px;
+      background: var(--ink);
+      transform: translateX(-50%);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .workflow-diagram {
+      display: block;
+      width: 100%;
+      min-width: 720px;
+      height: auto;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: #fafafa;
+    }
+    .diagram-message { margin: 10px 0; color: var(--muted); }
+    .diagram-message.risk { color: var(--risk); }
+    .graph-wrap { overflow-x: auto; }
+    .graph-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+    .graph-legend span { color: var(--muted); font-size: 12px; }
+    .graph-key {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 5px;
+      border-radius: 2px;
+      vertical-align: -1px;
+    }
+    .empty { color: var(--muted); text-align: center; padding: 32px; }
+    footer { color: var(--muted); text-align: center; padding: 20px; font-size: 12px; }
+    noscript { display: block; margin: 20px; color: var(--risk); }
+    .skip-link {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 10;
+      padding: 8px 12px;
+      border: 2px solid var(--brand);
+      background: var(--surface);
+      color: var(--ink);
+      transform: translateY(-150%);
+    }
+    .skip-link:focus { transform: translateY(0); }
+    @media (max-width: 900px) {
+      .kpis, .grid, .facts, .detail-columns, .wave-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-column { grid-template-columns: 1fr; }
+      .controls { grid-template-columns: 1fr 1fr; }
+      .meta { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpis, .grid, .controls, .facts, .detail-columns, .version-grid, .wave-cards { grid-template-columns: 1fr; }
+      .header-row { display: block; }
+      .offline-badge { display: inline-block; margin-top: 14px; }
+    }
+    @media print {
+      body { background: white; }
+      header { background: #24265f !important; print-color-adjust: exact; }
+      main { max-width: none; padding: 12px; }
+      .controls, button, .tabs { display: none; }
+      .tab-panel[hidden] { display: block !important; }
+      .tab-panel { margin-bottom: 20px; }
+      .panel, .kpi, .meta { box-shadow: none; break-inside: avoid; }
+      .table-wrap { max-height: none; overflow: visible; }
+      th { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header>
+    <div class="header-row">
+      <div>
+        <p class="header-eyebrow">Microsoft Fabric · Migration Accelerator</p>
+        <h1>Portfolio Assessment Dashboard</h1>
+        <p>Self-contained migration evidence, sequencing, and capacity guidance.</p>
+      </div>
+      <span class="offline-badge">Offline · Self-contained</span>
+    </div>
+  </header>
+  <main id="main-content" tabindex="-1">
+    <nav class="tabs" role="tablist" aria-label="Offline dashboard sections">
+      <button id="tab-overview-button" class="tab" type="button" role="tab"
+        aria-selected="true" aria-controls="tab-overview" data-tab="overview">Overview</button>
+      <button id="tab-workflows-button" class="tab" type="button" role="tab"
+        aria-selected="false" aria-controls="tab-workflows" data-tab="workflows">{{ 'Workflows' if data.capabilities.codeGeneration else 'Jobs' }}</button>
+      {% if data.features.migration_plan and data.capabilities.codeGeneration %}
+      <button id="tab-waves-button" class="tab" type="button" role="tab"
+        aria-selected="false" aria-controls="tab-waves" data-tab="waves">Migration Waves</button>
+      {% endif %}
+      {% if data.features.capacity_planning %}
+      <button id="tab-capacity-button" class="tab" type="button" role="tab"
+        aria-selected="false" aria-controls="tab-capacity" data-tab="capacity">Capacity</button>
+      {% endif %}
+      {% if data.features.technical_details and data.capabilities.technicalDetails %}
+      <button id="tab-inventory-button" class="tab" type="button" role="tab"
+        aria-selected="false" aria-controls="tab-inventory" data-tab="inventory">Technical Inventory</button>
+      {% endif %}
+    </nav>
+    <section class="controls global-controls" aria-label="Business metadata filters">
+      <select id="business-domain-filter" aria-label="Filter by business domain">
+        <option value="">All business domains</option>
+      </select>
+      <select id="business-owner-filter" aria-label="Filter by business owner">
+        <option value="">All business owners</option>
+      </select>
+      <button id="clear-business-filters" type="button">Clear business filters</button>
+      <p id="business-filter-scope" class="scope-note" aria-live="polite"></p>
+    </section>
+
+    <section id="tab-overview" class="tab-panel" role="tabpanel"
+      aria-labelledby="tab-overview-button" tabindex="0">
+    <section class="meta" aria-label="Assessment metadata">
+      <div><span>Run ID</span><strong id="run-id"></strong></div>
+      <div><span>Assessment type</span><strong id="assessment-type"></strong></div>
+      <div><span>Routing basis</span><strong id="routing-basis"></strong></div>
+      <div><span>Report scope</span><strong id="report-scope"></strong></div>
+    </section>
+
+    <div id="overview-routing-notice" class="notice-banner" hidden></div>
+
+    <section class="panel overview-section" style="border-left: 4px solid var(--brand);" aria-label="Leadership recommendation">
+      <div class="panel-heading">
+        <div>
+          <h2>Leadership recommendation</h2>
+        </div>
+        <strong id="readiness" class="readiness">Assessing</strong>
+      </div>
+      <p id="readiness-narrative" style="margin: 0;"></p>
+      {% if data.capabilities.codeGeneration %}
+      <div class="facts">
+        <div class="fact"><span>Total tools</span><strong id="fact-tools">0</strong></div>
+        <div class="fact"><span>Connections</span><strong id="fact-connections">0</strong></div>
+        <div class="fact"><span>Dependencies</span><strong id="fact-dependencies">0</strong></div>
+        <div class="fact"><span>Data sources</span><strong id="fact-data-sources">0</strong></div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="kpis" aria-label="Portfolio metrics">
+      <div class="kpi">
+        <span>{{ 'Portfolio scope' if data.capabilities.codeGeneration else 'Jobs assessed' }}</span>
+        <strong id="kpi-workflows">0</strong>
+        <small id="kpi-workflows-sub"></small>
+      </div>
+      <div class="kpi">
+        <span id="kpi-readiness-label">Fabric build readiness</span>
+        <strong id="kpi-readiness">0 / 0</strong>
+        <div id="kpi-readiness-bar" class="kpi-split-bar" aria-hidden="true"></div>
+        <small id="kpi-readiness-sub"></small>
+      </div>
+      {% if data.features.estimated_person_days and data.capabilities.codeGeneration %}
+      <div class="kpi"><span>Remaining effort</span><strong id="kpi-effort">0 d</strong></div>
+      {% endif %}
+      {% if data.features.capacity_planning %}
+      <div class="kpi">
+        <span>Projected F-SKU</span>
+        <strong id="kpi-capacity">N/A</strong>
+        <small id="kpi-capacity-sub">Balanced scenario</small>
+        <button id="overview-open-capacity-kpi" class="jump-btn kpi-jump" type="button">Capacity Planning →</button>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="two-column" aria-label="Executive decision brief and scorecard">
+      <article class="panel">
+        <h2>Decision brief</h2>
+        <div class="facts" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="fact"><span>Decision requested</span><strong id="decision-requested"></strong></div>
+          <div class="fact"><span>Funding boundary</span><strong id="decision-funding-boundary"></strong></div>
+          <div class="fact"><span>Conditions</span><strong id="decision-conditions"></strong></div>
+          <div class="fact"><span>Next approval gate</span><strong id="decision-next-gate"></strong></div>
+        </div>
+        <p id="decision-narrative" style="margin: 12px 0 0; font-size: 12.5px;"></p>
+        {% if data.features.migration_plan and data.capabilities.codeGeneration %}
+        <div style="margin-top: 12px;">
+          <button id="overview-open-waves-brief" class="jump-btn" type="button">Review Migration Waves &amp; Exit Gates →</button>
+        </div>
+        {% endif %}
+      </article>
+      <article class="panel">
+        <h2>Leadership scorecard</h2>
+        <div class="scorecard">
+          <div class="scorecard-item">
+            <div><strong>Technology readiness</strong><span id="scorecard-technology-detail"></span></div>
+            <strong id="scorecard-technology" class="status"></strong>
+          </div>
+          <div class="scorecard-item">
+            <div><strong>Business ownership</strong><span id="scorecard-ownership-detail"></span></div>
+            <strong id="scorecard-ownership" class="status"></strong>
+          </div>
+          <div class="scorecard-item">
+            <div><strong>Connector &amp; cutover readiness</strong><span id="scorecard-connector-detail"></span></div>
+            <strong id="scorecard-connector" class="status"></strong>
+          </div>
+          <div class="scorecard-item">
+            <div><strong>Business case &amp; capacity</strong><span id="scorecard-capacity-detail"></span></div>
+            <strong id="scorecard-capacity" class="status"></strong>
+          </div>
+          <div class="scorecard-item">
+            <div><strong>Delivery governance</strong><span id="scorecard-complexity-detail"></span></div>
+            <strong id="scorecard-complexity" class="status"></strong>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    {% if data.features.capacity_planning %}
+    <section id="overview-capacity-card" class="panel overview-section" aria-label="Capacity summary" hidden>
+      <div class="panel-heading">
+        <div>
+          <h2 id="overview-capacity-title">Fabric capacity summary</h2>
+          <p id="overview-capacity-subtitle"></p>
+        </div>
+        <button id="overview-open-capacity-card" class="jump-btn" type="button">Review Capacity Details →</button>
+      </div>
+      <div id="overview-capacity-facts" class="facts"></div>
+    </section>
+    {% endif %}
+
+    {% if data.capabilities.codeGeneration %}
+    <section class="grid" aria-label="Portfolio distributions">
+      <div class="panel"><h2>Implementation routes</h2><div id="target-bars"></div></div>
+      <div class="panel"><h2>Complexity bands</h2><div id="complexity-bars"></div></div>
+      {% if data.features.migration_plan %}
+      <div class="panel"><h2>Migration waves</h2><div id="wave-bars"></div></div>
+      {% endif %}
+    </section>
+
+    <section class="two-column" aria-label="Connector readiness and cross-wave coupling">
+      <article class="panel">
+        <h2>Connector &amp; network readiness</h2>
+        <p id="connector-readiness-summary" style="margin-top: 0; font-size: 12.5px;"></p>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Connector category</th><th>Unique endpoints</th><th>Fabric onboarding action</th></tr></thead>
+            <tbody id="connector-category-rows"></tbody>
+          </table>
+        </div>
+      </article>
+      <article class="panel">
+        <h2>Shared endpoints &amp; cross-wave coupling</h2>
+        <p id="coupling-summary" style="margin-top: 0; font-size: 12.5px;"></p>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Shared asset</th><th>Type</th><th>Workflows</th><th>Waves</th></tr></thead>
+            <tbody id="coupling-rows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="two-column" aria-label="Migration priorities and wave summary">
+      <article class="panel">
+        <h2>Immediate migration priorities &amp; escalations</h2>
+        <div id="overview-priorities" class="focus-list"></div>
+      </article>
+      {% if data.features.migration_plan %}
+      <article class="panel">
+        <div class="panel-heading">
+          <h2>Migration wave summary</h2>
+          <button id="overview-open-waves-summary" class="jump-btn" type="button">Open Full Migration Plan →</button>
+        </div>
+        <div class="detail-table-wrap" style="margin-top: 0;">
+          <table>
+            <thead>
+              <tr><th>Wave</th><th>Workflows</th>{% if data.features.estimated_person_days %}<th>Effort (days)</th>{% endif %}<th>High complexity</th></tr>
+            </thead>
+            <tbody id="overview-wave-rows"></tbody>
+          </table>
+        </div>
+      </article>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="two-column" aria-label="Business domain and source breakdown">
+      <article class="panel">
+        <h2>Business domain readiness</h2>
+        <div class="detail-table-wrap">
+          <table>
+            <thead>
+              {% if data.capabilities.codeGeneration %}
+              <tr><th>Domain</th><th>Workflows</th>{% if data.features.estimated_person_days %}<th>Effort</th>{% endif %}<th>Native-ready</th><th>High complexity</th><th>Owner coverage</th></tr>
+              {% else %}
+              <tr><th>Domain</th><th>Jobs</th><th>Owner coverage</th></tr>
+              {% endif %}
+            </thead>
+            <tbody id="business-breakdown-rows"></tbody>
+          </table>
+        </div>
+      </article>
+      {% if data.capabilities.codeGeneration %}
+      <article class="panel">
+        <h2>Source estate breakdown</h2>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Source</th><th>Workflows</th><th>Tools</th><th>Connections</th><th>Custom build</th>{% if data.features.estimated_person_days %}<th>Effort</th>{% endif %}</tr></thead>
+            <tbody id="source-breakdown-rows"></tbody>
+          </table>
+        </div>
+      </article>
+      {% else %}
+      <article class="panel">
+        <h2>Next leadership actions</h2>
+        <div id="overview-priorities" class="focus-list"></div>
+      </article>
+      {% endif %}
+    </section>
+
+    <section class="panel overview-section" aria-label="Assessment confidence and evidence gaps">
+      <h2>Assessment confidence &amp; evidence gaps</h2>
+      <p id="overview-confidence-intro" style="margin: 0; font-size: 12.5px;"></p>
+      <ul id="overview-confidence-list" class="detail-list"></ul>
+    </section>
+
+    <section id="overview-failures-card" class="panel overview-section" aria-label="Parse failures" hidden>
+      <h2 id="overview-failures-title">Parse failures</h2>
+      <ul id="overview-failures-list" class="detail-list risk"></ul>
+    </section>
+    </section>
+
+    {% if data.features.technical_details and data.capabilities.technicalDetails %}
+    <section id="tab-inventory" class="tab-panel" role="tabpanel"
+      aria-labelledby="tab-inventory-button" tabindex="0" hidden>
+      <section class="kpis" aria-label="Technical inventory metrics">
+        <div class="kpi"><span>Distinct tools</span><strong id="inventory-tool-types">0</strong></div>
+        <div class="kpi"><span>Tool instances</span><strong id="inventory-tool-instances">0</strong></div>
+        <div class="kpi"><span>Target components</span><strong id="inventory-target-components">0</strong></div>
+        <div class="kpi"><span>Unique endpoints</span><strong id="inventory-endpoints">0</strong></div>
+        <div class="kpi"><span>Unique dependencies</span><strong id="inventory-dependencies">0</strong></div>
+      </section>
+
+      <section class="two-column">
+        {% if data.features.estimated_person_days %}
+        <article class="panel">
+          <h2>Effort profile</h2>
+          <div class="facts">
+            <div class="fact"><span>Total</span><strong id="effort-total">0 d</strong></div>
+            <div class="fact"><span>Average / workflow</span><strong id="effort-average">0 d</strong></div>
+            <div class="fact"><span>Median / workflow</span><strong id="effort-median">0 d</strong></div>
+            <div class="fact"><span>Largest workflow</span><strong id="effort-maximum">0 d</strong></div>
+          </div>
+          <div id="effort-bars"></div>
+        </article>
+        {% endif %}
+        <article class="panel">
+          <h2>Assessment provenance</h2>
+          <p>Versions are shown per workflow to expose mixed-model assessments.</p>
+          <div class="detail-table-wrap">
+            <table>
+              <thead><tr><th>Registry</th><th>Rules</th><th>Graph schema</th><th>Workflows</th></tr></thead>
+              <tbody id="provenance-rows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel">
+        <h2>Tool compatibility register</h2>
+        <p>Aggregated tool usage and mapping status across the selected business scope.</p>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Tool</th><th>Support mapping</th><th>Instances</th><th>Workflows</th><th>Portfolio share</th></tr></thead>
+            <tbody id="tool-register-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Fabric target component register</h2>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Component</th><th>Workflows</th>{% if data.features.estimated_person_days %}<th>Effort</th>{% endif %}<th>Complexity mix</th><th>Wave mix</th></tr></thead>
+            <tbody id="target-component-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="two-column">
+        <article class="panel">
+          <h2>Data source register</h2>
+          <div class="detail-table-wrap">
+            <table>
+              <thead><tr><th>Endpoint / reference</th><th>Workflows</th><th>Domains</th></tr></thead>
+              <tbody id="data-source-register-rows"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="panel">
+          <h2>Dependency register</h2>
+          <div class="detail-table-wrap">
+            <table>
+              <thead><tr><th>Dependency</th><th>Workflows</th><th>Owners</th></tr></thead>
+              <tbody id="dependency-register-rows"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </section>
+    {% endif %}
+
+    <section id="tab-workflows" class="tab-panel" role="tabpanel"
+      aria-labelledby="tab-workflows-button" tabindex="0" hidden>
+    {% if data.capabilities.codeGeneration %}
+    <section class="kpis" aria-label="Workflow attention metrics">
+      <div class="kpi"><span>High complexity</span><strong id="insight-high-complexity">0</strong></div>
+      <div class="kpi"><span>Custom build</span><strong id="insight-custom-build">0</strong></div>
+      <div class="kpi"><span>With tool review</span><strong id="insight-findings">0</strong></div>
+      <div class="kpi"><span>With dependencies</span><strong id="insight-dependencies">0</strong></div>
+      <div class="kpi"><span>Unassigned owners</span><strong id="insight-unassigned">0</strong></div>
+    </section>
+    {% else %}
+    <section class="kpis" aria-label="Job inventory metrics">
+      <div class="kpi"><span>Jobs assessed</span><strong id="insight-jobs-total">0</strong></div>
+      <div class="kpi"><span>Unassigned owners</span><strong id="insight-unassigned">0</strong></div>
+      <div class="kpi"><span>Business domains</span><strong id="insight-domains">0</strong></div>
+      <div class="kpi"><span>Parse failures</span><strong id="insight-failures">0</strong></div>
+    </section>
+    {% endif %}
+
+    <section class="controls" aria-label="Workflow filters">
+      <input id="search" type="search" placeholder="{{ 'Search workflows or source products' if data.capabilities.codeGeneration else 'Search Databricks jobs or domains' }}" aria-label="{{ 'Search workflows' if data.capabilities.codeGeneration else 'Search jobs' }}">
+      {% if data.capabilities.codeGeneration %}
+      <select id="target-filter" aria-label="Filter by implementation route"><option value="">All routes</option></select>
+      <select id="complexity-filter" aria-label="Filter by complexity"><option value="">All complexity</option></select>
+      <select id="wave-filter" aria-label="Filter by wave"><option value="">All waves</option></select>
+      <button id="attention-only-filter" class="attention-toggle" type="button" aria-pressed="false">Needs attention only</button>
+      {% endif %}
+      <button id="clear-filters" type="button">Clear filters</button>
+      <button id="print" type="button">Print / Save PDF</button>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="table-heading">
+        <h2>{{ 'Workflow portfolio' if data.capabilities.codeGeneration else 'Databricks job inventory' }}</h2>
+        <strong id="visible-count">0</strong>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'Workflow' if data.capabilities.codeGeneration else 'Job / Asset' }}</th>
+              <th>Source</th>
+              <th>Business domain</th>
+              <th>Business owner</th>
+              {% if data.capabilities.codeGeneration %}
+              <th>Complexity</th>
+              <th>Implementation route</th>
+              <th>Wave</th>
+              {% if data.features.estimated_person_days %}
+              <th>Effort</th>
+              {% endif %}
+              <th>Tools</th>
+              <th>Dependencies</th>
+              <th>Tool review</th>
+              {% else %}
+              <th>Target guidance</th>
+              {% endif %}
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="workflow-rows"></tbody>
+        </table>
+        <div id="empty" class="empty" hidden>No items match the selected filters.</div>
+      </div>
+    </section>
+
+    <section id="workflow-details" class="panel details-panel" hidden aria-live="polite">
+      <div class="details-heading">
+        <div>
+          <h2 id="detail-path">{{ 'Workflow details' if data.capabilities.codeGeneration else 'Job details' }}</h2>
+          <p id="detail-source"></p>
+        </div>
+        {% if data.capabilities.codeGeneration %}
+        <span id="detail-complexity" class="pill"></span>
+        {% endif %}
+      </div>
+      <nav class="detail-tabs" role="tablist" aria-label="Selected workflow detail sections">
+        <button id="detail-summary-button" class="detail-tab" type="button" role="tab"
+          aria-selected="true" aria-controls="detail-summary" data-detail-tab="summary">Summary</button>
+        {% if data.capabilities.technicalDetails %}
+        <button id="detail-tools-button" class="detail-tab" type="button" role="tab"
+          aria-selected="false" aria-controls="detail-tools-panel" data-detail-tab="tools">Tool Composition</button>
+        {% endif %}
+        {% if data.features.technical_details and data.capabilities.technicalDetails %}
+        <button id="detail-source-diagram-button" class="detail-tab" type="button" role="tab"
+          aria-selected="false" aria-controls="detail-source-diagram" data-detail-tab="source-diagram">Source Diagram</button>
+        {% endif %}
+        <button id="detail-fabric-design-button" class="detail-tab" type="button" role="tab"
+          aria-selected="false" aria-controls="detail-fabric-design" data-detail-tab="fabric-design">Fabric Design</button>
+        <button id="detail-evidence-button" class="detail-tab" type="button" role="tab"
+          aria-selected="false" aria-controls="detail-evidence" data-detail-tab="evidence">Evidence</button>
+      </nav>
+
+      <section id="detail-summary" class="detail-tab-panel" role="tabpanel"
+        aria-labelledby="detail-summary-button" tabindex="0">
+        <h3>Fabric recommendation</h3>
+        <p id="detail-recommendation"></p>
+        <div id="detail-targets" class="chips"></div>
+        {% if data.capabilities.codeGeneration %}
+        <div class="two-column">
+          <div>
+            <h3>Complexity score</h3>
+            <p id="detail-complexity-narrative"></p>
+            <div class="complexity-scale" aria-hidden="true">
+              <span id="detail-complexity-marker" class="complexity-marker"></span>
+            </div>
+            <div class="scale-labels"><span>Low · 0</span><span>Medium · 20</span><span>High · 60+</span></div>
+          </div>
+          <div>
+            <h3>Migration placement</h3>
+            <div class="facts">
+              <div class="fact"><span>Wave</span><strong id="detail-wave"></strong></div>
+              {% if data.features.estimated_person_days %}
+              <div class="fact"><span>Effort</span><strong id="detail-effort"></strong></div>
+              {% endif %}
+              <div class="fact"><span>Connections</span><strong id="detail-connections"></strong></div>
+              <div class="fact"><span>Tool review items</span><strong id="detail-manual-count"></strong></div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </section>
+
+      {% if data.capabilities.technicalDetails %}
+      <section id="detail-tools-panel" class="detail-tab-panel" role="tabpanel"
+        aria-labelledby="detail-tools-button" tabindex="0" hidden>
+        <section class="two-column">
+          <div><h3>Support mapping</h3><div id="detail-tool-support-bars"></div></div>
+          <div><h3>Tool usage</h3><div id="detail-tool-usage-bars"></div></div>
+        </section>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Tool</th><th>Count</th><th>Support mapping</th><th>Share</th></tr></thead>
+            <tbody id="detail-tool-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if data.features.technical_details and data.capabilities.technicalDetails %}
+      <section id="detail-source-diagram" class="detail-tab-panel" role="tabpanel"
+        aria-labelledby="detail-source-diagram-button" tabindex="0" hidden>
+        <h3>Source workflow diagram</h3>
+        <p id="detail-source-diagram-summary"></p>
+        <p id="detail-source-diagram-message" class="diagram-message"></p>
+        <div class="graph-wrap">
+          <svg id="detail-source-workflow-graph" class="workflow-diagram" role="img"></svg>
+        </div>
+        <div class="graph-legend" aria-hidden="true">
+          <span><i class="graph-key" style="background:#ecfdf3;"></i>Dataflow Gen2</span>
+          <span><i class="graph-key" style="background:#eff6ff;"></i>Fabric Notebook</span>
+          <span><i class="graph-key" style="background:#f5f3ff;"></i>Fabric Pipeline</span>
+          <span><i class="graph-key" style="background:#fef2f2;"></i>Custom build</span>
+          <span><i class="graph-key" style="background:#f8fafc;"></i>Neutral / container</span>
+        </div>
+        <div class="detail-columns">
+          <div><h3>Graph structure</h3><ul id="detail-graph-structure" class="detail-list"></ul></div>
+          <div><h3>Source findings</h3><ul id="detail-source-findings" class="detail-list"></ul></div>
+          <div><h3>Source metadata</h3><ul id="detail-source-metadata" class="detail-list"></ul></div>
+        </div>
+      </section>
+      {% endif %}
+
+      <section id="detail-fabric-design" class="detail-tab-panel" role="tabpanel"
+        aria-labelledby="detail-fabric-design-button" tabindex="0" hidden>
+        <h3 id="detail-fabric-design-title">Recommended Fabric design</h3>
+        <p id="detail-fabric-design-summary"></p>
+        <p id="detail-fabric-design-message" class="diagram-message"></p>
+        <div class="graph-wrap">
+          <svg id="detail-fabric-design-graph" class="workflow-diagram" role="img"></svg>
+        </div>
+        <div class="detail-columns">
+          <div><h3>Design assumptions</h3><ul id="detail-design-assumptions" class="detail-list"></ul></div>
+          <div><h3>Evidence required</h3><ul id="detail-design-evidence" class="detail-list"></ul></div>
+          <div><h3>Implementation approach</h3><ol id="detail-implementation-steps" class="detail-list"></ol></div>
+        </div>
+        <h3>Tool-to-Fabric mapping</h3>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Source tool</th><th>Count</th><th>Fabric target</th><th>Action</th></tr></thead>
+            <tbody id="detail-design-mapping-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="detail-evidence" class="detail-tab-panel" role="tabpanel"
+        aria-labelledby="detail-evidence-button" tabindex="0" hidden>
+        <div class="detail-columns">
+          <div><h3>Unsupported tools</h3><ul id="detail-unsupported" class="detail-list"></ul></div>
+          <div><h3>Identity</h3><ul id="detail-identity" class="detail-list"></ul></div>
+          <div><h3>Assessment scope</h3><ul id="detail-scope" class="detail-list"></ul></div>
+        </div>
+        <div class="detail-columns">
+          <div><h3>Data sources</h3><ul id="detail-data-sources" class="detail-list"></ul></div>
+          <div><h3>Dependencies</h3><ul id="detail-dependencies" class="detail-list"></ul></div>
+          <div><h3>Target components</h3><ul id="detail-target-components" class="detail-list"></ul></div>
+        </div>
+        <div class="version-grid">
+          <span id="detail-registry-version"></span>
+          <span id="detail-rules-version"></span>
+          <span id="detail-graph-version"></span>
+        </div>
+      </section>
+    </section>
+    </section>
+
+    {% if data.features.migration_plan and data.capabilities.codeGeneration %}
+    <section id="tab-waves" class="tab-panel" role="tabpanel"
+      aria-labelledby="tab-waves-button" tabindex="0" hidden>
+      <section class="panel">
+        <h2>Migration wave plan</h2>
+        <p>Review delivery sequence{% if data.features.estimated_person_days %}, remaining effort{% endif %}, target mix, complexity, governance exit gates, and included workflows by migration wave.</p>
+        <div class="facts">
+          <div class="fact"><span>Active waves</span><strong id="wave-count">0</strong></div>
+          <div class="fact"><span>Total workflows</span><strong id="wave-workflow-count">0</strong></div>
+          {% if data.features.estimated_person_days %}<div class="fact"><span>Total effort</span><strong id="wave-effort">0 d</strong></div>{% endif %}
+          <div class="fact"><span>Custom build</span><strong id="wave-manual-count">0</strong></div>
+        </div>
+        <h3>Wave exit gates &amp; governance criteria</h3>
+        <p>Advance to the next wave only after each exit gate is verified with business and platform owners.</p>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Wave</th><th>Scope</th><th>Mandatory exit gate</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Wave 1</strong></td><td>Low-complexity Dataflow Gen2 routes</td><td>OneLake / Gateway connectivity verified, source-to-target row &amp; schema parity signed off, business owners assigned.</td></tr>
+              <tr><td><strong>Wave 2</strong></td><td>Medium Dataflow, Notebook, and Pipeline routes</td><td>Pilot Fabric CU consumption measured against Balanced F-SKU, CI/CD deployment pipeline validated in dev/test.</td></tr>
+              <tr><td><strong>Wave 3</strong></td><td>High-complexity &amp; combined multi-item orchestration</td><td>Cross-wave shared endpoint cutover plan tested, dual-run reconciliation passed within agreed SLA tolerances.</td></tr>
+              <tr><td><strong>Wave 4</strong></td><td>Custom build &amp; macro / unsupported-tool redesign</td><td>Missing macros or custom logic re-architected in Fabric Notebook / Spark, full UAT and legacy decommission sign-off.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Wave assignment matrix</h3>
+        <p>Technical complexity and implementation route determine the wave. Unsupported work can escalate the result.</p>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Complexity</th><th>Dataflow</th><th>Notebook / Pipeline</th><th>Combined</th><th>Custom build</th></tr></thead>
+            <tbody>
+              <tr><td>Low</td><td>Wave 1</td><td>Wave 2</td><td>Wave 2</td><td>Wave 4</td></tr>
+              <tr><td>Medium</td><td>Wave 2</td><td>Wave 2</td><td>Wave 3</td><td>Wave 4</td></tr>
+              <tr><td>High</td><td>Wave 3</td><td>Wave 3</td><td>Wave 3</td><td>Wave 4</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Wave summary</h3>
+        <div class="detail-table-wrap">
+          <table>
+            <thead>
+              <tr><th>Wave</th><th>Workflows</th>{% if data.features.estimated_person_days %}<th>Effort</th>{% endif %}<th>Target mix</th><th>Complexity mix</th></tr>
+            </thead>
+            <tbody id="wave-summary-rows"></tbody>
+          </table>
+        </div>
+        <div id="wave-cards" class="wave-cards"></div>
+      </section>
+    </section>
+    {% endif %}
+
+    {% if data.features.capacity_planning %}
+    <section id="tab-capacity" class="tab-panel" role="tabpanel"
+      aria-labelledby="tab-capacity-button" tabindex="0" hidden>
+      <article id="capacity-panel" class="panel">
+        <h2>Capacity planning</h2>
+        <p>Review portfolio demand, coverage, estimated F-SKUs, and the assumptions that shape this estimate.</p>
+        <p id="capacity-scope-note" class="scope-note"></p>
+        <div class="facts">
+          <div class="fact"><span>Coverage</span><strong id="capacity-coverage">N/A</strong></div>
+          <div class="fact"><span>Demand basis</span><strong id="capacity-monthly">N/A</strong></div>
+          <div class="fact"><span>Modeled</span><strong id="capacity-modeled">N/A</strong></div>
+          <div class="fact"><span>Excluded / unconfirmed</span><strong id="capacity-unconfirmed">N/A</strong></div>
+        </div>
+        <h3>Model details</h3>
+        <div class="facts">
+          <div class="fact"><span>Status</span><strong id="capacity-model-status">N/A</strong></div>
+          <div class="fact"><span>Model version</span><strong id="capacity-model-version">N/A</strong></div>
+          <div class="fact"><span>Target demand mix</span><strong id="capacity-target-mix">N/A</strong></div>
+          <div class="fact"><span>Pricing basis</span><strong id="capacity-pricing">N/A</strong></div>
+        </div>
+        <h3>Capacity scenarios</h3>
+        <div class="detail-table-wrap">
+          <table>
+            <thead><tr><th>Scenario</th><th>Required CU</th><th>Fabric SKU</th><th>PAYG / month</th><th>1-year / month</th></tr></thead>
+            <tbody id="capacity-scenarios"></tbody>
+          </table>
+        </div>
+        <section id="capacity-source-alerts" hidden>
+          <p id="capacity-invalid-banner" class="readiness warn" hidden></p>
+          <p id="capacity-incomplete-banner" class="scope-note" hidden></p>
+          <p id="capacity-partial-pricing-banner" class="scope-note" hidden></p>
+        </section>
+        <section id="capacity-source-details" hidden>
+          <h3>Databricks demand &amp; observed compute summary</h3>
+          <div class="facts">
+            <div class="fact"><span>Observed Spark CU-hours</span><strong id="capacity-dbx-cuh">N/A</strong></div>
+            <div class="fact"><span>Reported DBUs</span><strong id="capacity-dbx-dbus">N/A</strong></div>
+            <div class="fact"><span>Peak avg / max CUs</span><strong id="capacity-dbx-peak">N/A</strong></div>
+            <div class="fact"><span>Worst rolling 24h CU-h</span><strong id="capacity-dbx-24h">N/A</strong></div>
+          </div>
+          <div class="facts">
+            <div class="fact"><span>Active schedule coverage</span><strong id="capacity-dbx-sched">N/A</strong></div>
+            <div class="fact"><span>Databricks PAYG / 1Y / 3Y (obs.)</span><strong id="capacity-dbx-costs">N/A</strong></div>
+            <div class="fact"><span>Invalid / incomplete / manual</span><strong id="capacity-dbx-quality">N/A</strong></div>
+            <div class="fact"><span>VM catalog mapping</span><strong id="capacity-dbx-vm-method">N/A</strong></div>
+          </div>
+        </section>
+        <section id="capacity-excluded-section" hidden>
+          <div class="table-heading" style="padding: 14px 0 8px; border: 0;">
+            <h3 style="margin: 0;">Excluded invalid rows (auto-excluded from all calculations)</h3>
+            <button id="capacity-export-invalid-csv" type="button">Download Invalid Rows CSV</button>
+          </div>
+          <p id="capacity-excluded-note" class="scope-note"></p>
+          <div class="detail-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source row</th><th>job_name</th><th>Status</th><th>Reason / action</th>
+                  <th>driver_node_type</th><th>start_time</th><th>end_time</th>
+                  <th>max_workers</th><th>avg_workers</th><th>dbus</th><th>cost_usd</th>
+                </tr>
+              </thead>
+              <tbody id="capacity-excluded-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="capacity-workflow-section" hidden>
+          <h3>Workflow demand inputs</h3>
+          <p>Review the assumptions and modeled demand contribution for each workflow.</p>
+          <div class="detail-table-wrap">
+            <table>
+              <thead><tr><th>Workflow</th><th>Status</th><th>Basis</th><th>Refresh</th><th>Rows / run</th><th>Runs / day</th><th>Monthly CU-h</th><th>Exclusion reason</th></tr></thead>
+              <tbody id="capacity-workflow-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <h3>Key assumptions</h3>
+        <ul id="capacity-assumptions" class="detail-list"></ul>
+      </article>
+    </section>
+    {% endif %}
+
+  </main>
+  <footer>Generated from a static assessment. Validate business ownership, production behavior, and semantic parity before migration.</footer>
+  <noscript>JavaScript is required to render the embedded offline assessment data.</noscript>
+  <script id="dashboard-data" type="application/json">{{ data | tojson }}</script>
+  <script>
+    (() => {
+      "use strict";
+      const data = JSON.parse(document.getElementById("dashboard-data").textContent);
+      const workflows = data.workflows || [];
+      const effortEnabled = Boolean(data.features?.estimated_person_days);
+      const byId = (id) => document.getElementById(id);
+      const text = (value) => value === null || value === undefined ? "" : String(value);
+      const group = (items, field) => items.reduce((counts, item) => {
+        const key = text(item[field]) || "Unspecified";
+        counts.set(key, (counts.get(key) || 0) + 1);
+        return counts;
+      }, new Map());
+      const sortedKeys = (values) => [...new Set(values.map(text).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b));
+      const businessValue = (value) => text(value) || "Unassigned";
+      const isAssigned = (value) => {
+        const normalized = text(value).trim().toLocaleLowerCase();
+        return Boolean(normalized) && normalized !== "unassigned";
+      };
+      const routeLabel = (value) => ({
+        "Mixed Fabric solution": "Combined Fabric solution",
+        "Manual rework": "Custom build",
+      })[text(value)] || text(value);
+      const isTelemetryOnlyItems = (items) =>
+        items.length > 0
+        && items.every((item) => text(item.sourcePlatform).toLocaleLowerCase() === "databricks");
+      const normalizeEndpoint = (raw) => text(raw).split("|||")[0].trim() || text(raw).trim();
+      const fileEndpointExts = new Set([
+        ".avro", ".csv", ".dat", ".json", ".orc", ".parquet", ".qvd", ".tsv", ".txt",
+        ".xls", ".xlsb", ".xlsm", ".xlsx", ".xml", ".yxdb",
+      ]);
+      const cloudEndpointTokens = [
+        "abfss://", "abfs://", "s3://", "gs://", "onelake://",
+        ".blob.core.windows.net", ".dfs.core.windows.net", "onelake.dfs.fabric.microsoft.com",
+      ];
+      const dbEndpointTokens = [
+        "odbc:", "aka:", "jdbc:", "oci:", "oledb:", "server=", "dsn=", "driver=",
+        "sqlserver", "sql server", "oracle", "postgres", "mysql", "mariadb",
+        "snowflake", "teradata", "redshift", "bigquery", "synapse", "db2", "sap", "hana",
+      ];
+      const connectorCategoryMeta = [
+        ["Local / File Share", "Stage files in OneLake / ADLS or configure File Gateway"],
+        ["Relational / Enterprise DB", "Plan On-Premises / VNet Data Gateway & credential bindings"],
+        ["SharePoint / Web / API", "Configure SharePoint / Web connector & Entra authentication"],
+        ["Cloud Storage / OneLake", "Bind via OneLake Shortcut or native cloud connection"],
+        ["Named Dataset / Table", "Confirm physical source connector, schema, and gateway binding"],
+      ];
+      const waveShortLabel = (w) => ({
+        "Wave 1": "Wave 1",
+        "Pilot": "Wave 2",
+        "Wave 2": "Wave 3",
+        "Redesign": "Wave 4",
+      })[text(w)] || text(w);
+      const classifyEndpoint = (raw) => {
+        const norm = normalizeEndpoint(raw);
+        const lower = norm.toLocaleLowerCase();
+        if (cloudEndpointTokens.some((t) => lower.includes(t))) return "Cloud Storage / OneLake";
+        if (lower.includes("sharepoint") || lower.startsWith("http://") || lower.startsWith("https://")) {
+          return "SharePoint / Web / API";
+        }
+        if (dbEndpointTokens.some((t) => lower.includes(t))) return "Relational / Enterprise DB";
+        const dotIdx = norm.lastIndexOf(".");
+        const ext = dotIdx >= 0 ? norm.slice(dotIdx).toLocaleLowerCase() : "";
+        if (/^[A-Za-z]:[\\/]/.test(norm) || /^(?:\\\\|\/\/|\.[\\/]|\\.\\.[\\/])/.test(norm) || fileEndpointExts.has(ext)) {
+          return "Local / File Share";
+        }
+        return "Named Dataset / Table";
+      };
+      const globalFilters = {
+        businessDomain: byId("business-domain-filter"),
+        businessOwner: byId("business-owner-filter"),
+      };
+      Object.entries(globalFilters).forEach(([field, select]) => {
+        sortedKeys(workflows.map((item) => businessValue(item[field]))).forEach((value) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          select.append(option);
+        });
+      });
+      const scopedWorkflows = () => workflows.filter((item) =>
+        Object.entries(globalFilters).every(([field, select]) =>
+          !select.value || businessValue(item[field]) === select.value));
+
+      const setText = (id, value) => {
+        const el = byId(id);
+        if (el) el.textContent = text(value);
+      };
+      const codeGenSupported = data.capabilities
+        ? Boolean(data.capabilities.codeGeneration)
+        : !isTelemetryOnlyItems(workflows);
+      const cell = (value, className = "") => {
+        const element = document.createElement("td");
+        element.textContent = text(value);
+        if (className) element.className = className;
+        return element;
+      };
+      const tabButtons = [...document.querySelectorAll("[role='tab'][data-tab]")];
+      const tabNames = tabButtons.map((button) => button.dataset.tab);
+      const activateTab = (name, updateHash = true) => {
+        const selectedName = tabNames.includes(name) ? name : "overview";
+        tabButtons.forEach((button) => {
+          const selected = button.dataset.tab === selectedName;
+          button.setAttribute("aria-selected", text(selected));
+          button.tabIndex = selected ? 0 : -1;
+          const panel = byId(button.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+        if (updateHash) {
+          history.replaceState(null, "", `#${selectedName}`);
+        }
+      };
+      tabButtons.forEach((button, index) => {
+        button.addEventListener("click", () => activateTab(button.dataset.tab));
+        button.addEventListener("keydown", (event) => {
+          let nextIndex = index;
+          if (event.key === "ArrowRight") nextIndex = (index + 1) % tabButtons.length;
+          else if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabButtons.length) % tabButtons.length;
+          else if (event.key === "Home") nextIndex = 0;
+          else if (event.key === "End") nextIndex = tabButtons.length - 1;
+          else return;
+          event.preventDefault();
+          const next = tabButtons[nextIndex];
+          activateTab(next.dataset.tab);
+          next.focus();
+        });
+      });
+      activateTab(location.hash.slice(1), false);
+      const detailTabButtons = [...document.querySelectorAll(
+        "[role='tab'][data-detail-tab]")];
+      const activateDetailTab = (name) => {
+        const selectedName = detailTabButtons.some((button) =>
+          button.dataset.detailTab === name) ? name : "summary";
+        detailTabButtons.forEach((button) => {
+          const selected = button.dataset.detailTab === selectedName;
+          button.setAttribute("aria-selected", text(selected));
+          button.tabIndex = selected ? 0 : -1;
+          const panel = byId(button.getAttribute("aria-controls"));
+          if (panel) panel.hidden = !selected;
+        });
+      };
+      detailTabButtons.forEach((button, index) => {
+        button.addEventListener("click", () =>
+          activateDetailTab(button.dataset.detailTab));
+        button.addEventListener("keydown", (event) => {
+          let nextIndex = index;
+          if (event.key === "ArrowRight") {
+            nextIndex = (index + 1) % detailTabButtons.length;
+          } else if (event.key === "ArrowLeft") {
+            nextIndex = (index - 1 + detailTabButtons.length)
+              % detailTabButtons.length;
+          } else if (event.key === "Home") {
+            nextIndex = 0;
+          } else if (event.key === "End") {
+            nextIndex = detailTabButtons.length - 1;
+          } else {
+            return;
+          }
+          event.preventDefault();
+          const next = detailTabButtons[nextIndex];
+          activateDetailTab(next.dataset.detailTab);
+          next.focus();
+        });
+      });
+      activateDetailTab("summary");
+      const resolveAssessmentType = () => {
+        if (text(data.assessmentType).trim()) return text(data.assessmentType).trim();
+        const platforms = [...new Set(workflows.map((w) => text(w.sourcePlatform).toLocaleLowerCase()).filter(Boolean))];
+        if (platforms.length === 1) {
+          if (platforms[0] === "alteryx") return "Alteryx";
+          if (platforms[0].startsWith("informatica")) return "Informatica";
+          if (platforms[0] === "databricks") return "Databricks";
+        }
+        const products = [...new Set(workflows.map((w) => text(w.sourceProduct).trim()).filter(Boolean))];
+        return products.length ? products.join(", ") : "ETL Estate";
+      };
+      setText("run-id", data.runId);
+      setText("assessment-type", resolveAssessmentType());
+      setText("routing-basis", data.routingBasis === "compiler_confirmed"
+        ? "Compiler-confirmed Fabric fit" : "Static mapping");
+      const bindTabJump = (id, tab) => {
+        const el = byId(id);
+        if (el) el.addEventListener("click", () => activateTab(tab));
+      };
+      bindTabJump("overview-open-capacity-kpi", "capacity");
+      bindTabJump("overview-open-capacity-card", "capacity");
+      bindTabJump("overview-open-waves-brief", "waves");
+      bindTabJump("overview-open-waves-summary", "waves");
+      const renderOverview = (items) => {
+        setText("report-scope", `${items.length} of ${data.workflowCount} assessed · ${data.failedCount} failed`);
+        setText("kpi-workflows", items.length);
+        const totalItems = items.length;
+        const customItems = items.filter((item) => item.recommendedTarget === "Manual rework");
+        const manualCount = customItems.length;
+        const nativeReadyCount = totalItems - manualCount;
+        const nativeWithFindings = items.filter((item) =>
+          item.recommendedTarget !== "Manual rework" && (item.unsupportedTools || []).length > 0).length;
+        const cleanNativeCount = nativeReadyCount - nativeWithFindings;
+        const readyPct = totalItems ? Math.round((nativeReadyCount / totalItems) * 100) : 0;
+        const isTelemetryOnly = !codeGenSupported || isTelemetryOnlyItems(items);
+        const routingNotice = byId("overview-routing-notice");
+        if (routingNotice) {
+          if (isTelemetryOnly) {
+            routingNotice.hidden = false;
+            routingNotice.textContent = "Assessment and capacity only — This source plugin provides telemetry assessment and capacity sizing without automated Fabric code generation.";
+          } else if (data.routingBasis !== "compiler_confirmed") {
+            routingNotice.hidden = false;
+            routingNotice.textContent = "Routing basis: static mapping — Static assessment does not run compilers. Open Fabric Deployment in the portal to confirm routes with the Fabric compilers.";
+          } else {
+            routingNotice.hidden = true;
+          }
+        }
+        const summarizeCustomReason = () => {
+          if (!customItems.length) return "";
+          const baseName = (value) => text(value).split("!")[0].split(/[\\/]/).pop().toLocaleLowerCase();
+          const assessedNames = new Set(items.map((item) => baseName(item.path)).filter(Boolean));
+          const macroDeps = [];
+          const otherDeps = [];
+          const unsupported = [];
+          customItems.forEach((item) => {
+            (item.dependencies || []).forEach((dep) => {
+              const clean = text(dep).trim();
+              if (!clean) return;
+              if (clean.toLocaleLowerCase().endsWith(".yxmc")) macroDeps.push(clean);
+              else otherDeps.push(clean);
+            });
+            (item.unsupportedTools || []).forEach((tool) => {
+              const clean = text(tool).trim();
+              if (clean && !unsupported.includes(clean)) unsupported.push(clean);
+            });
+          });
+          const reasons = [];
+          if (macroDeps.length) {
+            const missingMacro = macroDeps.some((dep) => !assessedNames.has(baseName(dep)));
+            reasons.push(missingMacro ? "macro not available" : "macro dependency");
+          } else if (customItems.some((item) => text(item.recommendationReason).toLocaleLowerCase().includes("macro"))) {
+            reasons.push("macro dependency");
+          } else if (otherDeps.length) {
+            reasons.push("external dependency");
+          }
+          if (unsupported.length) {
+            if (unsupported.length <= 2) {
+              const joined = unsupported.join(", ");
+              reasons.push(reasons.length ? joined : `unsupported: ${joined}`);
+            } else {
+              reasons.push(`${unsupported.length} unsupported tools`);
+            }
+          }
+          if (!reasons.length) reasons.push("unsupported workflow pattern");
+          return reasons.join(", ");
+        };
+        const customReason = isTelemetryOnly ? "" : summarizeCustomReason();
+        const customReasonSuffix = customReason ? ` (${customReason})` : "";
+        const readinessBar = byId("kpi-readiness-bar");
+        if (readinessBar) {
+          readinessBar.replaceChildren();
+          const addSeg = (cls, count) => {
+            if (!totalItems || !count) return;
+            const seg = document.createElement("span");
+            seg.className = cls;
+            seg.style.width = `${((count / totalItems) * 100).toFixed(2)}%`;
+            readinessBar.append(seg);
+          };
+          if (isTelemetryOnly) {
+            addSeg("kpi-seg-info", totalItems);
+          } else {
+            addSeg("kpi-seg-ok", cleanNativeCount);
+            addSeg("kpi-seg-warn", nativeWithFindings);
+            addSeg("kpi-seg-err", manualCount);
+          }
+        }
+        setText("kpi-readiness-label", "Fabric build readiness");
+        if (isTelemetryOnly) {
+          setText("kpi-readiness", `${totalItems} / ${totalItems}`);
+          setText("kpi-readiness-sub", "Telemetry assessed · Notebook & connection setup required");
+        } else {
+          setText("kpi-readiness", `${nativeReadyCount} / ${totalItems} (${readyPct}%)`);
+          const reviewNote = nativeWithFindings ? ` (${nativeWithFindings} with tool review)` : "";
+          setText("kpi-readiness-sub",
+            `${nativeReadyCount} connection & binding setup${reviewNote} · ${manualCount} custom build${customReasonSuffix}`);
+        }
+        if (effortEnabled) {
+          setText("kpi-effort", `${items.reduce((sum, item) =>
+            sum + Number(item.estimatedEffortDays || 0), 0).toFixed(1)} d`);
+        }
+        const totals = items.reduce((result, item) => ({
+          tools: result.tools + Number(item.toolCount || 0),
+          connections: result.connections + Number(item.connectionCount || 0),
+          dependencies: result.dependencies + Number(item.dependencyCount || 0),
+          dataSources: result.dataSources + Number(item.dataSourceCount || 0),
+        }), { tools: 0, connections: 0, dependencies: 0, dataSources: 0 });
+        setText("fact-tools", totals.tools);
+        setText("fact-connections", totals.connections);
+        setText("fact-dependencies", totals.dependencies);
+        setText("fact-data-sources", totals.dataSources);
+        setText("kpi-workflows-sub", isTelemetryOnly
+          ? `${data.failedCount} parse failure(s) · observed telemetry inventory`
+          : `${data.failedCount} parse failure(s) · ${totals.tools} tools · ${totals.connections} links`);
+
+        const highCount = items.filter((item) =>
+          ["High", "Critical"].includes(item.complexityBand)).length;
+        const readiness = byId("readiness");
+        const conditional = manualCount > 0 || highCount > 0 || data.failedCount > 0 || isTelemetryOnly;
+        readiness.textContent = conditional ? "Conditional proceed" : "Proceed";
+        readiness.className = `readiness ${conditional ? "warn" : "ok"}`;
+        if (!totalItems) {
+          setText("readiness-narrative", "No workflows match the selected business filters.");
+        } else if (isTelemetryOnly) {
+          setText("readiness-narrative",
+            `${totalItems} job(s) assessed from telemetry (code generation not applicable). Plan Fabric Notebook implementation, connection & binding setup, and business ownership before scaling.`);
+        } else {
+          const reviewClause = nativeWithFindings ? ` (${nativeWithFindings} with tool review notes)` : "";
+          const customClause = manualCount
+            ? `; ${manualCount} workflow(s) require custom build${customReasonSuffix}`
+            : "";
+          setText("readiness-narrative", conditional
+            ? `${nativeReadyCount} of ${totalItems} workflow(s) (${readyPct}%) are covered by Fabric code generation with connection & binding setup${reviewClause}${customClause} (${highCount} high-complexity, ${data.failedCount} parse failure(s)).`
+            : `All ${totalItems} workflow(s) are covered by Fabric code generation and require only connection & binding setup.`);
+        }
+        renderBars("target-bars", countValues(items.map((item) =>
+          routeLabel(item.recommendedTarget))));
+        renderBars("complexity-bars", group(items, "complexityBand"));
+        renderBars("wave-bars", countValues(items.map((item) =>
+          waveShortLabel(item.migrationWave))));
+
+        const prioritiesHost = byId("overview-priorities");
+        if (prioritiesHost) {
+          prioritiesHost.replaceChildren();
+          const addPriority = (title, detail, btnLabel, onClick) => {
+            const row = document.createElement("div");
+            row.className = "focus-item";
+            const copy = document.createElement("div");
+            const strong = document.createElement("strong");
+            strong.textContent = title;
+            const sub = document.createElement("span");
+            sub.textContent = detail;
+            copy.append(strong, sub);
+            row.append(copy);
+            if (btnLabel && onClick) {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "jump-btn";
+              btn.textContent = btnLabel;
+              btn.addEventListener("click", onClick);
+              row.append(btn);
+            }
+            prioritiesHost.append(row);
+          };
+          if (items.length && isTelemetryOnly) {
+            const assignedCount = items.filter((item) => isAssigned(item.businessOwner)).length;
+            addPriority(
+              "Validate Fabric capacity & Databricks TCO",
+              "Compare observed Databricks spend against Balanced and Peak Fabric F-SKU scenarios and review any excluded invalid rows.",
+              byId("tab-capacity-button") ? "Capacity" : null,
+              byId("tab-capacity-button") ? () => activateTab("capacity") : null,
+            );
+            addPriority(
+              `Review ${totalItems} assessed Databricks job(s)`,
+              "Inspect job-level Notebook target guidance, library/dependency validation checklists, and Spark design notes.",
+              "Inspect Jobs",
+              () => activateTab("workflows"),
+            );
+            addPriority(
+              `Assign business ownership (${assignedCount}/${totalItems} assigned)`,
+              "Confirm domain owners, production SLAs, and representative pilot jobs before Wave 1 funding sign-off.",
+              null,
+              null,
+            );
+          } else if (items.length) {
+            const topWf = [...items].sort((a, b) =>
+              Number(b.complexityScore || 0) - Number(a.complexityScore || 0)
+              || a.path.localeCompare(b.path))[0];
+            addPriority(
+              `Highest complexity: ${topWf.path}`,
+              `Complexity ${topWf.complexityScore} (${topWf.complexityBand}) · ${routeLabel(topWf.recommendedTarget)}`,
+              "Inspect",
+              () => {
+                activateTab("workflows");
+                renderWorkflowDetails(topWf, true);
+              },
+            );
+            addPriority(
+              `${manualCount} custom build · ${nativeWithFindings} native with tool review`,
+              `${customReason ? `${customReason} · ` : ""}Review flagged tools and connection bindings before cutover.`,
+              "Review",
+              () => {
+                activateTab("workflows");
+                const toggle = byId("attention-only-filter");
+                if (toggle && toggle.getAttribute("aria-pressed") !== "true") {
+                  toggle.click();
+                }
+              },
+            );
+            addPriority(
+              `${totals.dependencies} dependencies · ${totals.dataSources} endpoints`,
+              "Validate shared connections, macros, and schemas.",
+              byId("tab-inventory-button") ? "Evidence" : null,
+              byId("tab-inventory-button") ? () => activateTab("inventory") : null,
+            );
+          } else {
+            addPriority("No items in selection", "Clear business filters to view portfolio priorities.", null, null);
+          }
+        }
+
+        const waveSummaryBody = byId("overview-wave-rows");
+        if (waveSummaryBody) {
+          waveSummaryBody.replaceChildren();
+          const waveMap = new Map();
+          items.forEach((item) => {
+            const label = waveShortLabel(item.migrationWave);
+            if (!waveMap.has(label)) waveMap.set(label, { count: 0, effort: 0, high: 0 });
+            const bucket = waveMap.get(label);
+            bucket.count += 1;
+            bucket.effort += Number(item.estimatedEffortDays || 0);
+            if (["High", "Critical"].includes(item.complexityBand)) bucket.high += 1;
+          });
+          const sortedWaves = [...waveMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+          if (sortedWaves.length) {
+            sortedWaves.forEach(([wave, stats]) => {
+              const row = document.createElement("tr");
+              const cells = [cell(wave), cell(stats.count)];
+              if (effortEnabled) cells.push(cell(stats.effort.toFixed(1)));
+              cells.push(cell(stats.high, stats.high ? "risk" : ""));
+              row.append(...cells);
+              waveSummaryBody.append(row);
+            });
+          } else {
+            renderTableMessage(waveSummaryBody, effortEnabled ? 4 : 3, "No workflows in the selected scope.");
+          }
+        }
+
+        setText("overview-confidence-intro", isTelemetryOnly
+          ? "Recommendations use observed runtime and allocation telemetry, but remain provisional until source mappings and representative Fabric pilots are validated."
+          : "Recommendations use static workflow evidence and do not infer business or operational risk.");
+        renderList("overview-confidence-list", isTelemetryOnly
+          ? [
+              "Business evidence not included: criticality, ownership, licensing savings, and production SLAs.",
+              "Migration evidence not included: Databricks task graphs, notebook semantics, libraries, dependencies, and bindings.",
+              "Validate worker SKU mappings, runtime parity, burst behavior, and measured Fabric CU consumption before purchase commitments.",
+            ]
+          : [
+              "Business evidence not included: criticality, ownership, operating cost, and licensing savings.",
+              "Operational evidence not included: schedules, row volumes, runtime history, and production SLAs.",
+              Boolean(data.features?.capacity_planning)
+                ? "Confirm inputs in Capacity Planning and validate representative pilot workloads before cutover."
+                : "Validate representative pilot workloads, semantic parity, and operational controls before cutover.",
+            ],
+          "No confidence notes.");
+
+        const failuresCard = byId("overview-failures-card");
+        if (failuresCard) {
+          const hasFailures = Boolean((data.failures || []).length);
+          failuresCard.hidden = !hasFailures;
+          if (hasFailures) {
+            setText("overview-failures-title", `Parse failures (${data.failures.length})`);
+            renderList("overview-failures-list", data.failures, "");
+          }
+        }
+      };
+
+      const renderList = (id, values, emptyText) => {
+        const list = byId(id);
+        if (!list) return;
+        list.replaceChildren();
+        const items = values?.length ? values : [emptyText];
+        items.forEach((value) => {
+          const entry = document.createElement("li");
+          entry.textContent = text(value);
+          list.append(entry);
+        });
+      };
+      const renderBars = (id, counts) => {
+        const host = byId(id);
+        if (!host) return;
+        host.replaceChildren();
+        const maximum = Math.max(1, ...counts.values());
+        [...counts.entries()]
+          .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+          .forEach(([label, count]) => {
+            const row = document.createElement("div");
+            row.className = "bar-row";
+            const name = document.createElement("span");
+            name.className = "bar-label";
+            name.title = label;
+            name.textContent = label;
+            const track = document.createElement("div");
+            track.className = "bar-track";
+            const fill = document.createElement("div");
+            fill.className = "bar-fill";
+            fill.style.width = `${(count / maximum) * 100}%`;
+            track.append(fill);
+            const value = document.createElement("span");
+            value.className = "bar-count";
+            value.textContent = text(count);
+            row.append(name, track, value);
+            host.append(row);
+          });
+      };
+      const setStatus = (id, label, level) => {
+        const status = byId(id);
+        if (!status) return;
+        status.textContent = label;
+        status.className = `status ${level}`;
+      };
+      const renderInsights = (items) => {
+        const manual = items.filter((item) => item.recommendedTarget === "Manual rework");
+        const high = items.filter((item) =>
+            ["High", "Critical"].includes(item.complexityBand));
+        const withFindings = items.filter((item) =>
+            item.recommendedTarget === "Manual rework"
+            || (item.unsupportedTools || []).length > 0);
+        const withDependencies = items.filter((item) =>
+            Number(item.dependencyCount || 0) > 0);
+        const assignedOwners = items.filter((item) => isAssigned(item.businessOwner)).length;
+        const unassigned = items.length - assignedOwners;
+        const nativeCount = items.length - manual.length;
+        const nativeCoverage = items.length ? nativeCount / items.length * 100 : 0;
+        const ownerCoverage = items.length ? assignedOwners / items.length * 100 : 0;
+        const capacityAvailable = Boolean(
+            data.sourceCapacityByDomain?.[globalFilters.businessDomain.value || ""]?.length
+            || (!globalFilters.businessDomain.value && data.capacity)
+            || data.capacityByDomain?.[globalFilters.businessDomain.value || ""]);
+
+        setText("insight-high-complexity", high.length);
+        setText("insight-custom-build", manual.length);
+        setText("insight-findings", withFindings.length);
+        setText("insight-dependencies", withDependencies.length);
+        setText("insight-unassigned", unassigned);
+        setText("insight-jobs-total", items.length);
+        setText("insight-domains", new Set(items.map((item) => businessValue(item.businessDomain))).size);
+        setText("insight-failures", data.failedCount);
+        const isTelemetryOnly = !codeGenSupported || isTelemetryOnlyItems(items);
+
+        setText("scorecard-technology-detail", isTelemetryOnly
+            ? `${items.length} job(s) assessed from telemetry; validate notebook/library code before build estimation.`
+            : `${nativeCount} of ${items.length} workflow(s) (${nativeCoverage.toFixed(0)}%) have automated Fabric routes; ${manual.length} custom build.`);
+        setStatus("scorecard-technology",
+            !isTelemetryOnly && items.length > 0 && manual.length === 0 && withFindings.length === 0
+              ? "Green"
+              : (isTelemetryOnly || nativeCoverage >= 70 ? "Amber" : "Red"),
+            !isTelemetryOnly && items.length > 0 && manual.length === 0 && withFindings.length === 0
+              ? "ok"
+              : (isTelemetryOnly || nativeCoverage >= 70 ? "warn" : "risk"));
+        setText("scorecard-ownership-detail",
+            `${assignedOwners} of ${items.length} workflow(s) (${ownerCoverage.toFixed(0)}%) have an assigned business owner.`);
+        setStatus("scorecard-ownership",
+            items.length > 0 && ownerCoverage === 100 ? "Green" : (assignedOwners > 0 ? "Amber" : "Red"),
+            items.length > 0 && ownerCoverage === 100 ? "ok" : (assignedOwners > 0 ? "warn" : "risk"));
+
+        const epDisplay = new Map();
+        const epWorkflows = new Map();
+        const epWaves = new Map();
+        const depDisplay = new Map();
+        const depWorkflows = new Map();
+        const depWaves = new Map();
+        items.forEach((item) => {
+          const w = waveShortLabel(item.migrationWave);
+          (item.dataSources || []).forEach((raw) => {
+            const clean = normalizeEndpoint(raw);
+            if (!clean) return;
+            const key = clean.toLocaleLowerCase();
+            if (!epDisplay.has(key)) epDisplay.set(key, clean);
+            if (!epWorkflows.has(key)) epWorkflows.set(key, new Set());
+            if (!epWaves.has(key)) epWaves.set(key, new Set());
+            epWorkflows.get(key).add(item.path);
+            epWaves.get(key).add(w);
+          });
+          (item.dependencies || []).forEach((raw) => {
+            const clean = text(raw).trim();
+            if (!clean) return;
+            const key = clean.toLocaleLowerCase();
+            if (!depDisplay.has(key)) depDisplay.set(key, clean);
+            if (!depWorkflows.has(key)) depWorkflows.set(key, new Set());
+            if (!depWaves.has(key)) depWaves.set(key, new Set());
+            depWorkflows.get(key).add(item.path);
+            depWaves.get(key).add(w);
+          });
+        });
+        const catCounts = new Map();
+        epDisplay.forEach((display) => {
+          const cat = classifyEndpoint(display);
+          catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+        });
+        const sharedCoupling = [];
+        epWorkflows.forEach((wfs, key) => {
+          if (wfs.size >= 2) {
+            const waves = [...epWaves.get(key)].sort();
+            sharedCoupling.push({ name: epDisplay.get(key), kind: "Endpoint", count: wfs.size, waves, crossWave: waves.length >= 2 });
+          }
+        });
+        depWorkflows.forEach((wfs, key) => {
+          if (wfs.size >= 2) {
+            const waves = [...depWaves.get(key)].sort();
+            const name = depDisplay.get(key);
+            sharedCoupling.push({
+              name,
+              kind: name.toLocaleLowerCase().endsWith(".yxmc") ? "Macro" : "Dependency",
+              count: wfs.size,
+              waves,
+              crossWave: waves.length >= 2,
+            });
+          }
+        });
+        sharedCoupling.sort((a, b) => Number(b.crossWave) - Number(a.crossWave) || b.count - a.count || a.name.localeCompare(b.name));
+        const gatewayOrFileCount = (catCounts.get("Local / File Share") || 0) + (catCounts.get("Relational / Enterprise DB") || 0);
+        const crossWaveCount = sharedCoupling.filter((x) => x.crossWave).length;
+
+        if (!epDisplay.size) {
+          setText("scorecard-connector-detail", "No source/target endpoints parsed (telemetry-only); inventory connections before pilot.");
+          setStatus("scorecard-connector", "Amber", "warn");
+        } else if (crossWaveCount > 0) {
+          setText("scorecard-connector-detail", `${epDisplay.size} unique endpoint(s); ${crossWaveCount} shared across multiple waves (plan cutover staging).`);
+          setStatus("scorecard-connector", "Amber", "warn");
+        } else if (gatewayOrFileCount > 0) {
+          setText("scorecard-connector-detail", `${epDisplay.size} unique endpoint(s); ${gatewayOrFileCount} need OneLake file staging or Data Gateway setup.`);
+          setStatus("scorecard-connector", "Amber", "warn");
+        } else {
+          setText("scorecard-connector-detail", `${epDisplay.size} unique endpoint(s) with no cross-wave coupling detected.`);
+          setStatus("scorecard-connector", "Green", "ok");
+        }
+
+        setText("connector-readiness-summary", epDisplay.size
+          ? `${epDisplay.size} unique endpoint(s) classified by Fabric onboarding path${gatewayOrFileCount ? ` · ${gatewayOrFileCount} need OneLake file staging or Data Gateway setup` : ""}.`
+          : "No source or destination endpoints were parsed for this selection.");
+        const connBody = byId("connector-category-rows");
+        if (connBody) {
+          connBody.replaceChildren();
+          const populatedCats = connectorCategoryMeta.filter(([cat]) => (catCounts.get(cat) || 0) > 0);
+          if (populatedCats.length) {
+            populatedCats.forEach(([cat, action]) => {
+              const row = document.createElement("tr");
+              row.append(cell(cat), cell(catCounts.get(cat)), cell(action));
+              connBody.append(row);
+            });
+          } else {
+            renderTableMessage(connBody, 3, "No parsed endpoints in the selected scope.");
+          }
+        }
+
+        setText("coupling-summary", crossWaveCount
+          ? `${crossWaveCount} shared item(s) span multiple migration waves — coordinate staging or dual-run cutover.`
+          : sharedCoupling.length
+            ? `${sharedCoupling.length} shared endpoint(s)/dependency item(s) within the same wave.`
+            : "No shared endpoints or macros detected across multiple workflows.");
+        const couplingBody = byId("coupling-rows");
+        if (couplingBody) {
+          couplingBody.replaceChildren();
+          if (sharedCoupling.length) {
+            sharedCoupling.slice(0, 12).forEach((entry) => {
+              const row = document.createElement("tr");
+              row.append(
+                cell(entry.name),
+                cell(entry.kind),
+                cell(entry.count),
+                cell(`${entry.waves.join(", ")}${entry.crossWave ? " · Cross-wave" : ""}`, entry.crossWave ? "risk" : ""),
+              );
+              couplingBody.append(row);
+            });
+          } else {
+            renderTableMessage(couplingBody, 4, "Workflows are decoupled at the parsed endpoint and dependency level.");
+          }
+        }
+        setText("scorecard-capacity-detail", capacityAvailable
+            ? "A preliminary capacity estimate is available; validate pilot CU consumption and TCO."
+            : "Cost, capacity, and benefit evidence are missing.");
+        setStatus("scorecard-capacity", capacityAvailable ? "Amber" : "Red",
+            capacityAvailable ? "warn" : "risk");
+        const govReady = items.length > 0 && ownerCoverage === 100 && crossWaveCount === 0
+            && manual.length === 0 && data.failedCount === 0;
+        const govNotes = [];
+        if (ownerCoverage < 100) govNotes.push(`${assignedOwners}/${items.length} owners assigned`);
+        if (crossWaveCount) govNotes.push(`${crossWaveCount} cross-wave shared item(s)`);
+        if (high.length) govNotes.push(`${high.length} high-complexity workflow(s)`);
+        setText("scorecard-complexity-detail", govReady
+            ? "Wave exit gates, owners, and clean wave boundaries are in place."
+            : `Wave exit gates defined; ${govNotes.length ? govNotes.join("; ") : "pilot exit validation pending"}.`);
+        setStatus("scorecard-complexity", govReady ? "Green" : "Amber", govReady ? "ok" : "warn");
+
+        const readyForWave1 = !isTelemetryOnly && items.length > 0 && manual.length === 0
+            && high.length === 0 && data.failedCount === 0 && ownerCoverage === 100;
+        const briefConditions = [];
+        if (ownerCoverage < 100) briefConditions.push("Owner assignment");
+        if (gatewayOrFileCount > 0) briefConditions.push("Gateway / OneLake staging");
+        if (crossWaveCount > 0) briefConditions.push("Cross-wave cutover plan");
+        briefConditions.push("Parity thresholds");
+        if (data.features?.capacity_planning) briefConditions.push("Capacity pilot");
+        setText("decision-requested", readyForWave1
+            ? "Approve Wave 1 mobilization"
+            : "Approve controlled pilot mobilization");
+        setText("decision-funding-boundary", data.features?.migration_plan
+            ? "Wave 1 prerequisites & controlled pilot"
+            : "Controlled pilot prerequisites");
+        setText("decision-conditions", briefConditions.join(", "));
+        setText("decision-next-gate", readyForWave1
+            ? "Wave 1 production cutover sign-off"
+            : "Pilot exit review before scale-out");
+        setText("decision-narrative", isTelemetryOnly
+            ? `${items.length} job(s) assessed from telemetry · ${ownerCoverage.toFixed(0)}% owner coverage · ${data.failedCount} parse failure(s).`
+            : `${nativeCount} of ${items.length} workflow(s) (${nativeCoverage.toFixed(0)}%) ready for connection & binding setup · ${ownerCoverage.toFixed(0)}% owner coverage · ${manual.length} custom build · ${high.length} high-complexity.`);
+
+        const businessGroups = items.reduce((result, item) => {
+            const domain = businessValue(item.businessDomain);
+            if (!result.has(domain)) result.set(domain, []);
+            result.get(domain).push(item);
+            return result;
+        }, new Map());
+        const businessBody = byId("business-breakdown-rows");
+        if (businessBody) {
+          businessBody.replaceChildren();
+          [...businessGroups.entries()]
+            .sort((left, right) => left[0].localeCompare(right[0]))
+            .forEach(([domain, domainItems]) => {
+              const ownerCount = domainItems.filter((item) =>
+                isAssigned(item.businessOwner)).length;
+              const row = document.createElement("tr");
+              if (isTelemetryOnly) {
+                row.append(
+                  cell(domain),
+                  cell(domainItems.length),
+                  cell(`${ownerCount}/${domainItems.length}`),
+                );
+              } else {
+                const effort = domainItems.reduce((sum, item) =>
+                  sum + Number(item.estimatedEffortDays || 0), 0);
+                const native = domainItems.filter((item) =>
+                  item.recommendedTarget !== "Manual rework").length;
+                const highCount = domainItems.filter((item) =>
+                  ["High", "Critical"].includes(item.complexityBand)).length;
+                const cells = [
+                  cell(domain),
+                  cell(domainItems.length),
+                  cell(native),
+                  cell(highCount, highCount ? "risk" : ""),
+                  cell(`${ownerCount}/${domainItems.length}`),
+                ];
+                if (effortEnabled) cells.splice(2, 0, cell(`${effort.toFixed(1)} d`));
+                row.append(...cells);
+              }
+              businessBody.append(row);
+            });
+          if (!businessGroups.size) {
+            renderTableMessage(businessBody, isTelemetryOnly ? 3 : (effortEnabled ? 6 : 5),
+              "No domains in the selected scope.");
+          }
+        }
+
+        const sourceBody = byId("source-breakdown-rows");
+        if (sourceBody) {
+          const sourceGroups = items.reduce((result, item) => {
+            const source = [item.sourceProduct, item.sourcePlatform]
+              .map(text).filter(Boolean).join(" · ") || "Unspecified";
+            if (!result.has(source)) result.set(source, []);
+            result.get(source).push(item);
+            return result;
+          }, new Map());
+          sourceBody.replaceChildren();
+          [...sourceGroups.entries()]
+            .sort((left, right) => left[0].localeCompare(right[0]))
+            .forEach(([source, sourceItems]) => {
+              const row = document.createElement("tr");
+              const cells = [
+                cell(source),
+                cell(sourceItems.length),
+                cell(sourceItems.reduce((sum, item) => sum + Number(item.toolCount || 0), 0)),
+                cell(sourceItems.reduce((sum, item) => sum + Number(item.connectionCount || 0), 0)),
+                cell(sourceItems.filter((item) =>
+                  item.recommendedTarget === "Manual rework").length),
+              ];
+              if (effortEnabled) {
+                cells.push(cell(`${sourceItems.reduce((sum, item) =>
+                  sum + Number(item.estimatedEffortDays || 0), 0).toFixed(1)} d`));
+              }
+              row.append(...cells);
+              sourceBody.append(row);
+            });
+        }
+      };
+      const renderTableMessage = (body, columnCount, message) => {
+        const row = document.createElement("tr");
+        const messageCell = cell(message);
+        messageCell.colSpan = columnCount;
+        row.append(messageCell);
+        body.append(row);
+      };
+      const renderInventory = (items) => {
+        if (!byId("tab-inventory")) return;
+        const toolGroups = new Map();
+        items.forEach((item) => {
+          (item.tools || []).forEach((tool) => {
+            const key = `${text(tool.name)}\u0000${text(tool.support)}`;
+            if (!toolGroups.has(key)) {
+              toolGroups.set(key, {
+                name: text(tool.name) || "Unspecified",
+                support: text(tool.support) || "Unspecified",
+                instances: 0,
+                workflows: new Set(),
+              });
+            }
+            const entry = toolGroups.get(key);
+            entry.instances += Number(tool.count || 0);
+            entry.workflows.add(item.path);
+          });
+        });
+        const totalToolInstances = [...toolGroups.values()].reduce((sum, entry) =>
+          sum + entry.instances, 0);
+        const targetComponents = new Set(items.flatMap((item) =>
+          item.targetComponents?.length
+            ? item.targetComponents
+            : [item.recommendedTarget]).map(text).filter(Boolean));
+        const endpoints = new Set(items.flatMap((item) =>
+          item.dataSources || []).map(text).filter(Boolean));
+        const dependencies = new Set(items.flatMap((item) =>
+          item.dependencies || []).map(text).filter(Boolean));
+        setText("inventory-tool-types", toolGroups.size);
+        setText("inventory-tool-instances", totalToolInstances);
+        setText("inventory-target-components", targetComponents.size);
+        setText("inventory-endpoints", endpoints.size);
+        setText("inventory-dependencies", dependencies.size);
+
+        if (effortEnabled) {
+          const efforts = items.map((item) =>
+            Number(item.estimatedEffortDays || 0)).sort((left, right) => left - right);
+          const totalEffort = efforts.reduce((sum, value) => sum + value, 0);
+          const midpoint = Math.floor(efforts.length / 2);
+          const medianEffort = efforts.length
+            ? efforts.length % 2
+              ? efforts[midpoint]
+              : (efforts[midpoint - 1] + efforts[midpoint]) / 2
+            : 0;
+          setText("effort-total", `${totalEffort.toFixed(1)} d`);
+          setText("effort-average",
+            `${(items.length ? totalEffort / items.length : 0).toFixed(1)} d`);
+          setText("effort-median", `${medianEffort.toFixed(1)} d`);
+          setText("effort-maximum", `${(efforts.at(-1) || 0).toFixed(1)} d`);
+          const effortByComplexity = items.reduce((counts, item) => {
+            const key = text(item.complexityBand) || "Unspecified";
+            counts.set(key, (counts.get(key) || 0)
+              + Number(item.estimatedEffortDays || 0));
+            return counts;
+          }, new Map());
+          renderBars("effort-bars", effortByComplexity);
+        }
+
+        const provenanceGroups = items.reduce((groups, item) => {
+          const key = [
+            text(item.registryVersion) || "Unspecified",
+            text(item.rulesVersion) || "Unspecified",
+            text(item.graphSchemaVersion) || "Unspecified",
+          ].join("\u0000");
+          groups.set(key, (groups.get(key) || 0) + 1);
+          return groups;
+        }, new Map());
+        const provenanceBody = byId("provenance-rows");
+        provenanceBody.replaceChildren();
+        [...provenanceGroups.entries()]
+          .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+          .forEach(([key, count]) => {
+            const [registry, rules, graph] = key.split("\u0000");
+            const row = document.createElement("tr");
+            row.append(cell(registry), cell(rules), cell(graph), cell(count));
+            provenanceBody.append(row);
+          });
+        if (!provenanceGroups.size) {
+          renderTableMessage(provenanceBody, 4,
+            "No provenance data in the selected scope.");
+        }
+
+        const toolBody = byId("tool-register-rows");
+        toolBody.replaceChildren();
+        [...toolGroups.values()]
+          .sort((left, right) =>
+            right.instances - left.instances
+            || left.name.localeCompare(right.name)
+            || left.support.localeCompare(right.support))
+          .forEach((entry) => {
+            const row = document.createElement("tr");
+            const manual = ["manual", "unsupported", "unknown"]
+              .some((value) => entry.support.toLocaleLowerCase().includes(value));
+            row.append(
+              cell(entry.name),
+              cell(entry.support, manual ? "risk" : ""),
+              cell(entry.instances),
+              cell(entry.workflows.size),
+              cell(totalToolInstances
+                ? `${(entry.instances / totalToolInstances * 100).toFixed(1)}%`
+                : "0.0%"),
+            );
+            toolBody.append(row);
+          });
+        if (!toolGroups.size) {
+          renderTableMessage(toolBody, 5,
+            "No tool inventory in the selected scope.");
+        }
+
+        const componentGroups = new Map();
+        items.forEach((item) => {
+          const components = item.targetComponents?.length
+            ? item.targetComponents
+            : [item.recommendedTarget];
+          components.forEach((component) => {
+            const key = routeLabel(component) || "Unspecified";
+            if (!componentGroups.has(key)) componentGroups.set(key, []);
+            componentGroups.get(key).push(item);
+          });
+        });
+        const componentBody = byId("target-component-rows");
+        componentBody.replaceChildren();
+        [...componentGroups.entries()]
+          .sort((left, right) =>
+            right[1].length - left[1].length || left[0].localeCompare(right[0]))
+          .forEach(([component, componentItems]) => {
+            const row = document.createElement("tr");
+            const cells = [
+              cell(component),
+              cell(componentItems.length),
+              cell(summarizeCounts(countValues(componentItems.map((item) =>
+                item.complexityBand)))),
+              cell(summarizeCounts(countValues(componentItems.map((item) =>
+                waveShortLabel(item.migrationWave))))),
+            ];
+            if (effortEnabled) {
+              cells.splice(2, 0, cell(`${componentItems.reduce((sum, item) =>
+                sum + Number(item.estimatedEffortDays || 0), 0).toFixed(1)} d`));
+            }
+            row.append(...cells);
+            componentBody.append(row);
+          });
+        if (!componentGroups.size) {
+          renderTableMessage(componentBody, effortEnabled ? 5 : 4,
+            "No target component data in the selected scope.");
+        }
+
+        const referenceGroups = (field) => items.reduce((groups, item) => {
+          (item[field] || []).forEach((value) => {
+            const key = text(value) || "Unspecified";
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(item);
+          });
+          return groups;
+        }, new Map());
+        const dataSourceBody = byId("data-source-register-rows");
+        dataSourceBody.replaceChildren();
+        const dataSourceGroups = referenceGroups("dataSources");
+        [...dataSourceGroups.entries()]
+          .sort((left, right) =>
+            right[1].length - left[1].length || left[0].localeCompare(right[0]))
+          .forEach(([source, sourceItems]) => {
+            const row = document.createElement("tr");
+            row.append(
+              cell(source),
+              cell(sourceItems.length),
+              cell(sortedKeys(sourceItems.map((item) =>
+                businessValue(item.businessDomain))).join(" · ")),
+            );
+            dataSourceBody.append(row);
+          });
+        if (!dataSourceGroups.size) {
+          renderTableMessage(dataSourceBody, 3,
+            "No data source references in the selected scope.");
+        }
+
+        const dependencyBody = byId("dependency-register-rows");
+        dependencyBody.replaceChildren();
+        const dependencyGroups = referenceGroups("dependencies");
+        [...dependencyGroups.entries()]
+          .sort((left, right) =>
+            right[1].length - left[1].length || left[0].localeCompare(right[0]))
+          .forEach(([dependency, dependencyItems]) => {
+            const row = document.createElement("tr");
+            row.append(
+              cell(dependency),
+              cell(dependencyItems.length),
+              cell(sortedKeys(dependencyItems.map((item) =>
+                businessValue(item.businessOwner))).join(" · ")),
+            );
+            dependencyBody.append(row);
+          });
+        if (!dependencyGroups.size) {
+          renderTableMessage(dependencyBody, 3,
+            "No dependency references in the selected scope.");
+        }
+      };
+      const renderCapacity = () => {
+        if (!byId("capacity-panel")) return;
+        const domain = globalFilters.businessDomain.value;
+        const owner = globalFilters.businessOwner.value;
+        const domainKey = domain || "";
+        const sourceCapacity = data.sourceCapacityByDomain?.[domainKey]?.[0] || null;
+        const capacity = data.capacityByDomain?.[domainKey]
+          || (!domain ? data.capacity : null);
+        const scenarioBody = byId("capacity-scenarios");
+        const price = (value) => value !== null && value !== undefined
+          && value !== "" && Number.isFinite(Number(value))
+          ? `$${Number(value).toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}`
+          : "—";
+        scenarioBody.replaceChildren();
+        setText("capacity-coverage", "N/A");
+        setText("capacity-monthly", "N/A");
+        setText("capacity-modeled", "N/A");
+        setText("capacity-unconfirmed", "N/A");
+        setText("kpi-capacity", "N/A");
+        setText("capacity-model-status", "N/A");
+        setText("capacity-model-version", "N/A");
+        setText("capacity-target-mix", "N/A");
+        setText("capacity-pricing", "N/A");
+        byId("capacity-workflow-section").hidden = true;
+        byId("capacity-workflow-rows").replaceChildren();
+        byId("capacity-source-alerts").hidden = true;
+        byId("capacity-invalid-banner").hidden = true;
+        byId("capacity-incomplete-banner").hidden = true;
+        byId("capacity-partial-pricing-banner").hidden = true;
+        byId("capacity-source-details").hidden = true;
+        byId("capacity-excluded-section").hidden = true;
+        byId("capacity-excluded-rows").replaceChildren();
+        const ovCapCard = byId("overview-capacity-card");
+        const ovCapFacts = byId("overview-capacity-facts");
+        if (ovCapCard) ovCapCard.hidden = true;
+        if (ovCapFacts) ovCapFacts.replaceChildren();
+        const addOverviewFact = (label, primary, secondary = "") => {
+          if (!ovCapFacts) return;
+          const el = document.createElement("div");
+          el.className = "fact";
+          const sp = document.createElement("span");
+          sp.textContent = label;
+          const st = document.createElement("strong");
+          st.textContent = primary;
+          el.append(sp, st);
+          if (secondary) {
+            const sm = document.createElement("small");
+            sm.textContent = secondary;
+            el.append(sm);
+          }
+          ovCapFacts.append(el);
+        };
+
+        const scopeParts = [
+          domain ? `Business domain: ${domain}` : "All business domains",
+          owner
+            ? `Owner: ${owner} narrows portfolio views; capacity remains domain-scoped`
+            : "All business owners",
+        ];
+        setText("capacity-scope-note", scopeParts.join(" · "));
+
+        if (sourceCapacity) {
+          const metrics = sourceCapacity.summary_metrics || {};
+          const coverage = sourceCapacity.asset_count
+            ? (Number(sourceCapacity.modeled_count || 0)
+              / Number(sourceCapacity.asset_count) * 100)
+            : 0;
+          setText("capacity-coverage", `${coverage.toFixed(0)}%`);
+          const hasPricing = metrics.pricing_included === "true";
+          const partialPricing = metrics.pricing_included === "partial";
+          const projected = (sourceCapacity.recommendations || [])
+            .find((item) => item.scenario === "Balance")
+            || (sourceCapacity.recommendations || [])[0];
+          const skuCUs = (tier) => {
+            const m = /^F(\d+)$/i.exec(text(tier).trim());
+            return m ? Number(m[1]) : 0;
+          };
+          const optTierCUs = skuCUs(
+            (sourceCapacity.recommendations || []).find((r) => r.scenario === "Optimized")?.recommended_tier,
+          );
+          const projectedCUs = skuCUs(projected?.recommended_tier);
+          const balancedScale = (optTierCUs > 0 && projectedCUs > 0) ? (projectedCUs / optTierCUs) : null;
+          const balancedRiVal = metrics.fabric_balanced_1y_cost_monthly
+            ?? (balancedScale !== null && metrics.fabric_1y_cost_monthly != null
+              ? metrics.fabric_1y_cost_monthly * balancedScale
+              : metrics.fabric_1y_cost_monthly);
+          setText("capacity-monthly", hasPricing && balancedRiVal != null
+            ? `${price(balancedRiVal)}/month · 1-year reserved (Balanced)`
+            : `${Number(metrics.observed_spark_cu_hours || 0).toFixed(1)} observed CU-h`);
+          setText("capacity-modeled",
+            `${sourceCapacity.modeled_count}/${sourceCapacity.asset_count}`);
+          setText("capacity-unconfirmed", sourceCapacity.excluded_count);
+          setText("capacity-model-status", metrics.status_detail || sourceCapacity.status);
+          setText("capacity-model-version",
+            `${sourceCapacity.model_version} · provider ${sourceCapacity.provider_version}`);
+          setText("capacity-target-mix",
+            `${sourceCapacity.asset_count} active run(s)`);
+          setText("capacity-pricing", hasPricing
+            ? `${metrics.pricing_basis || "Basis not supplied"} · ${metrics.pricing_region || "Region not supplied"}`
+            : (partialPricing ? "Partial pricing coverage (unpriced valid VM SKUs)" : "Pricing unavailable"));
+          setText("kpi-capacity", projected?.recommended_tier || "N/A");
+          const recommendationLabels = {
+            "Optimized": "Smoothed Minimum",
+            "Balance": "Balanced",
+            "Peak": "Peak",
+          };
+          const recommendationOrder = {
+            "Optimized": 1,
+            "Balance": 2,
+            "Peak": 3,
+          };
+          [...(sourceCapacity.recommendations || [])]
+            .sort((left, right) =>
+              (recommendationOrder[left.scenario] || 99)
+              - (recommendationOrder[right.scenario] || 99))
+            .forEach((scenario) => {
+            const paygKey = scenario.scenario === "Balance"
+              ? "fabric_balanced_payg_cost_monthly"
+              : (scenario.scenario === "Peak" ? "fabric_peak_payg_cost_monthly" : "fabric_payg_cost_monthly");
+            const riKey = scenario.scenario === "Balance"
+              ? "fabric_balanced_1y_cost_monthly"
+              : (scenario.scenario === "Peak" ? "fabric_peak_1y_cost_monthly" : "fabric_1y_cost_monthly");
+            const tierCUs = skuCUs(scenario.recommended_tier);
+            const scale = (optTierCUs > 0 && tierCUs > 0) ? (tierCUs / optTierCUs) : null;
+            const paygVal = metrics[paygKey]
+              ?? (scale !== null && metrics.fabric_payg_cost_monthly != null
+                ? metrics.fabric_payg_cost_monthly * scale
+                : null);
+            const riVal = metrics[riKey]
+              ?? (scale !== null && metrics.fabric_1y_cost_monthly != null
+                ? metrics.fabric_1y_cost_monthly * scale
+                : null);
+            const row = document.createElement("tr");
+            const scLabel = recommendationLabels[scenario.scenario] || scenario.scenario;
+            row.append(
+              cell(scLabel),
+              cell(Number(scenario.required_units || 0).toFixed(2)),
+              cell(scenario.recommended_tier),
+              cell(hasPricing && paygVal != null ? price(paygVal) : "—"),
+              cell(hasPricing && riVal != null ? price(riVal) : "—"),
+            );
+            scenarioBody.append(row);
+            addOverviewFact(
+              scLabel,
+              `${scenario.recommended_tier} (${Number(scenario.required_units || 0).toFixed(2)} CUs)`,
+              hasPricing && riVal != null
+                ? `1-year ${price(riVal)}/mo · PAYG ${price(paygVal)}/mo`
+                : "",
+            );
+          });
+          const invalidRuns = Number(metrics.invalid_runs ?? sourceCapacity.excluded_count ?? 0);
+          if (ovCapCard) {
+            ovCapCard.hidden = false;
+            setText("overview-capacity-title", "Databricks vs Fabric capacity & cost summary");
+            setText("overview-capacity-subtitle",
+              `Compare Smoothed Minimum, Balanced, and Peak Fabric F-SKU scenarios against observed Databricks compute and spend.${invalidRuns > 0 ? ` ${invalidRuns} invalid row${invalidRuns === 1 ? "" : "s"} auto-excluded.` : ""}`);
+            if (hasPricing && metrics.source_total_payg_cost_observed != null) {
+              addOverviewFact(
+                "Current Databricks spend (obs.)",
+                `${price(metrics.source_total_payg_cost_observed)} PAYG`,
+                `1Y RI ${price(metrics.source_total_1y_cost_observed)} · 3Y RI ${price(metrics.source_total_3y_cost_observed)}`,
+              );
+            }
+            addOverviewFact(
+              "Observed Spark compute",
+              `${Number(metrics.observed_spark_cu_hours || 0).toFixed(1)} CU-h`,
+              `${Number(metrics.reported_dbus || 0).toFixed(1)} DBUs · Peak ${Number(metrics.peak_maximum_worker_cus || 0).toFixed(1)} CUs`,
+            );
+            addOverviewFact(
+              "Job runs analyzed",
+              `${sourceCapacity.modeled_count} analyzed / ${sourceCapacity.excluded_count} excluded`,
+              `${coverage.toFixed(0)}% telemetry coverage`,
+            );
+          }
+          const incompleteRuns = Number(metrics.incomplete_runs ?? 0);
+          const manualRuns = Number(metrics.manually_excluded_runs ?? 0);
+          const unmappedSkus = text(metrics.pricing_unmapped_skus);
+          if (invalidRuns > 0 || incompleteRuns > 0 || partialPricing) {
+            byId("capacity-source-alerts").hidden = false;
+          }
+          if (invalidRuns > 0) {
+            const banner = byId("capacity-invalid-banner");
+            banner.hidden = false;
+            banner.textContent = `${invalidRuns} invalid row${invalidRuns === 1 ? "" : "s"} auto-excluded from all Fabric and Databricks calculations (zero DBUs, cost, CU-hours, and VM allocations).`;
+          }
+          if (incompleteRuns > 0) {
+            const inc = byId("capacity-incomplete-banner");
+            inc.hidden = false;
+            inc.textContent = `${incompleteRuns} incomplete input row${incompleteRuns === 1 ? "" : "s"} ignored (awaiting input; do not affect results).`;
+          }
+          if (partialPricing) {
+            const pp = byId("capacity-partial-pricing-banner");
+            pp.hidden = false;
+            pp.textContent = `Partial pricing coverage: ${Number(metrics.pricing_unmapped_runs || 0)} valid run(s) use Databricks VM SKU(s) missing from the pricing catalog${unmappedSkus ? ` (${unmappedSkus})` : ""}. Sizing includes them using verified vCPUs; cost totals are withheld.`;
+          }
+          byId("capacity-source-details").hidden = false;
+          setText("capacity-dbx-cuh", `${Number(metrics.observed_spark_cu_hours || 0).toFixed(2)} CU-h`);
+          setText("capacity-dbx-dbus", Number(metrics.reported_dbus || 0).toFixed(2));
+          setText(
+            "capacity-dbx-peak",
+            `${Number(metrics.peak_average_allocation_cus || 0).toFixed(2)} / ${Number(metrics.peak_maximum_worker_cus || 0).toFixed(2)} CUs`,
+          );
+          setText("capacity-dbx-24h", `${Number(metrics.worst_rolling_24h_cu_hours || 0).toFixed(2)} CU-h`);
+          setText("capacity-dbx-sched", `${Number(metrics.observed_scheduled_hours || 0).toFixed(2)} h`);
+          setText(
+            "capacity-dbx-costs",
+            hasPricing
+              ? `${price(metrics.source_total_payg_cost_observed)} / ${price(metrics.source_total_1y_cost_observed)} / ${price(metrics.source_total_3y_cost_observed)}`
+              : "N/A",
+          );
+          setText("capacity-dbx-quality", `${invalidRuns} / ${incompleteRuns} / ${manualRuns}`);
+          setText(
+            "capacity-dbx-vm-method",
+            metrics.vm_mapping_method === "embedded_vm_catalog"
+              ? "Embedded VM catalog + Azure Databricks fallback"
+              : "Built-in Azure Databricks VM catalog",
+          );
+          const excludedRows = sourceCapacity.excluded_rows || [];
+          if (excludedRows.length > 0) {
+            byId("capacity-excluded-section").hidden = false;
+            setText(
+              "capacity-excluded-note",
+              metrics.excluded_rows_truncated === "true"
+                ? `Showing first ${excludedRows.length} of ${invalidRuns} auto-excluded invalid rows. Fix source values on Job Inputs.`
+                : `${excludedRows.length} auto-excluded invalid row${excludedRows.length === 1 ? "" : "s"}. Fix source values on Job Inputs.`,
+            );
+            const exBody = byId("capacity-excluded-rows");
+            excludedRows.forEach((item) => {
+              const details = item.details || {};
+              const row = document.createElement("tr");
+              row.append(
+                cell(item.source_row ?? "—"),
+                cell(item.asset_name || "—"),
+                cell(item.status || "—"),
+                cell(item.reason || "—"),
+                cell(details.driver_node_type ?? "—"),
+                cell(details.start_time ?? "—"),
+                cell(details.end_time ?? "—"),
+                cell(details.max_workers ?? "—"),
+                cell(details.avg_workers ?? "—"),
+                cell(details.dbus ?? "—"),
+                cell(details.cost_usd ?? "—"),
+              );
+              exBody.append(row);
+            });
+            byId("capacity-export-invalid-csv").onclick = () => {
+              const csvCell = (val) => {
+                const raw = val === null || val === undefined ? "" : String(val);
+                const safe = /^[\t\r\n]|^\s*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+                return `"${safe.replace(/"/g, '""')}"`;
+              };
+              const header = [
+                "source_row", "job_name", "status", "reason",
+                "driver_node_type", "start_time", "end_time",
+                "max_workers", "avg_workers", "dbus", "cost_usd",
+              ];
+              const lines = [
+                header.join(","),
+                ...excludedRows.map((item) => {
+                  const d = item.details || {};
+                  return [
+                    item.source_row, item.asset_name, item.status, item.reason,
+                    d.driver_node_type, d.start_time, d.end_time,
+                    d.max_workers, d.avg_workers, d.dbus, d.cost_usd,
+                  ].map(csvCell).join(",");
+                }),
+              ];
+              const blob = new Blob([`\ufeff${lines.join("\r\n")}`], {
+                type: "text/csv;charset=utf-8",
+              });
+              const link = document.createElement("a");
+              link.href = URL.createObjectURL(blob);
+              link.download = "databricks-invalid-rows.csv";
+              link.click();
+              URL.revokeObjectURL(link.href);
+            };
+          }
+          renderList("capacity-assumptions", [
+            "Smoothed Minimum sizes for largest-job and 24-hour demand using Fabric Spark burst capacity.",
+            "Balanced adds midpoint headroom; Peak covers the maximum observed overlap.",
+            `The non-burst reference (${metrics.base_fit_sku || "N/A"}) is comparison-only.`,
+            ...(invalidRuns > 0 ? [
+              `WARNING: ${invalidRuns} invalid row${invalidRuns === 1 ? "" : "s"} auto-excluded from all Fabric and Databricks calculations (zero DBUs, cost, CU-hours, and VM allocations).`,
+            ] : []),
+            ...(incompleteRuns > 0 ? [
+              `${incompleteRuns} incomplete input row${incompleteRuns === 1 ? "" : "s"} ignored (awaiting input; do not affect results).`,
+            ] : []),
+            ...(hasPricing ? [
+              `Fabric PAYG comparison: ${price(metrics.fabric_payg_cost_monthly)}/month.`,
+              `Databricks observed-period cost (PAYG / 1Y / 3Y VM rates + DBUs): ${price(metrics.source_total_payg_cost_observed)} / ${price(metrics.source_total_1y_cost_observed)} / ${price(metrics.source_total_3y_cost_observed)}.`,
+              ...(metrics.dbu_discount != null || metrics.vm_payg_discount != null || metrics.vm_ri_discount != null ? [
+                `Applied Databricks discounts (${metrics.pricing_basis || "Azure Retail list"}): DBU ${metrics.dbu_discount != null ? `${(Number(metrics.dbu_discount) * 100).toFixed(1)}%` : "N/A"}${metrics.dbu_selected_unit_rate != null ? ` ($${Number(metrics.dbu_selected_unit_rate).toFixed(4)}/DBU)` : ""} · VM PAYG ${metrics.vm_payg_discount != null ? `${(Number(metrics.vm_payg_discount) * 100).toFixed(0)}%` : "N/A"} · VM 1Y/3Y RI ${metrics.vm_ri_discount != null ? `${(Number(metrics.vm_ri_discount) * 100).toFixed(0)}%` : "N/A"}.`,
+              ] : []),
+              `Pricing source: ${metrics.pricing_source || "Azure Retail List Pricing"} · ${metrics.pricing_region === "westeurope" ? "West Europe" : (metrics.pricing_region || "region not supplied")} · ${metrics.pricing_basis || "basis not supplied"}.`,
+            ] : [partialPricing
+              ? `Partial pricing coverage: ${Number(metrics.pricing_unmapped_runs || 0)} valid run(s) use Databricks VM SKU(s) not in the pricing catalog${unmappedSkus ? ` (${unmappedSkus})` : ""}.`
+              : "Pricing is unavailable because complete pricing data was not supplied."]),
+            `Worker scenario: ${metrics.worker_scenario || "Not supplied"}`,
+            `VM mapping: ${metrics.vm_mapping_method || "Not supplied"}`,
+            ...(hasPricing ? [] : ["Pricing is excluded from this source capacity estimate."]),
+          ], "No capacity assumptions available.");
+          return;
+        }
+
+        if (capacity) {
+          setText("capacity-coverage", `${Number(capacity.coverage_percent || 0).toFixed(0)}%`);
+          setText("capacity-monthly", `${Number(capacity.monthly_cu_hours || 0).toFixed(1)} CU-h/month`);
+          setText("capacity-modeled", `${capacity.modeled_count}/${capacity.eligible_count}`);
+          setText("capacity-unconfirmed", capacity.unconfirmed_count);
+          setText("capacity-model-status", capacity.status);
+          setText("capacity-model-version", capacity.model_version);
+          setText("capacity-target-mix", Object.entries(capacity.target_counts || {})
+            .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+            .map(([target, count]) => `${routeLabel(target)}: ${count}`)
+            .join(" · ") || "N/A");
+          setText("capacity-pricing",
+            `${capacity.pricing_basis} · ${capacity.pricing_region} · ${capacity.pricing_currency}`);
+          const projected = capacity.scenarios?.find((item) => item.name === "Balance")
+            || capacity.scenarios?.[0];
+          setText("kpi-capacity", projected?.recommended_sku || "N/A");
+          const scenarioLabels = {
+            "Optimized": "Smoothed Minimum",
+            "Balance": "Balanced",
+            "Peak": "Peak",
+          };
+          (capacity.scenarios || []).forEach((scenario) => {
+            const scLabel = scenarioLabels[scenario.name] || scenario.name;
+            const row = document.createElement("tr");
+            row.append(
+              cell(scLabel),
+              cell(Number(scenario.required_cu || 0).toFixed(2)),
+              cell(scenario.recommended_sku),
+              cell(price(scenario.payg_monthly_usd)),
+              cell(price(scenario.one_year_ri_monthly_usd)),
+            );
+            scenarioBody.append(row);
+            addOverviewFact(
+              scLabel,
+              `${scenario.recommended_sku} (${Number(scenario.required_cu || 0).toFixed(2)} CU)`,
+              scenario.one_year_ri_monthly_usd != null
+                ? `1-year ${price(scenario.one_year_ri_monthly_usd)}/mo · PAYG ${price(scenario.payg_monthly_usd)}/mo`
+                : "",
+            );
+          });
+          if (ovCapCard) {
+            ovCapCard.hidden = false;
+            setText("overview-capacity-title", "Fabric capacity summary");
+            setText("overview-capacity-subtitle", capacity.status === "planning_estimate"
+              ? "Preliminary sizing from confirmed workload inputs."
+              : "Initial estimate using default refresh and row-volume assumptions.");
+            addOverviewFact(
+              "Monthly demand",
+              `${Number(capacity.monthly_cu_hours || 0).toFixed(1)} CU-h/mo`,
+              `${Number(capacity.coverage_percent || 0).toFixed(0)}% coverage (${capacity.modeled_count}/${capacity.eligible_count})`,
+            );
+          }
+          const workflowBody = byId("capacity-workflow-rows");
+          (capacity.workflows || []).forEach((workflow) => {
+            const row = document.createElement("tr");
+            row.append(
+              cell(workflow.workflow_path),
+              cell(workflow.status),
+              cell(workflow.model_basis || "N/A"),
+              cell(`${workflow.refresh_interval_minutes} min`),
+              cell(Number(workflow.source_rows_per_run || 0).toLocaleString()),
+              cell(workflow.runs_per_day === null || workflow.runs_per_day === undefined
+                ? "N/A" : Number(workflow.runs_per_day).toFixed(2)),
+              cell(workflow.monthly_cu_hours === null || workflow.monthly_cu_hours === undefined
+                ? "N/A" : Number(workflow.monthly_cu_hours).toFixed(2)),
+              cell(workflow.exclusion_reason || "—"),
+            );
+            workflowBody.append(row);
+          });
+          byId("capacity-workflow-section").hidden = !(capacity.workflows || []).length;
+          renderList("capacity-assumptions", capacity.assumptions,
+            "No capacity assumptions available.");
+          return;
+        }
+
+        renderList("capacity-assumptions", [],
+          "No capacity estimate is available for the selected business domain.");
+      };
+
+      const countValues = (values) => values.reduce((counts, value) => {
+        const key = text(value) || "Unspecified";
+        counts.set(key, (counts.get(key) || 0) + 1);
+        return counts;
+      }, new Map());
+      const summarizeCounts = (counts) => [...counts.entries()]
+        .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+        .map(([label, count]) => `${label}: ${count}`)
+        .join(" · ");
+      const waveLabels = {
+        "Wave 1": "Wave 1",
+        "Pilot": "Wave 2 · Pilot",
+        "Wave 2": "Wave 3",
+        "Redesign": "Wave 4 · Custom Build",
+      };
+      const waveRanks = new Map([
+        ["Wave 1", 1],
+        ["Pilot", 2],
+        ["Wave 2", 3],
+        ["Redesign", 4],
+      ]);
+      const renderWaves = (items) => {
+        const waveGroups = [...items.reduce((groups, item) => {
+          const key = text(item.migrationWave) || "Unspecified";
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(item);
+          return groups;
+        }, new Map()).entries()].sort((left, right) =>
+          (waveRanks.get(left[0]) || 99) - (waveRanks.get(right[0]) || 99)
+          || left[0].localeCompare(right[0]));
+        setText("wave-count", waveGroups.length);
+        setText("wave-workflow-count", items.length);
+        if (effortEnabled) {
+          setText("wave-effort", `${items.reduce((sum, item) =>
+            sum + Number(item.estimatedEffortDays || 0), 0).toFixed(1)} d`);
+        }
+        setText("wave-manual-count",
+          items.filter((item) => item.recommendedTarget === "Manual rework").length);
+        const waveSummary = byId("wave-summary-rows");
+        const waveCards = byId("wave-cards");
+        waveSummary.replaceChildren();
+        waveCards.replaceChildren();
+        waveGroups.forEach(([wave, waveItems]) => {
+          const effort = waveItems.reduce((sum, item) =>
+            sum + Number(item.estimatedEffortDays || 0), 0);
+          const targetMix = summarizeCounts(countValues(
+            waveItems.map((item) => routeLabel(item.recommendedTarget))));
+          const complexityMix = summarizeCounts(countValues(
+            waveItems.map((item) => item.complexityBand)));
+          const label = waveLabels[wave] || wave;
+          const row = document.createElement("tr");
+          const cells = [
+            cell(label),
+            cell(waveItems.length),
+            cell(targetMix),
+            cell(complexityMix),
+          ];
+          if (effortEnabled) cells.splice(2, 0, cell(`${effort.toFixed(1)} d`));
+          row.append(...cells);
+          waveSummary.append(row);
+
+          const card = document.createElement("article");
+          card.className = "wave-card";
+          const heading = document.createElement("h3");
+          heading.textContent = label;
+          const summary = document.createElement("p");
+          summary.textContent = `${waveItems.length} workflow${waveItems.length === 1 ? "" : "s"}${effortEnabled ? ` · ${effort.toFixed(1)} days` : ""} · ${targetMix}`;
+          const list = document.createElement("ul");
+          list.className = "detail-list";
+          waveItems.forEach((item) => {
+            const entry = document.createElement("li");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "wave-link";
+            btn.textContent = item.path;
+            btn.addEventListener("click", () => {
+              activateTab("workflows");
+              renderWorkflowDetails(item, true);
+            });
+            entry.append(
+              btn,
+              document.createTextNode(` · ${item.complexityBand} · ${routeLabel(item.recommendedTarget)}`),
+            );
+            list.append(entry);
+          });
+          card.append(heading, summary, list);
+          waveCards.append(card);
+        });
+      };
+
+      const filters = {
+        recommendedTarget: byId("target-filter"),
+        complexityBand: byId("complexity-filter"),
+        migrationWave: byId("wave-filter"),
+      };
+      const filterLabels = {
+        recommendedTarget: "All routes",
+        complexityBand: "All complexity",
+        migrationWave: "All waves",
+      };
+      const refreshWorkflowFilterOptions = (items) => {
+        Object.entries(filters).forEach(([field, select]) => {
+          if (!select) return;
+          const previous = select.value;
+          const values = sortedKeys(items.map((item) => item[field]));
+          select.replaceChildren();
+          const allOption = document.createElement("option");
+          allOption.value = "";
+          allOption.textContent = filterLabels[field];
+          select.append(allOption);
+          values.forEach((value) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = field === "recommendedTarget"
+              ? routeLabel(value)
+              : (field === "migrationWave" ? waveShortLabel(value) : value);
+            select.append(option);
+          });
+          select.value = values.includes(previous) ? previous : "";
+        });
+      };
+
+      let selectedWorkflowPath = workflows[0]?.path || "";
+      const svgElement = (name, attributes = {}) => {
+        const element = document.createElementNS(
+          "http://www.w3.org/2000/svg", name);
+        Object.entries(attributes).forEach(([key, value]) =>
+          element.setAttribute(key, text(value)));
+        return element;
+      };
+      const truncateDiagramText = (value, limit = 28) => {
+        const label = text(value);
+        return label.length > limit ? `${label.slice(0, limit - 1)}…` : label;
+      };
+      const supportStyle = (support) => ({
+        dataflow: ["#ecfdf3", "#15803d", "Dataflow Gen2", "Rewrite in Fabric"],
+        supported: ["#ecfdf3", "#15803d", "Dataflow Gen2", "Rewrite in Fabric"],
+        native: ["#ecfdf3", "#15803d", "Dataflow Gen2", "Rewrite in Fabric"],
+        notebook: ["#eff6ff", "#1d4ed8", "Fabric Notebook", "Requires new implementation"],
+        pipeline: ["#f5f3ff", "#6d28d9", "Fabric Data Pipeline", "Rewrite in Fabric"],
+        partial: ["#fffbeb", "#b45309", "Fabric (review)", "Requires review"],
+        manual: ["#fef2f2", "#b91c1c", "Custom build", "Requires tool review or custom build"],
+        unsupported: ["#fef2f2", "#b91c1c", "Custom build", "Requires tool review or custom build"],
+        neutral: ["#f8fafc", "#64748b", "Documentation", "No equivalent needed"],
+        disabled: ["#f3f4f6", "#9ca3af", "Disabled in source", "Disabled"],
+      })[text(support).toLocaleLowerCase()]
+        || ["#fffbeb", "#b45309", "Target not determined", "Requires review"];
+      const addArrowMarker = (svg, id, color) => {
+        const definitions = svgElement("defs");
+        const marker = svgElement("marker", {
+          id,
+          viewBox: "0 0 10 10",
+          refX: 9,
+          refY: 5,
+          markerWidth: 6,
+          markerHeight: 6,
+          orient: "auto-start-reverse",
+        });
+        marker.append(svgElement("path", {
+          d: "M 0 1 L 10 5 L 0 9 z",
+          fill: color,
+        }));
+        definitions.append(marker);
+        svg.append(definitions);
+      };
+      const renderSourceWorkflowDiagram = (item) => {
+        const svg = byId("detail-source-workflow-graph");
+        const message = byId("detail-source-diagram-message");
+        const evidence = item.sourceDiagram;
+        svg.replaceChildren();
+        message.className = "diagram-message";
+        if (!evidence || evidence.parse_status === "failed") {
+          svg.hidden = true;
+          setText("detail-source-diagram-summary",
+            "Parsed source workflow evidence is unavailable.");
+          message.classList.add("risk");
+          message.textContent = item.sourceDiagramError
+            || (evidence?.findings || []).join(" · ")
+            || "Source diagram evidence was not produced.";
+          renderList("detail-graph-structure", [],
+            "Graph structure unavailable.");
+          renderList("detail-source-findings", evidence?.findings || [],
+            "No source findings available.");
+          renderList("detail-source-metadata", [],
+            "Source metadata unavailable.");
+          return;
+        }
+
+        svg.hidden = false;
+        const allNodes = evidence.nodes || [];
+        const nodes = allNodes.slice(0, 160);
+        const nodeIds = new Set(nodes.map((node) => text(node.id)));
+        const edges = (evidence.edges || []).filter((edge) =>
+          nodeIds.has(text(edge.source)) && nodeIds.has(text(edge.target)));
+        const outgoing = new Map(nodes.map((node) => [text(node.id), []]));
+        const indegree = new Map(nodes.map((node) => [text(node.id), 0]));
+        edges.forEach((edge) => {
+          const source = text(edge.source);
+          const target = text(edge.target);
+          if (source !== target) {
+            outgoing.get(source).push(target);
+            indegree.set(target, (indegree.get(target) || 0) + 1);
+          }
+        });
+        const queue = [...indegree.entries()]
+          .filter(([, count]) => count === 0)
+          .map(([id]) => id)
+          .sort((left, right) => left.localeCompare(right));
+        const layers = new Map(nodes.map((node) => [text(node.id), 0]));
+        let processed = 0;
+        while (queue.length) {
+          const source = queue.shift();
+          processed += 1;
+          (outgoing.get(source) || []).forEach((target) => {
+            layers.set(target, Math.max(
+              layers.get(target) || 0,
+              (layers.get(source) || 0) + 1,
+            ));
+            indegree.set(target, indegree.get(target) - 1);
+            if (indegree.get(target) === 0) queue.push(target);
+          });
+        }
+        const maxResolvedLayer = Math.max(0, ...layers.values());
+        if (processed < nodes.length) {
+          indegree.forEach((count, id) => {
+            if (count > 0) layers.set(id, maxResolvedLayer + 1);
+          });
+        }
+        const grouped = [...nodes.reduce((groups, node) => {
+          const layer = layers.get(text(node.id)) || 0;
+          if (!groups.has(layer)) groups.set(layer, []);
+          groups.get(layer).push(node);
+          return groups;
+        }, new Map()).entries()].sort((left, right) => left[0] - right[0]);
+        const maximumLayerSize = Math.max(1,
+          ...grouped.map(([, layerNodes]) => layerNodes.length));
+        const maximumLayer = Math.max(0, ...grouped.map(([layer]) => layer));
+        const nodeWidth = 164;
+        const nodeHeight = 52;
+        const width = Math.max(760, maximumLayer * 225 + 260);
+        const height = Math.max(320, maximumLayerSize * 78 + 90);
+        const positions = new Map();
+        grouped.forEach(([layer, layerNodes]) => {
+          layerNodes.sort((left, right) =>
+            text(left.id).localeCompare(text(right.id)));
+          const availableHeight = height - 90;
+          layerNodes.forEach((node, index) => {
+            const y = 40 + (index + 0.5)
+              * (availableHeight / layerNodes.length) - nodeHeight / 2;
+            positions.set(text(node.id), {
+              x: 40 + layer * 225,
+              y,
+            });
+          });
+        });
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        svg.setAttribute("aria-label",
+          `${item.path} source workflow diagram with ${evidence.node_count} tools and ${evidence.edge_count} connections.`);
+        addArrowMarker(svg, "source-diagram-arrow", "#64748b");
+        edges.forEach((edge) => {
+          const source = positions.get(text(edge.source));
+          const target = positions.get(text(edge.target));
+          if (!source || !target) return;
+          const x1 = source.x + nodeWidth;
+          const y1 = source.y + nodeHeight / 2;
+          const x2 = target.x;
+          const y2 = target.y + nodeHeight / 2;
+          const control = Math.max(30, (x2 - x1) * 0.45);
+          svg.append(svgElement("path", {
+            d: `M ${x1} ${y1} C ${x1 + control} ${y1}, ${x2 - control} ${y2}, ${x2} ${y2}`,
+            fill: "none",
+            stroke: "#94a3b8",
+            "stroke-width": 1.7,
+            "marker-end": "url(#source-diagram-arrow)",
+          }));
+        });
+        nodes.forEach((node) => {
+          const position = positions.get(text(node.id));
+          const style = supportStyle(node.disabled ? "disabled" : node.support);
+          const groupNode = svgElement("g", {
+            opacity: node.disabled ? 0.58 : 1,
+          });
+          const rectangle = svgElement("rect", {
+            x: position.x,
+            y: position.y,
+            width: nodeWidth,
+            height: nodeHeight,
+            rx: 6,
+            fill: style[0],
+            stroke: style[1],
+            "stroke-width": 2,
+            "stroke-dasharray": node.disabled ? "5 3" : "",
+          });
+          const name = svgElement("text", {
+            x: position.x + 10,
+            y: position.y + 21,
+            fill: "#1c1c1c",
+            "font-family": "Aptos, Segoe UI, Arial, sans-serif",
+            "font-size": 12.5,
+            "font-weight": 700,
+          });
+          name.textContent = truncateDiagramText(node.label || node.name, 24);
+          const mapping = svgElement("text", {
+            x: position.x + 10,
+            y: position.y + 39,
+            fill: style[1],
+            "font-family": "Aptos, Segoe UI, Arial, sans-serif",
+            "font-size": 10.5,
+          });
+          mapping.textContent = truncateDiagramText(style[2], 25);
+          const title = svgElement("title");
+          title.textContent = `Tool ${node.id}: ${node.label || node.name} · ${style[2]}`;
+          groupNode.append(rectangle, name, mapping, title);
+          svg.append(groupNode);
+        });
+        setText("detail-source-diagram-summary",
+          `${evidence.node_count} tools · ${evidence.edge_count} connections · ${evidence.layout_source === "source" ? "source coordinates available" : "derived layout"}`);
+        const messages = [];
+        if (allNodes.length > nodes.length) {
+          messages.push(`Diagram shows the first ${nodes.length} of ${allNodes.length} evidence nodes.`);
+        }
+        if (evidence.truncated) {
+          messages.push("Source evidence was truncated at the extractor limit.");
+        }
+        message.textContent = messages.join(" ");
+        renderList("detail-graph-structure", [
+          `Rendered layers: ${maximumLayer + 1}`,
+          `Branches: ${[...outgoing.values()].filter((targets) => targets.length > 1).length}`,
+          `Containers: ${nodes.filter((node) =>
+            text(node.name).toLocaleLowerCase().includes("container")).length}`,
+          `Cycle detected: ${processed < nodes.length ? "Yes" : "No"}`,
+        ], "Graph structure unavailable.");
+        renderList("detail-source-findings", evidence.findings,
+          "No static source findings.");
+        renderList("detail-source-metadata", [
+          `Parse status: ${evidence.parse_status}`,
+          `Source version: ${evidence.source_version || "Not supplied"}`,
+          `Layout evidence: ${evidence.layout_source}`,
+          `Source SHA-256: ${evidence.source_sha256 || "Not supplied"}`,
+        ], "Source metadata unavailable.");
+      };
+      const renderFabricDesign = (item) => {
+        const svg = byId("detail-fabric-design-graph");
+        const design = item.fabricDesign;
+        const message = byId("detail-fabric-design-message");
+        const route = routeLabel(item.recommendedTarget);
+        const stages = design?.stages?.length
+          ? design.stages
+          : [
+              {
+                ordinal: 1,
+                label: "Source",
+                technology: "Files & Connections",
+                detail: `${item.dataSourceCount} assessed endpoint(s)`,
+              },
+              {
+                ordinal: 2,
+                label: "Landing",
+                technology: "OneLake Lakehouse",
+                detail: "Staging and Delta tables",
+              },
+              {
+                ordinal: 3,
+                label: "Primary compute",
+                technology: route,
+                detail: item.migrationWave,
+              },
+              {
+                ordinal: 4,
+                label: "Orchestration",
+                technology: "Fabric Data Pipeline",
+                detail: "Reviewed schedule and controls",
+              },
+            ];
+        setText("detail-fabric-design-title",
+          design?.title || "Recommended Fabric design");
+        setText("detail-fabric-design-summary",
+          design?.summary || `${route}: ${item.recommendationReason}`);
+        message.className = "diagram-message";
+        if (item.fabricDesignError) {
+          message.classList.add("risk");
+          message.textContent = item.fabricDesignError;
+        } else {
+          message.textContent = design
+            ? "Source-adapter planning guidance. Fabric code generation support is stated in the design evidence."
+            : "Static target architecture interpretation; validate it through a representative pilot before implementation.";
+        }
+
+        const stageWidth = 190;
+        const stageGap = 72;
+        const width = Math.max(760, stages.length * (stageWidth + stageGap) + 40);
+        const height = 220;
+        svg.replaceChildren();
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        svg.setAttribute("aria-label",
+          `${item.path} recommended Fabric design with ${stages.length} stages.`);
+        addArrowMarker(svg, "fabric-design-arrow", "#64748b");
+        stages.forEach((stage, index) => {
+          const x = 30 + index * (stageWidth + stageGap);
+          const y = 60;
+          if (index < stages.length - 1) {
+            svg.append(svgElement("line", {
+              x1: x + stageWidth,
+              y1: y + 52,
+              x2: x + stageWidth + stageGap - 14,
+              y2: y + 52,
+              stroke: "#64748b",
+              "stroke-width": 2,
+              "marker-end": "url(#fabric-design-arrow)",
+            }));
+          }
+          const primary = text(stage.label).toLocaleLowerCase().includes("compute");
+          const groupNode = svgElement("g");
+          const rectangle = svgElement("rect", {
+            x,
+            y,
+            width: stageWidth,
+            height: 104,
+            rx: 7,
+            fill: primary ? "#fff0f0" : "#ffffff",
+            stroke: primary ? "#c50000" : "#9b9b9b",
+            "stroke-width": primary ? 2.5 : 1.5,
+          });
+          const label = svgElement("text", {
+            x: x + 12,
+            y: y + 23,
+            fill: "#5b5b5b",
+            "font-family": "Aptos, Segoe UI, Arial, sans-serif",
+            "font-size": 11,
+            "font-weight": 700,
+          });
+          label.textContent = `${stage.ordinal}. ${truncateDiagramText(stage.label, 22)}`;
+          const technology = svgElement("text", {
+            x: x + 12,
+            y: y + 51,
+            fill: "#1c1c1c",
+            "font-family": "Aptos, Segoe UI, Arial, sans-serif",
+            "font-size": 13,
+            "font-weight": 700,
+          });
+          technology.textContent = truncateDiagramText(stage.technology, 24);
+          const detail = svgElement("text", {
+            x: x + 12,
+            y: y + 77,
+            fill: "#5b5b5b",
+            "font-family": "Aptos, Segoe UI, Arial, sans-serif",
+            "font-size": 10.5,
+          });
+          detail.textContent = truncateDiagramText(stage.detail, 28);
+          const title = svgElement("title");
+          title.textContent = `${stage.label}: ${stage.technology} · ${stage.detail}`;
+          groupNode.append(rectangle, label, technology, detail, title);
+          svg.append(groupNode);
+        });
+
+        renderList("detail-design-assumptions", design?.assumptions || [
+          "Source schemas and Fabric Connections are resolved before implementation.",
+          "OneLake landing and Delta organization are validated with data owners.",
+          "Schedules, restart behavior, and monitoring are confirmed during the pilot.",
+        ], "No design assumptions supplied.");
+        renderList("detail-design-evidence", design?.required_evidence || [
+          "Representative source data and row-level semantic parity results.",
+          "Production schedules, volumes, runtime SLAs, and dependency ownership.",
+          "Measured Fabric CU consumption and operational acceptance criteria.",
+        ], "No additional evidence requirements supplied.");
+        renderList("detail-implementation-steps", [
+          `Resolve source schemas, ${item.dependencyCount} external dependency reference(s), and Fabric Connections.`,
+          `Implement explicitly supported transformations in ${route}.`,
+          "Validate semantic parity, error handling, restart controls, and observed capacity before cutover.",
+        ], "No implementation steps available.");
+
+        const mappingBody = byId("detail-design-mapping-rows");
+        mappingBody.replaceChildren();
+        (item.tools || []).slice()
+          .sort((left, right) =>
+            Number(right.count || 0) - Number(left.count || 0)
+            || text(left.name).localeCompare(text(right.name)))
+          .forEach((tool) => {
+            const metadata = supportStyle(tool.support);
+            const row = document.createElement("tr");
+            row.append(
+              cell(tool.name),
+              cell(tool.count),
+              cell(metadata[2], tool.support === "manual" ? "risk" : ""),
+              cell(metadata[3]),
+            );
+            mappingBody.append(row);
+          });
+        if (!(item.tools || []).length) {
+          renderTableMessage(mappingBody, 4,
+            "No tool-to-Fabric mappings are available.");
+        }
+      };
+      const renderWorkflowDetails = (item, scroll = true) => {
+        selectedWorkflowPath = item.path;
+        byId("workflow-details").hidden = false;
+        setText("detail-path", item.path);
+        const waveText = waveShortLabel(item.migrationWave);
+        setText("detail-source", codeGenSupported
+          ? `${item.sourceProduct} · ${businessValue(item.businessDomain)} · ${businessValue(item.businessOwner)} · ${item.assetType} · ${waveText}${effortEnabled ? ` · ${Number(item.estimatedEffortDays || 0).toFixed(1)} days` : ""}`
+          : `${item.sourceProduct} · ${businessValue(item.businessDomain)} · ${businessValue(item.businessOwner)} · ${item.assetType}`);
+        setText("detail-complexity", `${item.complexityBand} (${item.complexityScore})`);
+        setText("detail-recommendation", codeGenSupported
+          ? `${routeLabel(item.recommendedTarget)}: ${item.recommendationReason}`
+          : `Fabric Notebook (telemetry): ${item.recommendationReason}`);
+        setText("detail-complexity-narrative",
+          `${item.complexityScore} points · ${item.complexityBand} band. Medium begins at 20 and High at 60.`);
+        const complexityMarker = byId("detail-complexity-marker");
+        if (complexityMarker) {
+          complexityMarker.style.left =
+            `${Math.min(100, Math.max(0, Number(item.complexityScore || 0)))}%`;
+        }
+        setText("detail-wave", waveText);
+        if (effortEnabled) {
+          setText("detail-effort",
+            `${Number(item.estimatedEffortDays || 0).toFixed(1)} d`);
+        }
+        setText("detail-connections", item.connectionCount);
+        setText("detail-manual-count", item.unsupportedTools?.length || 0);
+        const targets = byId("detail-targets");
+        targets.replaceChildren();
+        const targetComponents = item.targetComponents?.length
+          ? item.targetComponents
+          : [codeGenSupported ? item.recommendedTarget : "Fabric Notebook (telemetry)"];
+        targetComponents.forEach((value) => {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = routeLabel(value);
+          targets.append(chip);
+        });
+        const toolRows = byId("detail-tool-rows");
+        if (toolRows) {
+          toolRows.replaceChildren();
+          const toolTotal = (item.tools || []).reduce((sum, tool) =>
+            sum + Number(tool.count || 0), 0);
+          (item.tools || []).slice()
+            .sort((left, right) =>
+              Number(right.count || 0) - Number(left.count || 0)
+              || text(left.name).localeCompare(text(right.name)))
+            .forEach((tool) => {
+              const row = document.createElement("tr");
+              row.append(
+                cell(tool.name),
+                cell(tool.count),
+                cell(tool.support, tool.support === "manual" ? "risk" : ""),
+                cell(toolTotal
+                  ? `${(Number(tool.count || 0) / toolTotal * 100).toFixed(1)}%`
+                  : "0.0%"),
+              );
+              toolRows.append(row);
+            });
+          if (!(item.tools || []).length) {
+            renderTableMessage(toolRows, 4, "No tool inventory.");
+          }
+          renderBars("detail-tool-support-bars",
+            (item.tools || []).reduce((counts, tool) => {
+              const key = text(tool.support) || "Unspecified";
+              counts.set(key, (counts.get(key) || 0) + Number(tool.count || 0));
+              return counts;
+            }, new Map()));
+          renderBars("detail-tool-usage-bars",
+            (item.tools || []).reduce((counts, tool) => {
+              counts.set(text(tool.name) || "Unspecified", Number(tool.count || 0));
+              return counts;
+            }, new Map()));
+        }
+        renderList("detail-dependencies", item.dependencies, "No dependencies detected.");
+        renderList("detail-data-sources", item.dataSources, "No data sources detected.");
+        renderList("detail-target-components", targetComponents,
+          "No target components recommended.");
+        renderList("detail-unsupported", item.unsupportedTools, "No unsupported tools detected.");
+        renderList("detail-identity", [
+          `Native ID: ${item.nativeId || "Not supplied"}`,
+          `Folder: ${item.folder || "Not supplied"}`,
+        ], "No identity metadata.");
+        renderList("detail-scope", [
+          `Tools: ${item.toolCount}`,
+          `Connections: ${item.connectionCount}`,
+          `Dependencies: ${item.dependencyCount}`,
+          `Data sources: ${item.dataSourceCount}`,
+        ], "No scope metadata.");
+        setText("detail-registry-version", `Registry: ${item.registryVersion}`);
+        setText("detail-rules-version", `Rules: ${item.rulesVersion}`);
+        setText("detail-graph-version", `Graph schema: ${item.graphSchemaVersion}`);
+        if (byId("detail-source-workflow-graph")) {
+          renderSourceWorkflowDiagram(item);
+        }
+        if (byId("detail-fabric-design-graph")) {
+          renderFabricDesign(item);
+        }
+        byId("workflow-rows").querySelectorAll("tr").forEach((row) => {
+          const selected = row.dataset.workflowPath === selectedWorkflowPath;
+          row.classList.toggle("selected", selected);
+          row.setAttribute("aria-selected", text(selected));
+          const button = row.querySelector(".detail-button");
+          if (button) button.textContent = selected ? "Selected" : "View";
+        });
+        if (scroll) {
+          byId("workflow-details").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      };
+      let attentionOnly = false;
+      const needsAttention = (item) =>
+        item.recommendedTarget === "Manual rework"
+        || ["High", "Critical"].includes(item.complexityBand)
+        || (item.unsupportedTools || []).length > 0
+        || Number(item.dependencyCount || 0) > 0;
+      const renderTable = () => {
+        const scoped = scopedWorkflows();
+        const query = byId("search").value.trim().toLocaleLowerCase();
+        const visible = scoped.filter((item) => {
+          const matchesQuery = !query || [
+            item.path,
+            item.sourceProduct,
+            businessValue(item.businessDomain),
+            businessValue(item.businessOwner),
+            routeLabel(item.recommendedTarget),
+            waveShortLabel(item.migrationWave),
+          ].some((value) => text(value).toLocaleLowerCase().includes(query));
+          const matchesDropdowns = Object.entries(filters)
+            .every(([field, select]) => !select || !select.value || item[field] === select.value);
+          const matchesAttention = !attentionOnly || needsAttention(item);
+          return matchesQuery && matchesDropdowns && matchesAttention;
+        });
+        const body = byId("workflow-rows");
+        body.replaceChildren();
+        visible.forEach((item) => {
+          const row = document.createElement("tr");
+          row.dataset.workflowPath = item.path;
+          row.tabIndex = 0;
+          row.setAttribute("aria-label", `Show details for ${item.path}`);
+          row.addEventListener("click", () => renderWorkflowDetails(item));
+          row.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              renderWorkflowDetails(item);
+            }
+          });
+          const detailCell = document.createElement("td");
+          const detailButton = document.createElement("button");
+          detailButton.type = "button";
+          detailButton.className = "detail-button";
+          detailButton.textContent = item.path === selectedWorkflowPath ? "Selected" : "View";
+          detailButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            renderWorkflowDetails(item);
+          });
+          detailCell.append(detailButton);
+          if (item.path === selectedWorkflowPath) {
+            row.classList.add("selected");
+            row.setAttribute("aria-selected", "true");
+          } else {
+            row.setAttribute("aria-selected", "false");
+          }
+          const cells = codeGenSupported
+            ? [
+                cell(item.path),
+                cell(item.sourceProduct),
+                cell(businessValue(item.businessDomain)),
+                cell(businessValue(item.businessOwner)),
+                cell(`${item.complexityBand} (${item.complexityScore})`),
+                cell(routeLabel(item.recommendedTarget)),
+                cell(waveShortLabel(item.migrationWave)),
+                cell(item.toolCount),
+                cell(item.dependencyCount),
+                cell(item.unsupportedTools?.length || 0, item.unsupportedTools?.length ? "risk" : ""),
+                detailCell,
+              ]
+            : [
+                cell(item.path),
+                cell(item.sourceProduct),
+                cell(businessValue(item.businessDomain)),
+                cell(businessValue(item.businessOwner)),
+                cell(item.targetComponents?.length
+                  ? item.targetComponents.join(" + ")
+                  : "Fabric Notebook (telemetry)"),
+                detailCell,
+              ];
+          if (codeGenSupported && effortEnabled) {
+            cells.splice(7, 0,
+              cell(`${Number(item.estimatedEffortDays || 0).toFixed(1)} d`));
+          }
+          row.append(...cells);
+          body.append(row);
+        });
+        const hasFilters = Boolean(query)
+          || attentionOnly
+          || Object.values(filters).some((select) => Boolean(select && select.value));
+        const unitLabel = codeGenSupported ? "workflow" : "job";
+        const totalLabel = `${scoped.length} ${unitLabel}${scoped.length === 1 ? "" : "s"}`;
+        setText("visible-count", hasFilters ? `${visible.length} of ${totalLabel}` : totalLabel);
+        byId("empty").hidden = visible.length !== 0;
+      };
+      byId("search").addEventListener("input", renderTable);
+      Object.values(filters).forEach((select) => {
+        if (select) select.addEventListener("change", renderTable);
+      });
+      const attentionToggle = byId("attention-only-filter");
+      if (attentionToggle) {
+        attentionToggle.addEventListener("click", () => {
+          attentionOnly = !attentionOnly;
+          attentionToggle.setAttribute("aria-pressed", text(attentionOnly));
+          renderTable();
+        });
+      }
+      byId("clear-filters").addEventListener("click", () => {
+        byId("search").value = "";
+        attentionOnly = false;
+        if (attentionToggle) attentionToggle.setAttribute("aria-pressed", "false");
+        Object.values(filters).forEach((select) => { if (select) select.value = ""; });
+        renderTable();
+      });
+      const renderDashboard = () => {
+        const scoped = scopedWorkflows();
+        const domain = globalFilters.businessDomain.value || "All business domains";
+        const owner = globalFilters.businessOwner.value || "All business owners";
+        setText("business-filter-scope",
+          `${scoped.length} of ${workflows.length} workflows · ${domain} · ${owner}`);
+        renderOverview(scoped);
+        renderInsights(scoped);
+        renderInventory(scoped);
+        if (byId("tab-waves")) {
+          renderWaves(scoped);
+        }
+        refreshWorkflowFilterOptions(scoped);
+        renderCapacity();
+        if (!scoped.some((item) => item.path === selectedWorkflowPath)) {
+          selectedWorkflowPath = scoped[0]?.path || "";
+        }
+        renderTable();
+        if (scoped.length) {
+          const selected = scoped.find((item) => item.path === selectedWorkflowPath)
+            || scoped[0];
+          renderWorkflowDetails(selected, false);
+        } else {
+          byId("workflow-details").hidden = true;
+        }
+      };
+      Object.values(globalFilters).forEach((select) =>
+        select.addEventListener("change", renderDashboard));
+      byId("clear-business-filters").addEventListener("click", () => {
+        Object.values(globalFilters).forEach((select) => { select.value = ""; });
+        renderDashboard();
+      });
+      byId("print").addEventListener("click", () => window.print());
+      renderDashboard();
+    })();
+  </script>
+</body>
+</html>

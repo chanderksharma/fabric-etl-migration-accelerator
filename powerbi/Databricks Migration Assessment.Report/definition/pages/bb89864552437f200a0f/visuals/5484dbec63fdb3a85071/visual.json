@@ -1,0 +1,413 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "5484dbec63fdb3a85071",
+  "position": {
+    "x": 24,
+    "y": 476,
+    "z": 1000,
+    "height": 224,
+    "width": 1232,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "AssessmentRun"
+                    }
+                  },
+                  "Property": "RunLabel"
+                }
+              },
+              "queryRef": "AssessmentRun.RunLabel",
+              "nativeQueryRef": "RunLabel",
+              "displayName": "Assessment run"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "SourcePath"
+                }
+              },
+              "queryRef": "SourceCapacity.SourcePath",
+              "nativeQueryRef": "SourcePath",
+              "displayName": "Workbook"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "AssessmentRun"
+                    }
+                  },
+                  "Property": "IsLatestCompletedRun"
+                }
+              },
+              "queryRef": "AssessmentRun.IsLatestCompletedRun",
+              "nativeQueryRef": "IsLatestCompletedRun",
+              "displayName": "Latest"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "RecommendedTier"
+                }
+              },
+              "queryRef": "SourceCapacity.RecommendedTier",
+              "nativeQueryRef": "RecommendedTier",
+              "displayName": "Min SKU"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Included Source Runs"
+                }
+              },
+              "queryRef": "SourceCapacity.Included Source Runs",
+              "nativeQueryRef": "Included Source Runs",
+              "displayName": "Included"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Invalid Source Runs"
+                }
+              },
+              "queryRef": "SourceCapacity.Invalid Source Runs",
+              "nativeQueryRef": "Invalid Source Runs",
+              "displayName": "Invalid"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Valid Source Run Rate %"
+                }
+              },
+              "queryRef": "SourceCapacity.Valid Source Run Rate %",
+              "nativeQueryRef": "Valid Source Run Rate %",
+              "displayName": "Valid %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Observed Spark CU-Hours"
+                }
+              },
+              "queryRef": "SourceCapacity.Observed Spark CU-Hours",
+              "nativeQueryRef": "Observed Spark CU-Hours",
+              "displayName": "Spark CU-h"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Fabric 1Y RI Monthly (Source)"
+                }
+              },
+              "queryRef": "SourceCapacity.Fabric 1Y RI Monthly (Source)",
+              "nativeQueryRef": "Fabric 1Y RI Monthly (Source)",
+              "displayName": "Fabric 1Y / mo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SourceCapacity"
+                    }
+                  },
+                  "Property": "Databricks Observed 1Y Cost"
+                }
+              },
+              "queryRef": "SourceCapacity.Databricks Observed 1Y Cost",
+              "nativeQueryRef": "Databricks Observed 1Y Cost",
+              "displayName": "DBX 1Y (obs.)"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'fixedWidth'"
+                }
+              }
+            },
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "160D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "AssessmentRun.RunLabel"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "160D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacity.SourcePath"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "64D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "AssessmentRun.IsLatestCompletedRun"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "72D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacity.RecommendedTier"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "76D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacity.Included Source Runs"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "72D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacity.Invalid Source Runs"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "76D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacity.Valid Source Run Rate %"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "96D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacity.Observed Spark CU-Hours"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "110D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacity.Fabric 1Y RI Monthly (Source)"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "110D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "SourceCapacity.Databricks Observed 1Y Cost"
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Databricks assessment execution ledger'"
+                }
+              }
+            },
+            "heading": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Heading3'"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

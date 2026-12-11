@@ -1,0 +1,107 @@
+/// Auto-excluded invalid source telemetry rows for data-quality review.
+table SourceCapacityExcluded
+
+	/// Number of captured auto-excluded invalid row detail records.
+	measure 'Excluded Invalid Row Details' = COUNTROWS(SourceCapacityExcluded)
+		formatString: #,##0
+		displayFolder: Source Capacity
+
+	measure 'Excluded Invalid Row Details KPI' = COALESCE([Excluded Invalid Row Details], 0)
+		formatString: #,##0
+		displayFolder: KPIs
+
+	/// Foreign key linking excluded rows to their parent SourceCapacity workbook estimate.
+	column SourceCapacityKey
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: SourceCapacityKey
+
+	/// Assessment-run relationship key.
+	column RunId
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: RunId
+
+	/// Source workbook path containing the excluded row.
+	column SourcePath
+		dataType: string
+		summarizeBy: none
+		sourceColumn: SourcePath
+
+	/// 1-based Excel row number on Job Inputs.
+	column SourceRow
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: SourceRow
+
+	/// Source job_name value (blank when missing).
+	column AssetName
+		dataType: string
+		summarizeBy: none
+		sourceColumn: AssetName
+
+	/// Exclusion status assigned by the capacity validator.
+	column Status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Status
+
+	/// Semicolon-delimited validation failure reasons and remediation action.
+	column Reason
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Reason
+
+	/// Raw start_time cell value from Job Inputs.
+	column StartTime
+		dataType: string
+		summarizeBy: none
+		sourceColumn: StartTime
+
+	/// Raw end_time cell value from Job Inputs.
+	column EndTime
+		dataType: string
+		summarizeBy: none
+		sourceColumn: EndTime
+
+	/// Raw driver_node_type cell value from Job Inputs.
+	column DriverNodeType
+		dataType: string
+		summarizeBy: none
+		sourceColumn: DriverNodeType
+
+	/// Raw max_workers cell value from Job Inputs.
+	column MaxWorkers
+		dataType: string
+		summarizeBy: none
+		sourceColumn: MaxWorkers
+
+	/// Raw avg_workers cell value from Job Inputs.
+	column AvgWorkers
+		dataType: string
+		summarizeBy: none
+		sourceColumn: AvgWorkers
+
+	/// Raw dbus cell value from Job Inputs.
+	column DBUs
+		dataType: string
+		summarizeBy: none
+		sourceColumn: DBUs
+
+	/// Raw cost_usd cell value from Job Inputs.
+	column CostUsd
+		dataType: string
+		summarizeBy: none
+		sourceColumn: CostUsd
+
+	partition SourceCapacityExcluded = entity
+		mode: directLake
+		source
+			entityName: etl_source_capacity_excluded
+			schemaName: dbo
+			expressionSource: 'DirectLake - ETL Migration Assessment Model'

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Feature Administration · Microsoft Fabric ETL Migration Accelerator</title>
+  <link rel="stylesheet" href="/assets/app.css?v={{ asset_version }}" />
+  <script src="/assets/htmx.min.js" defer></script>
+  <script src="/assets/app.js?v={{ asset_version }}" defer></script>
+</head>
+<body data-csrf-token="{{ csrf_token }}">
+  <a class="skip-link" href="#admin-content">Skip to administration content</a>
+  <div class="admin-shell">
+    <header class="admin-header">
+      <div class="admin-brand">
+        <div class="brand-mark" aria-hidden="true">FM</div>
+        <div>
+          <div class="brand-eyebrow">Microsoft Fabric</div>
+          <div class="brand-title">Migration Accelerator Administration</div>
+          <div class="brand-sub">v{{ version }}</div>
+        </div>
+      </div>
+      <a class="btn" href="/">← Back to workbench</a>
+    </header>
+    <main id="admin-content" class="admin-main" tabindex="-1">
+      {% include "partials/admin_features.html" %}
+    </main>
+  </div>
+</body>
+</html>

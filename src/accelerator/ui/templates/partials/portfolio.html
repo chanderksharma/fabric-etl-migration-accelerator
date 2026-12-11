@@ -1,0 +1,475 @@
+{% if oob_runs is defined %}
+<select id="active-run-select" class="run-select" name="run_id" hx-swap-oob="true"
+  hx-get="/ui/portfolio" hx-target="#stage" hx-swap="innerHTML" hx-trigger="change"
+  onchange="setActiveNav('portfolio')">
+  <option value="">— Select completed run —</option>
+  {% for r in oob_runs %}
+  <option value="{{ r.id }}" {% if run and r.id == run.id %}selected{% endif %}>
+    {{ r.id[:8] }}{% if r.assessment_type %} · {{ r.assessment_type }}{% endif %} · {{ r.status }} ({{ r.processed }}/{{ r.total }})
+  </option>
+  {% endfor %}
+</select>
+{% endif %}
+
+{% if oob_domains is defined %}
+<select id="active-domain-select" class="run-select" name="business_domain"
+  hx-swap-oob="true" hx-get="/ui/portfolio" hx-include="#active-run-select"
+  hx-target="#stage" hx-swap="innerHTML" hx-trigger="change"
+  onchange="setActiveNav('portfolio')">
+  <option value="">All domains</option>
+  {% for domain in oob_domains %}
+  <option value="{{ domain }}" {% if domain == active_business_domain %}selected{% endif %}>{{ domain }}</option>
+  {% endfor %}
+</select>
+{% endif %}
+
+<div class="page-header" data-page-nav="portfolio"
+  data-technical-details-supported="{{ 'true' if technical_details_supported else 'false' }}"
+  data-generation-supported="{{ 'true' if generation_supported else 'false' }}">
+  <div>
+    <h1>Portfolio Overview</h1>
+    {% if run %}
+    <p>Run <code>{{ run.id[:12] }}</code>{% if run.assessment_type %} · {{ run.assessment_type }}{% endif %} · Portfolio readiness, delivery sequencing, material risks, and leadership decisions</p>
+    {% else %}
+    <p>Select or start an assessment run to view estate readiness.</p>
+    {% endif %}
+  </div>
+  {% if run and run.status == 'completed' %}
+  <div class="btn-row">
+    <a class="btn btn-sm" href="/api/runs/{{ run.id }}/export?format=json">Export JSON</a>
+    <a class="btn btn-sm" href="/api/runs/{{ run.id }}/export?format=csv">Export CSV</a>
+    {% if feature_flags.offline_dashboard %}
+    <a class="btn btn-sm" href="/api/runs/{{ run.id }}/offline-dashboard">Download Offline Dashboard</a>
+    {% endif %}
+    {% if generation_supported %}
+    <button type="button" class="btn btn-primary btn-sm"
+      hx-get="/ui/deployment?run_id={{ run.id }}" hx-target="#stage" hx-swap="innerHTML"
+      onclick="setActiveNav('deployment')">
+      Open Fabric Deployment
+    </button>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if not run %}
+<div class="card">
+  <div class="empty-inline">
+    No assessment run selected.
+    <div style="margin-top: 10px;">
+      <button type="button" class="btn btn-primary"
+        hx-get="/ui/intake" hx-target="#stage" hx-swap="innerHTML"
+        onclick="setActiveNav('intake')">
+        Start New Assessment
+      </button>
+    </div>
+  </div>
+</div>
+{% elif run.status in ('queued', 'running') %}
+  {% include "partials/run_progress.html" %}
+{% elif not run.result %}
+<div class="banner banner-err">
+  <span>Run <code>{{ run.id[:12] }}</code> ended with status <strong>{{ run.status }}</strong>{% if run.error %}: {{ run.error }}{% endif %}.</span>
+</div>
+{% else %}
+{% if feature_flags.fabric_deployment and not generation_supported %}
+<div class="banner banner-info">
+  <div>
+    <strong>Assessment and capacity only</strong>
+    — This source plugin does not support Fabric code generation or deployment.
+  </div>
+</div>
+{% elif feature_flags.fabric_deployment and run.routing_basis != 'compiler_confirmed' %}
+<div class="banner banner-info">
+  <div>
+    <strong>Routing basis: static mapping</strong>
+    — Static assessment never runs compilers. Open <strong>Fabric Deployment</strong> to confirm routes with the Fabric compilers.
+  </div>
+  <button type="button" class="btn btn-sm"
+    hx-get="/ui/deployment?run_id={{ run.id }}" hx-target="#stage" hx-swap="innerHTML"
+    onclick="setActiveNav('deployment')">
+    Confirm Fabric Fit
+  </button>
+</div>
+{% endif %}
+
+<div class="card" style="border-left: 4px solid var(--accent);">
+  <div class="page-header" style="margin-bottom: 6px;">
+    <h2 style="margin: 0;">Leadership Recommendation</h2>
+    <span class="badge {% if summary.manual_rework or summary.high_complexity %}badge-warn{% else %}badge-ok{% endif %}">
+      {{ 'Conditional proceed' if (summary.manual_rework or summary.high_complexity) else 'Proceed' }}
+    </span>
+  </div>
+  <p style="margin: 0; color: var(--muted);">
+    {% if source_generation_supported %}
+    <strong>{{ summary.native_ready }} of {{ summary.total }}</strong> workflow(s) ({{ summary.ready_pct }}%) are covered by Fabric code generation and need <strong>connection &amp; binding setup</strong>{% if summary.native_with_findings %} ({{ summary.native_with_findings }} with tool review notes){% endif %}{% if summary.manual_rework %}; <strong>{{ summary.manual_rework }}</strong> workflow(s) require custom build{% if summary.custom_build_reason %} ({{ summary.custom_build_reason }}){% endif %}{% endif %}. Assign business ownership{% if feature_flags.estimated_person_days %} and calibrate effort through initial migration waves{% endif %} before scaling.
+    {% else %}
+    <strong>{{ summary.total }}</strong> job(s) assessed from telemetry (code generation not applicable). Plan Fabric Notebook implementation, <strong>connection &amp; binding setup</strong>, and business ownership before scaling.
+    {% endif %}
+  </p>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Portfolio Scope</div>
+    <div class="kpi-value">{{ summary.total }}</div>
+    <div class="kpi-sub">{{ run.result.failed_count }} parse failure(s) · {{ summary.total_tools }} tools · {{ summary.total_connections }} links</div>
+  </div>
+  {% if source_generation_supported %}
+  <div class="kpi">
+    <div class="kpi-label">Fabric Build Readiness</div>
+    <div class="kpi-value">
+      {{ summary.native_ready }} / {{ summary.total }}<span class="kpi-value-sub">({{ summary.ready_pct }}%)</span>
+    </div>
+    {% if summary.total %}
+    <div class="kpi-split-bar" role="img" aria-label="{{ summary.clean_native }} ready for connection setup, {{ summary.native_with_findings }} ready with tool review, {{ summary.manual_rework }} custom build out of {{ summary.total }} workflows">
+      {% if summary.clean_native %}<span class="kpi-seg-ok" style="width: {{ ((summary.clean_native / summary.total) * 100) | round(2) }}%;" title="{{ summary.clean_native }} ready for connection &amp; binding setup"></span>{% endif %}
+      {% if summary.native_with_findings %}<span class="kpi-seg-warn" style="width: {{ ((summary.native_with_findings / summary.total) * 100) | round(2) }}%;" title="{{ summary.native_with_findings }} ready for connection setup with tool review"></span>{% endif %}
+      {% if summary.manual_rework %}<span class="kpi-seg-err" style="width: {{ ((summary.manual_rework / summary.total) * 100) | round(2) }}%;" title="{{ summary.manual_rework }} custom build required{% if summary.custom_build_reason %} ({{ summary.custom_build_reason }}){% endif %}"></span>{% endif %}
+    </div>
+    {% endif %}
+    <div class="kpi-sub">
+      {{ summary.native_ready }} connection &amp; binding setup{% if summary.native_with_findings %} ({{ summary.native_with_findings }} with tool review){% endif %} · {{ summary.manual_rework }} custom build{% if summary.custom_build_reason %} ({{ summary.custom_build_reason }}){% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="kpi">
+    <div class="kpi-label">Fabric Build Readiness</div>
+    <div class="kpi-value">
+      {{ summary.total }} / {{ summary.total }}<span class="kpi-value-sub">Telemetry</span>
+    </div>
+    {% if summary.total %}
+    <div class="kpi-split-bar" role="img" aria-label="{{ summary.total }} telemetry-assessed jobs requiring notebook and connection setup">
+      <span class="kpi-seg-info" style="width: 100%;"></span>
+    </div>
+    {% endif %}
+    <div class="kpi-sub">Notebook &amp; connection setup required · Codegen N/A for telemetry</div>
+  </div>
+  {% endif %}
+  {% if feature_flags.estimated_person_days %}
+  <div class="kpi">
+    <div class="kpi-label">Estimated Remaining Effort</div>
+    <div class="kpi-value">{{ summary.total_effort }} d</div>
+    <div class="kpi-sub">Avg complexity {{ summary.avg_complexity }} · max 21 d/wf</div>
+  </div>
+  {% endif %}
+  {% if feature_flags.capacity_planning %}
+  <div class="kpi">
+    <div class="kpi-label">Projected F-SKU</div>
+    <div class="kpi-value">{{ summary.projected_sku }}</div>
+    <div class="kpi-sub">
+      {{ summary.capacity_context }}
+      <div>
+        <button type="button" class="btn btn-sm" style="margin-top:6px;"
+          hx-get="/ui/capacity?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
+          onclick="setActiveNav('capacity')">
+          Capacity Planning →
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Decision Brief</h2>
+    <div class="fact-grid">
+      <div class="fact"><span>Decision requested</span><strong>{{ decision_brief.decision_requested }}</strong></div>
+      <div class="fact"><span>Funding boundary</span><strong>{{ decision_brief.funding_boundary }}</strong></div>
+      <div class="fact"><span>Conditions</span><strong>{{ decision_brief.conditions }}</strong></div>
+      <div class="fact"><span>Next approval gate</span><strong>{{ decision_brief.next_gate }}</strong></div>
+    </div>
+    {% if feature_flags.migration_plan %}
+    <div style="margin-top: 12px;">
+      <button type="button" class="btn btn-sm"
+        hx-get="/ui/plan?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
+        onclick="setActiveNav('plan')">
+        Review Migration Plan &amp; Exit Gates →
+      </button>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Leadership Scorecard</h2>
+    <div class="focus-list">
+      {% for item in scorecard %}
+      <div class="focus-item">
+        <div><strong>{{ item.label }}</strong><span>{{ item.detail }}</span></div>
+        <span class="badge badge-{{ item.tone }}">{{ item.status }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Technical Complexity</h2>
+    <p style="color:var(--muted);margin-top:0;font-size:12.5px;">Static complexity grouping; does not represent business priority.</p>
+    <div class="bar-list">
+      {% for band, count, color in summary.complexity_bars %}
+      <div class="bar-row">
+        <div>{{ band }}</div>
+        <div class="bar-track"><div class="bar-fill {{ color }}" style="width: {{ ((count / summary.total) * 100) | round(1) if summary.total else 0 }}%;"></div></div>
+        <strong>{{ count }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Implementation Routes</h2>
+    <p style="color:var(--muted);margin-top:0;font-size:12.5px;">Expected Fabric build pattern per workflow; Custom build is shown when automated code generation is not available.</p>
+    <div class="bar-list">
+      {% for target, count in summary.by_target %}
+      <div class="bar-row">
+        <div>{{ target | implementation_route }}</div>
+        <div class="bar-track"><div class="bar-fill info" style="width: {{ ((count / summary.total) * 100) | round(1) if summary.total else 0 }}%;"></div></div>
+        <strong>{{ count }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Connector &amp; Network Readiness</h2>
+    <p style="color:var(--muted);margin-top:0;font-size:12.5px;">
+      {{ connector_readiness.total_unique_endpoints }} unique endpoint(s) classified by Fabric onboarding path{% if connector_readiness.gateway_or_file_redesign_count %} · {{ connector_readiness.gateway_or_file_redesign_count }} need OneLake file staging or Data Gateway setup{% endif %}.
+    </p>
+    {% if connector_readiness.by_category %}
+    <div class="focus-list">
+      {% for cat in connector_readiness.by_category %}
+      <div class="focus-item">
+        <div><strong>{{ cat.category }}</strong><span>{{ cat.action }}</span></div>
+        <span class="badge badge-{{ cat.tone }}">{{ cat.count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-inline">No source or destination endpoints were parsed for this run (telemetry-only or self-contained inputs).</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Shared Endpoints &amp; Cross-Wave Coupling</h2>
+    <p style="color:var(--muted);margin-top:0;font-size:12.5px;">
+      {% if connector_readiness.cross_wave_count %}
+      <strong>{{ connector_readiness.cross_wave_count }} item(s)</strong> span multiple migration waves — coordinate staging or dual-run cutover.
+      {% elif connector_readiness.shared_count %}
+      {{ connector_readiness.shared_count }} shared endpoint(s)/dependency item(s) detected within the same wave.
+      {% else %}
+      No shared endpoints or macros detected across multiple workflows.
+      {% endif %}
+    </p>
+    {% if connector_readiness.shared_items %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Shared Asset</th><th>Type</th><th>Workflows</th><th>Waves</th></tr>
+        </thead>
+        <tbody>
+          {% for item in connector_readiness.shared_items %}
+          <tr>
+            <td><code>{{ item.name }}</code></td>
+            <td>{{ item.kind }}</td>
+            <td>{{ item.workflow_count }}</td>
+            <td>
+              <span class="badge {{ 'badge-warn' if item.cross_wave else 'badge-info' }}">
+                {{ item.waves | join(', ') }}{% if item.cross_wave %} · Cross-wave{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-inline">Workflows are decoupled at the parsed endpoint and dependency level.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Immediate Migration Priorities &amp; Escalations</h2>
+    <div class="focus-list">
+      {% if summary.top_workflow %}
+      <div class="focus-item">
+        <div>
+          <strong>Highest complexity: {{ summary.top_workflow[1].path }}</strong>
+          <span>Complexity {{ summary.top_workflow[1].complexity_score }} ({{ summary.top_workflow[1].complexity_band }}) · {{ summary.top_workflow[1].recommended_target | implementation_route }}</span>
+        </div>
+        <button type="button" class="btn btn-sm"
+          hx-get="/ui/runs/{{ run.id }}/workflows/{{ summary.top_workflow[0] }}/drawer?tab=summary"
+          hx-target="#drawer-host" hx-swap="innerHTML">
+          Inspect
+        </button>
+      </div>
+      {% endif %}
+      <div class="focus-item">
+        <div>
+          {% if source_generation_supported %}
+          <strong>{{ summary.manual_rework }} custom build · {{ summary.native_with_findings }} native with tool review</strong>
+          <span>{% if summary.custom_build_reason %}{{ summary.custom_build_reason }} · {% endif %}Review flagged tools and connection bindings before cutover.</span>
+          {% else %}
+          <strong>{{ summary.total }} telemetry job(s) assessed</strong>
+          <span>Plan Fabric Notebook migration and source/destination connection bindings.</span>
+          {% endif %}
+        </div>
+        <button type="button" class="btn btn-sm"
+          hx-get="/ui/workflows?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
+          onclick="setActiveNav('workflows')">
+          Review
+        </button>
+      </div>
+      <div class="focus-item">
+        <div><strong>{{ summary.total_dependencies }} dependencies · {{ summary.total_endpoints }} endpoints</strong><span>Validate shared connections, macros, and schemas.</span></div>
+        {% if technical_details_supported %}
+        <button type="button" class="btn btn-sm"
+          hx-get="/ui/technical?run_id={{ run.id }}&register=findings" hx-target="#stage" hx-swap="innerHTML"
+          onclick="setActiveNav('technical')">
+          Evidence
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if feature_flags.migration_plan %}
+  <div class="card">
+    <h2>Migration Wave Summary</h2>
+    <table>
+      <thead>
+        <tr><th>Wave</th><th>Workflows</th>{% if feature_flags.estimated_person_days %}<th>Effort (days)</th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for wave, count, effort in summary.by_wave %}
+        <tr>
+          <td><span class="badge badge-info">{{ wave }}</span></td>
+          <td>{{ count }}</td>
+          {% if feature_flags.estimated_person_days %}<td>{{ effort }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if feature_flags.migration_plan %}
+    <div style="margin-top: 12px;">
+      <button type="button" class="btn btn-sm"
+        hx-get="/ui/plan?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
+        onclick="setActiveNav('plan')">
+        Open Full Migration Plan →
+      </button>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if source_capacity %}
+{% set source_estimate = source_capacity[0] %}
+{% set source_metrics = source_estimate.summary_metrics %}
+{% set source_invalid_runs = source_metrics.get('invalid_runs', source_estimate.excluded_count) | int %}
+{% set source_optimized = source_estimate.recommendations | selectattr('scenario', 'equalto', 'Optimized') | first %}
+{% set source_balance = source_estimate.recommendations | selectattr('scenario', 'equalto', 'Balance') | first %}
+{% set source_peak = source_estimate.recommendations | selectattr('scenario', 'equalto', 'Peak') | first %}
+<div class="card">
+  <div class="page-header" style="margin-bottom: 10px;">
+    <div>
+      <h2 style="margin: 0;">Databricks capacity estimate</h2>
+      <p style="margin: 2px 0 0; color: var(--muted); font-size: 12.5px;">
+        Compare Smoothed Minimum, Balanced, and Peak scenarios across observed telemetry.
+        {% if source_invalid_runs > 0 %}
+        <strong>{{ source_invalid_runs }} invalid row{{ '' if source_invalid_runs == 1 else 's' }} auto-excluded</strong> from all calculations.
+        {% endif %}
+      </p>
+    </div>
+    <button type="button" class="btn btn-sm"
+      hx-get="/ui/capacity?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
+      onclick="setActiveNav('capacity')">
+      Review Capacity Evidence →
+    </button>
+  </div>
+  <div class="fact-grid">
+    <div class="fact"><span>Smoothed Minimum</span><strong>{{ source_optimized.recommended_tier if source_optimized else 'Blocked' }} ({{ source_optimized.required_units | round(2) if source_optimized else 0 }} CUs)</strong></div>
+    <div class="fact"><span>Balanced</span><strong>{{ source_balance.recommended_tier if source_balance else 'N/A' }} ({{ source_balance.required_units | round(2) if source_balance else 0 }} CUs)</strong></div>
+    <div class="fact"><span>Peak</span><strong>{{ source_peak.recommended_tier if source_peak else 'N/A' }} ({{ source_peak.required_units | round(2) if source_peak else 0 }} CUs)</strong></div>
+    <div class="fact"><span>Job runs analyzed</span><strong>{{ source_estimate.modeled_count }} analyzed / {{ source_estimate.excluded_count }} excluded</strong></div>
+    {% if source_metrics.get('pricing_included') == 'true' %}
+    <div class="fact"><span>1-year reserved monthly (Balanced)</span><strong>{{ '${:,.2f}'.format(source_metrics.get('fabric_balanced_1y_cost_monthly', source_metrics.get('fabric_1y_cost_monthly', 0))) }} USD</strong></div>
+    {% endif %}
+  </div>
+</div>
+{% elif capacity %}
+<div class="card">
+  <div class="page-header" style="margin-bottom: 10px;">
+    <div>
+      <h2 style="margin: 0;">Fabric Capacity Summary</h2>
+      <p style="margin: 2px 0 0; color: var(--muted); font-size: 12.5px;">
+        {{ 'Preliminary sizing from confirmed inputs.' if capacity.status == 'planning_estimate' else 'Initial estimate using defaults (Daily, 1,000 rows). Edit per-workflow inputs in Capacity Sizing.' }}
+      </p>
+    </div>
+    <button type="button" class="btn btn-sm"
+      hx-get="/ui/capacity?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
+      onclick="setActiveNav('capacity')">
+      Edit Capacity Inputs →
+    </button>
+  </div>
+  <div class="fact-grid">
+    {% for sc in capacity.scenarios %}
+    <div class="fact">
+      <span>{{ 'Smoothed Minimum' if sc.name == 'Optimized' else ('Balanced' if sc.name == 'Balance' else 'Peak') }}</span>
+      <strong>{{ sc.recommended_sku }} ({{ sc.required_cu | round(2) }} CU)</strong>
+      {% if sc.one_year_ri_monthly_usd is not none %}
+      <span>1-year {{ '${:,.2f}'.format(sc.one_year_ri_monthly_usd) }}/month · PAYG {{ '${:,.2f}'.format(sc.payg_monthly_usd) }}/month</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <div class="fact"><span>Monthly Demand</span><strong>{{ capacity.monthly_cu_hours | round(1) }} CU-h/mo</strong></div>
+    <div class="fact"><span>Coverage</span><strong>{{ capacity.coverage_percent | round(0) | int }}% ({{ capacity.modeled_count }}/{{ capacity.eligible_count }})</strong></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Assessment Confidence &amp; Evidence Gaps</h3>
+  {% if source_capacity %}
+  <p style="margin: 0; color: var(--muted); font-size: 12.5px;">
+    Recommendations use observed runtime and allocation telemetry, but remain
+    provisional until source mappings and representative Fabric pilots are validated.
+  </p>
+  <ul style="margin: 10px 0 0; color: var(--muted); font-size: 12.5px;">
+    <li>Business evidence not included: criticality, ownership, licensing savings, and production SLAs.</li>
+    <li>Migration evidence not included: Databricks task graphs, notebook semantics, libraries, dependencies, and bindings.</li>
+    <li>Validate worker SKU mappings, runtime parity, burst behavior, and measured Fabric CU consumption before purchase commitments.</li>
+  </ul>
+  {% else %}
+  <p style="margin: 0; color: var(--muted); font-size: 12.5px;">
+    Recommendations use static workflow evidence and do not infer business or operational risk.
+  </p>
+  <ul style="margin: 10px 0 0; color: var(--muted); font-size: 12.5px;">
+    <li>Business evidence not included: criticality, ownership, operating cost, and licensing savings.</li>
+    <li>Operational evidence not included: schedules, row volumes, runtime history, and production SLAs.</li>
+    {% if feature_flags.capacity_planning %}
+    <li>Confirm inputs in <strong>Capacity Sizing</strong> and validate representative pilot workloads before cutover.</li>
+    {% else %}
+    <li>Validate representative pilot workloads, semantic parity, and operational controls before cutover.</li>
+    {% endif %}
+  </ul>
+  {% endif %}
+</div>
+
+{% if run.result.failures %}
+<div class="card">
+  <h2>Parse Failures ({{ run.result.failures | length }})</h2>
+  <ul style="color: var(--err-fg); font-size: 13px;">
+    {% for f in run.result.failures %}
+    <li><code>{{ f }}</code></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endif %}

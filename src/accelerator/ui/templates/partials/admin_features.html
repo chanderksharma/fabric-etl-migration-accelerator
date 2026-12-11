@@ -1,0 +1,117 @@
+<div class="page-header" data-page-nav="admin">
+  <div>
+    <h1>Feature Administration</h1>
+    <p>Enable or disable optional capabilities globally. Changes persist across restarts.</p>
+  </div>
+</div>
+
+<div class="banner banner-warn">
+  <div>
+    <strong>Administrative control</strong>
+    — Disabling a feature removes its navigation and blocks its UI and API routes. Existing assessment data is not deleted.
+  </div>
+</div>
+
+<form hx-post="/ui/admin/features" hx-swap="none">
+  <div class="card">
+    <h2>Optional capabilities</h2>
+    <p style="margin-top:0;color:var(--muted);">
+      All authenticated users share this configuration. Save changes only after confirming active delivery workflows.
+    </p>
+    <div class="feature-list">
+      {% for feature in feature_rows %}
+      <label class="feature-control" for="feature-{{ feature.key }}">
+        <input id="feature-{{ feature.key }}" type="checkbox" name="{{ feature.key }}" value="on"
+          {% if feature.enabled %}checked{% endif %} />
+        <span class="feature-control-copy">
+          <strong>{{ feature.name }}</strong>
+          <span>{{ feature.description }}</span>
+          <small>{{ feature.impact }}</small>
+        </span>
+        <span class="badge {{ 'badge-ok' if feature.enabled else 'badge-err' }}">
+          {{ 'Enabled' if feature.enabled else 'Disabled' }}
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="btn-row" style="margin-top:18px;">
+      <button type="submit" class="btn btn-primary">Save feature configuration</button>
+      <a class="btn" href="/">Cancel</a>
+    </div>
+  </div>
+</form>
+
+{% if active_pricing is defined %}
+<div class="card" style="margin-top:16px;">
+  <div class="page-header" style="margin-bottom:8px;">
+    <div>
+      <h2 style="margin:0;">Organization Pricing &amp; Discounts</h2>
+      <p style="margin:2px 0 0;color:var(--muted);font-size:12.5px;">
+        Active basis: <strong>{{ active_pricing.display_name }}</strong> ({{ active_pricing.pricing_basis }} · {{ active_pricing.currency }}).
+        {% if org_pricing_providers %}
+        Installed pricing plugin(s):
+        {% for provider in org_pricing_providers %}<code>{{ provider.provider_id }}</code> ({{ provider.display_name }}){% if not loop.last %}, {% endif %}{% endfor %}.
+        {% else %}
+        No external pricing plugin installed; built-in Azure Retail list pricing is used as the base.
+        {% endif %}
+      </p>
+    </div>
+    <span class="badge {{ 'badge-ok' if org_pricing_enabled else 'badge-info' }}">
+      {{ 'Org Discounts Active' if org_pricing_enabled else 'Using Azure Retail List' }}
+    </span>
+  </div>
+
+  {% if pricing_saved %}
+  <div class="banner banner-ok"><span>Organization pricing configuration saved. {% if not org_pricing_enabled %}Enable <strong>Organization Pricing Discounts</strong> above to apply these rates.{% endif %}</span></div>
+  {% endif %}
+  {% if pricing_reset %}
+  <div class="banner banner-info"><span>Custom organization pricing overrides cleared; reverted to plugin / Azure Retail defaults.</span></div>
+  {% endif %}
+  {% if pricing_error %}
+  <div class="banner banner-err"><span>{{ pricing_error }}</span></div>
+  {% endif %}
+
+  {% if org_pricing is defined %}
+  <form hx-post="/ui/admin/pricing" hx-swap="none">
+    <div class="grid-2" style="gap:12px;">
+      <label class="field">
+        <span>Organization pricing display name</span>
+        <input type="text" name="display_name" maxlength="128" value="{{ org_pricing.display_name }}" required />
+      </label>
+      <label class="field">
+        <span>Pricing basis label</span>
+        <input type="text" name="pricing_basis" maxlength="64" value="{{ org_pricing.pricing_basis }}" required />
+      </label>
+      <label class="field">
+        <span>Fabric PAYG ($ / CU-month)</span>
+        <input type="number" name="fabric_payg_cu_month_usd" step="0.01" min="0" value="{{ '%.2f' % org_pricing.fabric_payg_cu_month_usd }}" required />
+      </label>
+      <label class="field">
+        <span>Fabric 1-Year RI ($ / CU-month)</span>
+        <input type="number" name="fabric_1y_cu_month_usd" step="0.01" min="0" value="{{ '%.2f' % org_pricing.fabric_1y_cu_month_usd }}" required />
+      </label>
+      <label class="field">
+        <span>Databricks DBU discount (%)</span>
+        <input type="number" name="dbu_discount_pct" step="0.1" min="0" max="100" value="{{ '%.1f' % (org_pricing.dbu_discount * 100) }}" required />
+      </label>
+      <label class="field">
+        <span>Databricks VM PAYG discount (%)</span>
+        <input type="number" name="vm_payg_discount_pct" step="0.1" min="0" max="100" value="{{ '%.1f' % (org_pricing.vm_payg_discount * 100) }}" required />
+      </label>
+      <label class="field">
+        <span>Databricks VM 1Y/3Y RI discount (%)</span>
+        <input type="number" name="vm_ri_discount_pct" step="0.1" min="0" max="100" value="{{ '%.1f' % (org_pricing.vm_ri_discount * 100) }}" required />
+      </label>
+    </div>
+    <p style="margin:10px 0 0;color:var(--muted);font-size:12px;">
+      Source: {{ 'Saved custom override' if has_custom_org_pricing else ('Installed org plugin default' if org_pricing_providers else 'Azure Retail list default') }}.
+      Azure Retail list reference (West Europe): Fabric $160.60 PAYG / $95.50 1Y RI per CU-month; Databricks $0.30/DBU (0% discount).
+    </p>
+    <div class="btn-row" style="margin-top:14px;">
+      <button type="submit" class="btn btn-primary">Save organization pricing</button>
+      <button type="button" class="btn" hx-post="/ui/admin/pricing/reset" hx-swap="none">Reset to defaults</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endif %}

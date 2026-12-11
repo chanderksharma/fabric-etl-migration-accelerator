@@ -1,0 +1,442 @@
+/// Source-plugin capacity estimates by assessment run.
+table SourceCapacity
+
+	/// Sum of observed Fabric Spark CU-hours across included source executions.
+	measure 'Observed Spark CU-Hours' = SUM(SourceCapacity[ObservedSparkCuHours])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Peak simultaneous CU demand under average-worker allocation.
+	measure 'Peak Average CUs' = MAX(SourceCapacity[PeakAverageCUs])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Peak simultaneous CU demand under maximum-worker envelope.
+	measure 'Peak Maximum CUs' = MAX(SourceCapacity[PeakMaximumCUs])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Worst rolling 24-hour Spark CU-hour energy window.
+	measure 'Worst Rolling 24h CU-Hours' = MAX(SourceCapacity[Rolling24hCuHours])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Smoothed Minimum Fabric F-SKU from source telemetry.
+	measure 'Recommended Source SKU' = CALCULATE(SELECTEDVALUE(SourceCapacity[RecommendedTier]), NOT ISBLANK(SourceCapacity[RecommendedTier]))
+		displayFolder: Source Capacity
+
+	/// Balanced scenario Fabric F-SKU reference from source telemetry.
+	measure 'Balanced Source SKU' = CALCULATE(SELECTEDVALUE(SourceCapacity[BalancedTier]), NOT ISBLANK(SourceCapacity[BalancedTier]))
+		displayFolder: Source Capacity
+
+	/// Peak scenario Fabric F-SKU reference from source telemetry.
+	measure 'Peak Source SKU' = CALCULATE(SELECTEDVALUE(SourceCapacity[PeakTier]), NOT ISBLANK(SourceCapacity[PeakTier]))
+		displayFolder: Source Capacity
+
+	/// Non-burst base-fit Fabric F-SKU reference from source telemetry.
+	measure 'Base-Fit Reference SKU' = CALCULATE(SELECTEDVALUE(SourceCapacity[BaseFitTier]), NOT ISBLANK(SourceCapacity[BaseFitTier]))
+		displayFolder: Source Capacity
+
+	/// Required CUs for the Smoothed Minimum scenario.
+	measure 'Optimized Source CUs' = MAX(SourceCapacity[OptimizedRequiredCUs])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Required CUs for the Balanced scenario.
+	measure 'Balanced Source CUs' = MAX(SourceCapacity[BalancedRequiredCUs])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Required CUs for the Peak scenario.
+	measure 'Peak Source CUs' = MAX(SourceCapacity[PeakRequiredCUs])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Number of source executions accepted by the capacity model.
+	measure 'Included Source Runs' = SUM(SourceCapacity[ModeledCount])
+		formatString: #,##0
+		displayFolder: Source Capacity
+
+	/// Number of source executions excluded from calculations (invalid plus manually excluded).
+	measure 'Excluded Source Runs' = SUM(SourceCapacity[ExcludedCount])
+		formatString: #,##0
+		displayFolder: Source Capacity
+
+	/// Number of source executions auto-excluded due to invalid input or unmapped VM SKU.
+	measure 'Invalid Source Runs' = SUM(SourceCapacity[InvalidRuns])
+		formatString: #,##0
+		displayFolder: Source Capacity
+
+	/// Number of half-entered/blank input rows ignored without affecting results.
+	measure 'Incomplete Source Runs' = SUM(SourceCapacity[IncompleteRuns])
+		formatString: #,##0
+		displayFolder: Source Capacity
+
+	/// Number of source executions excluded explicitly via RunSettings (Include=N).
+	measure 'Manually Excluded Runs' = SUM(SourceCapacity[ManuallyExcludedRuns])
+		formatString: #,##0
+		displayFolder: Source Capacity
+
+	/// Share of active source executions included after invalid-row auto-exclusion.
+	measure 'Valid Source Run Rate %' = DIVIDE([Included Source Runs], SUM(SourceCapacity[AssetCount]))
+		formatString: 0.0%
+		displayFolder: Source Capacity
+
+	/// Measured Databricks DBUs represented by accepted executions.
+	measure 'Reported Source DBUs' = SUM(SourceCapacity[ReportedDBUs])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Union of buffered source execution windows in hours.
+	measure 'Observed Scheduled Hours' = SUM(SourceCapacity[ScheduledHours])
+		formatString: #,##0.00
+		displayFolder: Source Capacity
+
+	/// Count of valid included runs whose Databricks VM SKU lacks rates in the active pricing catalog.
+	measure 'Unpriced Valid Runs' = SUM(SourceCapacity[PricingUnmappedRuns])
+		formatString: #,##0
+		displayFolder: Source Pricing
+
+	/// Monthly Fabric 1-year reserved capacity cost (USD) for the Smoothed Minimum F-SKU.
+	measure 'Fabric 1Y RI Monthly (Source)' = SUM(SourceCapacity[Fabric1YMonthlyUsd])
+		formatString: $#,##0.00
+		displayFolder: Source Pricing
+
+	/// Monthly Fabric PAYG capacity cost (USD) for the Smoothed Minimum F-SKU.
+	measure 'Fabric PAYG Monthly (Source)' = SUM(SourceCapacity[FabricPaygMonthlyUsd])
+		formatString: $#,##0.00
+		displayFolder: Source Pricing
+
+	/// Observed-period Databricks compute cost (USD) using 1-year VM rates plus DBUs.
+	measure 'Databricks Observed 1Y Cost' = SUM(SourceCapacity[SourceTotal1YUsd])
+		formatString: $#,##0.00
+		displayFolder: Source Pricing
+
+	/// Observed-period Databricks compute cost (USD) using PAYG VM rates plus DBUs.
+	measure 'Databricks Observed PAYG Cost' = SUM(SourceCapacity[SourceTotalPaygUsd])
+		formatString: $#,##0.00
+		displayFolder: Source Pricing
+
+	/// Observed-period Databricks compute cost (USD) using 3-year VM rates plus DBUs.
+	measure 'Databricks Observed 3Y Cost' = SUM(SourceCapacity[SourceTotal3YUsd])
+		formatString: $#,##0.00
+		displayFolder: Source Pricing
+
+	measure 'Recommended Source SKU KPI' = COALESCE([Recommended Source SKU], "N/A")
+		displayFolder: KPIs
+
+	measure 'Included Source Runs KPI' = COALESCE([Included Source Runs], 0)
+		formatString: #,##0
+		displayFolder: KPIs
+
+	measure 'Invalid Source Runs KPI' = COALESCE([Invalid Source Runs], 0)
+		formatString: #,##0
+		displayFolder: KPIs
+
+	measure 'Incomplete Source Runs KPI' = COALESCE([Incomplete Source Runs], 0)
+		formatString: #,##0
+		displayFolder: KPIs
+
+	measure 'Manually Excluded Runs KPI' = COALESCE([Manually Excluded Runs], 0)
+		formatString: #,##0
+		displayFolder: KPIs
+
+	measure 'Valid Source Run Rate % KPI' = COALESCE([Valid Source Run Rate %], 0)
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	measure 'Unpriced Valid Runs KPI' = COALESCE([Unpriced Valid Runs], 0)
+		formatString: #,##0
+		displayFolder: KPIs
+
+	measure 'Observed Spark CU-Hours KPI' = COALESCE([Observed Spark CU-Hours], 0)
+		formatString: #,##0.00
+		displayFolder: KPIs
+
+	measure 'Reported Source DBUs KPI' = COALESCE([Reported Source DBUs], 0)
+		formatString: #,##0.00
+		displayFolder: KPIs
+
+	measure 'Fabric 1Y RI Monthly (Source) KPI' = CALCULATE([Fabric 1Y RI Monthly (Source)], KEEPFILTERS(SourceCapacity[PricingIncluded] = "true"))
+		formatString: $#,##0.00
+		displayFolder: KPIs
+
+	measure 'Databricks Observed 1Y Cost KPI' = CALCULATE([Databricks Observed 1Y Cost], KEEPFILTERS(SourceCapacity[PricingIncluded] = "true"))
+		formatString: $#,##0.00
+		displayFolder: KPIs
+
+	/// Surrogate key linking source capacity summaries to excluded-row details.
+	column SourceCapacityKey
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: SourceCapacityKey
+
+	/// Assessment-run relationship key.
+	column RunId
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: RunId
+
+	/// Source workbook or package path used by the capacity estimator.
+	column SourcePath
+		dataType: string
+		summarizeBy: none
+		sourceColumn: SourcePath
+
+	/// Target platform for the capacity recommendation.
+	column PlatformId
+		dataType: string
+		summarizeBy: none
+		sourceColumn: PlatformId
+
+	/// Version of the source-plugin capacity algorithm.
+	column ModelVersion
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ModelVersion
+
+	/// Provisional, blocked, or other source-capacity result state.
+	column Status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Status
+
+	column AssetCount
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: AssetCount
+
+	column ModeledCount
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: ModeledCount
+
+	column ExcludedCount
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: ExcludedCount
+
+	column InvalidRuns
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: InvalidRuns
+
+	column IncompleteRuns
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: IncompleteRuns
+
+	column ManuallyExcludedRuns
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: ManuallyExcludedRuns
+
+	/// Detailed status label including auto-excluded invalid row counts.
+	column StatusDetail
+		dataType: string
+		summarizeBy: none
+		sourceColumn: StatusDetail
+
+	/// Warning banner text emitted when invalid rows are auto-excluded.
+	column ConfidenceWarning
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ConfidenceWarning
+
+	/// Smoothed Minimum Fabric F-SKU from the source telemetry model.
+	column RecommendedTier
+		dataType: string
+		summarizeBy: none
+		sourceColumn: RecommendedTier
+
+	/// Balanced scenario Fabric F-SKU tier.
+	column BalancedTier
+		dataType: string
+		summarizeBy: none
+		sourceColumn: BalancedTier
+
+	/// Peak scenario Fabric F-SKU tier.
+	column PeakTier
+		dataType: string
+		summarizeBy: none
+		sourceColumn: PeakTier
+
+	/// Non-burst base-fit Fabric F-SKU reference tier.
+	column BaseFitTier
+		dataType: string
+		summarizeBy: none
+		sourceColumn: BaseFitTier
+
+	column OptimizedRequiredCUs
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: OptimizedRequiredCUs
+
+	column BalancedRequiredCUs
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: BalancedRequiredCUs
+
+	column PeakRequiredCUs
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: PeakRequiredCUs
+
+	column ObservedSparkCuHours
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: ObservedSparkCuHours
+
+	column PeakAverageCUs
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: PeakAverageCUs
+
+	column PeakMaximumCUs
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: PeakMaximumCUs
+
+	column Rolling24hCuHours
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: Rolling24hCuHours
+
+	column ReportedDBUs
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: ReportedDBUs
+
+	column ScheduledHours
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0.00
+		summarizeBy: none
+		sourceColumn: ScheduledHours
+
+	/// Whether compute pricing coverage is complete (true), partial, or absent (false).
+	column PricingIncluded
+		dataType: string
+		summarizeBy: none
+		sourceColumn: PricingIncluded
+
+	column PricingUnmappedRuns
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: PricingUnmappedRuns
+
+	/// Valid Databricks VM SKUs included in sizing that lack rates in the active pricing catalog.
+	column PricingUnmappedSkus
+		dataType: string
+		summarizeBy: none
+		sourceColumn: PricingUnmappedSkus
+
+	column FabricPaygMonthlyUsd
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: $#,##0.00
+		summarizeBy: none
+		sourceColumn: FabricPaygMonthlyUsd
+
+	column Fabric1YMonthlyUsd
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: $#,##0.00
+		summarizeBy: none
+		sourceColumn: Fabric1YMonthlyUsd
+
+	column SourceTotalPaygUsd
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: $#,##0.00
+		summarizeBy: none
+		sourceColumn: SourceTotalPaygUsd
+
+	column SourceTotal1YUsd
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: $#,##0.00
+		summarizeBy: none
+		sourceColumn: SourceTotal1YUsd
+
+	column SourceTotal3YUsd
+		dataType: double
+		isHidden
+		isAvailableInMdx: false
+		formatString: $#,##0.00
+		summarizeBy: none
+		sourceColumn: SourceTotal3YUsd
+
+	/// VM catalog resolution source (embedded_vm_catalog or builtin_databricks_vm_catalog).
+	column VmMappingMethod
+		dataType: string
+		summarizeBy: none
+		sourceColumn: VmMappingMethod
+
+	column SummaryJson
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: SummaryJson
+
+	partition SourceCapacity = entity
+		mode: directLake
+		source
+			entityName: etl_source_capacity
+			schemaName: dbo
+			expressionSource: 'DirectLake - ETL Migration Assessment Model'

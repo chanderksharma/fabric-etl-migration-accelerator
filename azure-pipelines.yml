@@ -1,0 +1,77 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: windows-latest
+
+steps:
+  - checkout: self
+    clean: true
+
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.12"
+
+  - powershell: |
+      python -m pip install --upgrade pip
+      python -m pip install -e ./packages/etl-migration-core -e ./packages/etl-portfolio-assessment -e ./packages/etl-source-databricks -e ./packages/etl-target-fabric -e ".[dev]"
+      ruff check src packages tests examples
+      mypy
+      pytest --cov-fail-under=80
+      python -m pip wheel --no-deps --wheel-dir dist ./packages/etl-migration-core ./packages/etl-portfolio-assessment ./packages/etl-source-databricks ./packages/etl-target-fabric .
+
+      $assessVenv = Join-Path $env:AGENT_TEMPDIRECTORY "wheel-assess-venv"
+      python -m venv $assessVenv
+      & "$assessVenv\Scripts\python.exe" -m pip install --no-cache-dir --find-links dist etl-migration-core etl-portfolio-assessment
+      & "$assessVenv\Scripts\python.exe" -c "import sys; from pathlib import Path; from etl_portfolio_assessment.service.application import PortfolioAssessmentApplication; res = PortfolioAssessmentApplication().assess_neutral(Path('alteryx-workflows')); assert res.workflow_count > 0 and 'fastapi' not in sys.modules"
+
+      $fabricVenv = Join-Path $env:AGENT_TEMPDIRECTORY "wheel-fabric-venv"
+      python -m venv $fabricVenv
+      & "$fabricVenv\Scripts\python.exe" -m pip install --no-cache-dir --find-links dist etl-migration-core etl-target-fabric
+      & "$fabricVenv\Scripts\python.exe" -c "import sys; from etl_migration_core.targets import create_target_registry; reg = create_target_registry(); assert reg.require_implemented('fabric', capability='codegen').platform_id == 'fabric'; assert 'fastapi' not in sys.modules"
+    displayName: Validate Python and isolated library wheels
+
+  - powershell: |
+      $env:ACCELERATOR_REQUIRE_INSTALLED_PLUGINS = "1"
+      python -m pip install --no-deps ./examples/plugins/synthetic-ssis ./examples/plugins/synthetic-databricks
+      pytest tests/test_installed_plugins.py --no-cov
+      tool plugins
+    displayName: Validate installed plugin entry points
+
+  - powershell: |
+      $errors = @()
+      Get-ChildItem -Path scripts -Include *.ps1,*.psm1 -File | ForEach-Object {
+        $tokens = $null
+        $parseErrors = $null
+        [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$parseErrors)
+        foreach ($err in $parseErrors) {
+          $errors += "$($_.Name):$($err.Extent.StartLineNumber): $($err.Message)"
+        }
+      }
+      if ($errors.Count -gt 0) {
+        throw ($errors -join "`n")
+      }
+    displayName: Validate PowerShell script syntax
+
+  - task: NodeTool@0
+    inputs:
+      versionSpec: "22.x"
+
+  - powershell: |
+      Get-ChildItem -Path scripts -Filter *.mjs -File | ForEach-Object {
+        node --check $_.FullName
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      }
+    displayName: Validate Node script syntax
+
+  - powershell: |
+      python -m pip install --no-cache-dir pip-audit
+      pip-audit --strict --skip-editable
+    displayName: Audit installed Python dependencies

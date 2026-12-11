@@ -1,0 +1,173 @@
+name: Deploy Fabric artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_id:
+        description: Correlation ID supplied by the deployment API or operator
+        required: false
+        default: manual
+        type: string
+      FABRIC_WORKSPACE_ID:
+        description: Development Fabric workspace ID for artifact deployment
+        required: true
+        type: string
+      artifact_root:
+        description: Repository-relative generated artifact root
+        required: false
+        default: generated-fabric-workflows
+        type: string
+      target:
+        description: Fabric item type to deploy
+        required: false
+        default: Both
+        type: choice
+        options:
+          - Both
+          - Bundle
+          - Dataflow
+          - Notebook
+          - DataPipeline
+      workflow_filter:
+        description: Workflow folder name or relative-path wildcard
+        required: false
+        default: "*"
+        type: string
+      conflict_behavior:
+        description: Behavior when an item with the same type and name exists
+        required: false
+        default: Update
+        type: choice
+        options:
+          - Fail
+          - Skip
+          - Update
+      dry_run:
+        description: Preview deployment without authenticating or modifying Fabric
+        required: false
+        default: false
+        type: boolean
+      expected_commit:
+        description: Optional full lowercase 40-character commit SHA to verify before deployment
+        required: false
+        default: ""
+        type: string
+      publication_manifest_sha256:
+        description: Optional SHA-256 hash of the verified publication manifest
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: fabric-deploy-${{ inputs.FABRIC_WORKSPACE_ID }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Fabric artifacts
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_LABELS || '["self-hosted", "Windows", "X64"]') }}
+    timeout-minutes: 30
+    environment:
+      name: dev
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify deployment revision and publication
+        env:
+          INPUT_EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+          INPUT_PUBLICATION_MANIFEST_SHA256: ${{ inputs.publication_manifest_sha256 }}
+          INPUT_ARTIFACT_ROOT: ${{ inputs.artifact_root }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_EXPECTED_COMMIT)) {
+            ./scripts/Assert-DeploymentRevision.ps1 -ExpectedCommit $env:INPUT_EXPECTED_COMMIT -SourceCommit $env:GITHUB_SHA
+            if ($LASTEXITCODE) {
+              throw 'Deployment revision verification failed'
+            }
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_PUBLICATION_MANIFEST_SHA256)) {
+            if ([string]::IsNullOrWhiteSpace($env:INPUT_EXPECTED_COMMIT)) {
+              throw 'Publication verification requires an expected commit'
+            }
+            ./scripts/Assert-DeploymentPublication.ps1 -ArtifactRoot $env:INPUT_ARTIFACT_ROOT -ExpectedManifestSha256 $env:INPUT_PUBLICATION_MANIFEST_SHA256
+            if ($LASTEXITCODE) {
+              throw 'Deployment publication verification failed'
+            }
+          }
+
+      - name: Deploy Fabric artifacts
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          FABRIC_WORKSPACE_ID: ${{ inputs.FABRIC_WORKSPACE_ID }}
+          INPUT_DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+          INPUT_ARTIFACT_ROOT: ${{ inputs.artifact_root }}
+          INPUT_TARGET: ${{ inputs.target }}
+          INPUT_WORKFLOW_FILTER: ${{ inputs.workflow_filter }}
+          INPUT_CONFLICT_BEHAVIOR: ${{ inputs.conflict_behavior }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:FABRIC_WORKSPACE_ID)) {
+            throw 'FABRIC_WORKSPACE_ID is required'
+          }
+          if ($env:INPUT_TARGET -notin @('Both', 'Bundle', 'Dataflow', 'Notebook', 'DataPipeline')) {
+            throw "unsupported target: $env:INPUT_TARGET"
+          }
+          if ($env:INPUT_CONFLICT_BEHAVIOR -notin @('Fail', 'Skip', 'Update')) {
+            throw "unsupported conflict_behavior: $env:INPUT_CONFLICT_BEHAVIOR"
+          }
+          if ($env:INPUT_DRY_RUN -notin @('true', 'false')) {
+            throw 'dry_run must be true or false'
+          }
+          $Parameters = @{
+            WorkspaceId = $env:FABRIC_WORKSPACE_ID
+            ArtifactRoot = $env:INPUT_ARTIFACT_ROOT
+            Target = $env:INPUT_TARGET
+            WorkflowFilter = $env:INPUT_WORKFLOW_FILTER
+            ConflictBehavior = $env:INPUT_CONFLICT_BEHAVIOR
+          }
+          if ($env:INPUT_DRY_RUN -eq 'true') {
+            $Parameters.DryRun = $true
+          }
+          ./scripts/Deploy-FabricArtifacts.ps1 @Parameters
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Sync Development workspace to Git
+        if: ${{ !inputs.dry_run && vars.FABRIC_SYNC_DEVELOPMENT_TO_GIT == 'true' }}
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          FABRIC_WORKSPACE_ID: ${{ inputs.FABRIC_WORKSPACE_ID }}
+          INPUT_VARIABLE_LIBRARY_NAME: ${{ vars.FABRIC_VARIABLE_LIBRARY_NAME }}
+          INPUT_DEV_VALUE_SET_NAME: ${{ vars.FABRIC_DEV_VALUE_SET_NAME }}
+          INPUT_DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $Parameters = @{
+            Operation = 'SyncDevelopmentToGit'
+            WorkspaceId = $env:FABRIC_WORKSPACE_ID
+            CommitComment = "Sync accelerator-generated Fabric items ($env:INPUT_DEPLOYMENT_ID)"
+          }
+          if (
+            -not [string]::IsNullOrWhiteSpace($env:INPUT_VARIABLE_LIBRARY_NAME) -and
+            -not [string]::IsNullOrWhiteSpace($env:INPUT_DEV_VALUE_SET_NAME)
+          ) {
+            $Parameters.VariableLibraryName = $env:INPUT_VARIABLE_LIBRARY_NAME
+            $Parameters.ActiveValueSetName = $env:INPUT_DEV_VALUE_SET_NAME
+          } else {
+            $Parameters.VariableLibraryName = ''
+            $Parameters.ActiveValueSetName = ''
+          }
+          ./scripts/Invoke-FabricAlm.ps1 @Parameters
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -1,0 +1,282 @@
+@layer fabric-visual-tokens, theme, base, fabric-visuals, components, utilities;
+
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* These tokens are consumed directly as CSS variables, so emit them
+   even when no Tailwind utility references them. */
+@theme static {
+  --grid-gap: calc(var(--spacing) * 4);
+  --radius-scale: 1;
+  --color-brand:            #c50000;  /* branded surfaces */
+  --color-brand-foreground: #b00000;  /* brand-colored content on standard surfaces */
+  --color-hover:            rgba(0, 0, 0, 0.04);  /* row/cell hover surface in DataGrid + visuals */
+  --color-emphasis-foreground: #242424;  /* page and visual titles, KPI values */
+  --font-page-title: var(--font-heading);
+  --font-page-subtitle: var(--font-base);
+  --font-visual-title: var(--font-heading);
+  --font-visual-subtitle: var(--font-base);
+  --font-data-label: var(--font-base);
+  --text-page-title: var(--text-600);
+  --text-page-title--font-weight: var(--font-weight-semibold);
+  --text-page-subtitle: var(--text-300);
+  --text-page-subtitle--font-weight: var(--font-weight-regular);
+  --text-visual-title: var(--text-400);
+  --text-visual-title--font-weight: var(--font-weight-semibold);
+  --text-visual-subtitle: var(--text-300);
+  --text-visual-subtitle--font-weight: var(--font-weight-regular);
+  --text-data-label: 11px;
+  --text-data-label--font-weight: var(--font-weight-regular);
+  --text-kpi-value: var(--text-600);
+  --text-kpi-value--font-weight: var(--font-weight-bold);
+}
+
+@theme {
+  /* Color tokens — light theme
+     Usage: bg-*, text-*, border-* (e.g. bg-brand text-on-brand). */
+  --color-background: #f7f7f5;                                       /* page background */
+  --color-foreground: #1c1c1c;                                       /* default text */
+
+  --color-card: #ffffff;                                             /* card and elevated surfaces */
+
+  --color-on-brand: #ffffff;                                         /* text/icons on brand surfaces */
+
+  --color-muted: #f2f2f0;                                            /* subtle backgrounds */
+  --color-muted-foreground: #5b5b5b;                                 /* subdued text */
+
+  --color-accent: #f5f5f5;                                           /* accent highlights */
+
+  --color-destructive: #b10e1c;                                      /* errors & destructive actions */
+  --color-destructive-foreground: #ffffff;
+
+  --color-success: #0e700e;                                          /* success surfaces */
+  --color-success-foreground: #ffffff;
+
+  --color-border: #d4d4d1;                                           /* default border */
+  --color-ring: #c50000;                                             /* focus rings */
+
+  --shadow-container-2:  var(--shadow-xs);
+  --shadow-container-4:  var(--shadow-sm);
+  --shadow-container-8:  var(--shadow-md);
+  --shadow-container-16: var(--shadow-lg);
+
+  --radius-none: 0;
+  --radius-sm: calc(2px * var(--radius-scale));
+  --radius-md: calc(4px * var(--radius-scale));
+  --radius-lg: calc(6px * var(--radius-scale));
+  --radius-xl: calc(8px * var(--radius-scale));
+  --radius-2xl: calc(12px * var(--radius-scale));
+  --radius-3xl: calc(16px * var(--radius-scale));
+  --radius-4xl: calc(24px * var(--radius-scale));
+  --radius-5xl: calc(32px * var(--radius-scale));
+  --radius-6xl: calc(40px * var(--radius-scale));
+  --radius-full: calc(9999px * var(--radius-scale));
+  --radius: calc(6px * var(--radius-scale));
+
+  /* Spacing base unit
+     Usage: p-*, m-*, gap-* (e.g. p-4 gap-3) */
+  --spacing: 4px;
+
+  /* Font Sizes — 100-based scale 
+     Usage: text-* (e.g. text-300, text-hero-900) */
+  --text-100: 10px;
+  --text-200: 12px;
+  --text-300: 14px;
+  --text-400: 16px;
+  --text-500: 20px;
+  --text-600: 24px;
+  --text-hero-700: 28px;
+  --text-hero-800: 32px;
+  --text-hero-900: 40px;
+  --text-hero-1000: 68px;
+
+  /* Line Heights — paired with font sizes
+     Usage: leading-* (e.g. leading-300) */
+  --leading-100: 14px;
+  --leading-200: 16px;
+  --leading-300: 20px;
+  --leading-400: 22px;
+  --leading-500: 28px;
+  --leading-600: 32px;
+  --leading-hero-700: 36px;
+  --leading-hero-800: 40px;
+  --leading-hero-900: 52px;
+  --leading-hero-1000: 92px;
+
+  /* Font Weights
+     Usage: font-* (e.g. font-semibold) */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Font Families
+     Usage: font-* (e.g. font-heading, font-base) */
+  --font-heading: 'Aptos Display', 'Segoe UI',                       /* headings, titles, display text */
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-base: Aptos, 'Segoe UI',                                   /* body text, labels, UI controls */
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-monospace: Consolas, 'Courier New', Courier, monospace;     /* code, pre-formatted text */
+  --font-numeric: Bahnschrift, 'Segoe UI',                          /* KPI values, numeric displays */
+    'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto,
+    'Helvetica Neue', sans-serif;
+
+  /* Icon Sizes — 100-based scale
+     Usage: icon-size-* custom utility (e.g. icon-size-200) */
+  --icon-size-100: 12px;
+  --icon-size-200: 16px;
+  --icon-size-300: 20px;
+  --icon-size-400: 24px;
+  --icon-size-500: 28px;
+  --icon-size-600: 32px;
+  --icon-size-700: 48px;
+}
+
+@utility icon-size-* {
+  width: --value(--icon-size-*);
+  height: --value(--icon-size-*);
+}
+
+@layer base {
+  .dark {
+    /* Color tokens — dark theme */
+    --color-background: #292929;
+    --color-foreground: #ffffff;
+
+    --color-card: #292929;
+
+    --color-on-brand: #ffffff;
+
+    --color-muted: #141414;
+    --color-muted-foreground: #adadad;
+
+    --color-accent: #3d3d3d;
+
+    --color-destructive: #dc626d;
+    --color-destructive-foreground: #ffffff;
+
+    --color-success: #54b054;
+    --color-success-foreground: #ffffff;
+
+    --color-border: #525252;
+    --color-ring: #479ef5;
+
+    --color-brand:            #ff6b6b;
+    --color-brand-foreground: #ff8a8a;
+    --color-hover:            rgba(255, 255, 255, 0.09);
+    --color-emphasis-foreground: #ffffff;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+select,
+input,
+textarea,
+button {
+  font-family: inherit;
+}
+
+@layer components {
+  .source-graph-button {
+    @apply rounded-lg border bg-background px-3 py-2 text-200 font-semibold hover:bg-hover;
+  }
+
+  .source-graph-viewport {
+    @apply relative min-h-[360px] cursor-grab overflow-auto rounded-xl border bg-muted/30 active:cursor-grabbing;
+    max-height: 520px;
+    touch-action: none;
+  }
+
+  .source-graph-viewport svg {
+    display: block;
+    min-width: 760px;
+  }
+
+  .source-graph-edge {
+    fill: none;
+    stroke: var(--color-muted-foreground);
+    stroke-width: 1.4;
+    opacity: 0.7;
+  }
+
+  .source-graph-arrow {
+    fill: var(--color-muted-foreground);
+  }
+
+  .source-graph-node {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .source-graph-node rect {
+    fill: var(--color-card);
+    stroke: var(--color-border);
+    stroke-width: 1.4;
+    transition: fill 120ms ease, stroke 120ms ease, stroke-width 120ms ease;
+  }
+
+  .source-graph-node:hover rect,
+  .source-graph-node:focus-visible rect,
+  .source-graph-node.is-selected rect {
+    fill: color-mix(in srgb, var(--color-brand) 10%, var(--color-card));
+    stroke: var(--color-brand-foreground);
+    stroke-width: 2.2;
+  }
+
+  .source-graph-node.support-dataflow rect {
+    fill: color-mix(in srgb, var(--color-brand) 7%, var(--color-card));
+  }
+
+  .source-graph-node.support-notebook rect {
+    fill: color-mix(in srgb, #7655c7 10%, var(--color-card));
+  }
+
+  .source-graph-node.support-pipeline rect {
+    fill: color-mix(in srgb, var(--color-success) 8%, var(--color-card));
+  }
+
+  .source-graph-node.support-manual rect,
+  .source-graph-node.support-unsupported rect {
+    stroke: var(--color-destructive);
+    stroke-width: 1.8;
+  }
+
+  .source-graph-node.support-neutral rect {
+    fill: var(--color-muted);
+  }
+
+  .source-graph-node.is-disabled {
+    opacity: 0.48;
+  }
+
+  .source-graph-label {
+    fill: var(--color-foreground);
+    font-family: var(--font-base);
+    font-size: 9px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+
+  .source-graph-sublabel {
+    fill: var(--color-muted-foreground);
+    font-family: var(--font-base);
+    font-size: 7.5px;
+    pointer-events: none;
+  }
+}

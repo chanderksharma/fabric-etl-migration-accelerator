@@ -1,0 +1,41 @@
+EVALUATE
+CALCULATETABLE(
+    SUMMARIZECOLUMNS(
+        'SourceCapacity'[SourcePath],
+        'SourceCapacity'[PlatformId],
+        'SourceCapacity'[ModelVersion],
+        'SourceCapacity'[Status],
+        'SourceCapacity'[StatusDetail],
+        'SourceCapacity'[ConfidenceWarning],
+        'SourceCapacity'[RecommendedTier],
+        'SourceCapacity'[BalancedTier],
+        'SourceCapacity'[PeakTier],
+        'SourceCapacity'[BaseFitTier],
+        'SourceCapacity'[PricingIncluded],
+        'SourceCapacity'[PricingUnmappedSkus],
+        'SourceCapacity'[VmMappingMethod],
+        "AssetCount", SUM('SourceCapacity'[AssetCount]),
+        "ModeledCount", SUM('SourceCapacity'[ModeledCount]),
+        "ExcludedCount", SUM('SourceCapacity'[ExcludedCount]),
+        "InvalidRuns", SUM('SourceCapacity'[InvalidRuns]),
+        "IncompleteRuns", SUM('SourceCapacity'[IncompleteRuns]),
+        "ManuallyExcludedRuns", SUM('SourceCapacity'[ManuallyExcludedRuns]),
+        "OptimizedRequiredCUs", MAX('SourceCapacity'[OptimizedRequiredCUs]),
+        "BalancedRequiredCUs", MAX('SourceCapacity'[BalancedRequiredCUs]),
+        "PeakRequiredCUs", MAX('SourceCapacity'[PeakRequiredCUs]),
+        "ObservedSparkCuHours", SUM('SourceCapacity'[ObservedSparkCuHours]),
+        "PeakAverageCUs", MAX('SourceCapacity'[PeakAverageCUs]),
+        "PeakMaximumCUs", MAX('SourceCapacity'[PeakMaximumCUs]),
+        "Rolling24hCuHours", MAX('SourceCapacity'[Rolling24hCuHours]),
+        "ReportedDBUs", SUM('SourceCapacity'[ReportedDBUs]),
+        "ScheduledHours", SUM('SourceCapacity'[ScheduledHours]),
+        "PricingUnmappedRuns", SUM('SourceCapacity'[PricingUnmappedRuns]),
+        "FabricPaygMonthlyUsd", SUM('SourceCapacity'[FabricPaygMonthlyUsd]),
+        "Fabric1YMonthlyUsd", SUM('SourceCapacity'[Fabric1YMonthlyUsd]),
+        "SourceTotalPaygUsd", SUM('SourceCapacity'[SourceTotalPaygUsd]),
+        "SourceTotal1YUsd", SUM('SourceCapacity'[SourceTotal1YUsd]),
+        "SourceTotal3YUsd", SUM('SourceCapacity'[SourceTotal3YUsd])
+    ),
+    'AssessmentRun'[IsLatestCompletedRun] = TRUE()
+)
+ORDER BY 'SourceCapacity'[SourcePath] ASC
