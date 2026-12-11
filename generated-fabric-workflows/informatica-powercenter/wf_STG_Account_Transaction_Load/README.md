@@ -18,6 +18,12 @@ Generation status: `native_ready`
 | `dataflow-mashup.pq` | Power Query M transformations. |
 | `dataflow-queryMetadata.json` | Dataflow queries, groups, loads, and connections. |
 | `dataflow.platform.json` | Dataflow Fabric item metadata. |
+| `notebook-content.ipynb` | Documented Fabric PySpark notebook. |
+| `notebook-create-item.json` | Fabric REST create-item request for the Notebook. |
+| `notebook-manifest.json` | Generated candidate status, bindings, and diagnostics. |
+| `notebook.platform.json` | Notebook Fabric item metadata. |
+| `pipeline-diagnostics.json` | Compiler blockers that require implementation. |
+| `pipeline-manifest.json` | Generated candidate status, bindings, and diagnostics. |
 
 ## Manual deployment
 
@@ -43,6 +49,13 @@ multiple item types are included.
 3. Select **Get data** > **Blank query** (or **Home** > **Advanced Editor**) and paste the Power Query M script from `dataflow-mashup.pq`.
    Use `dataflow-queryMetadata.json` to mirror query groups and load settings (for multi-query Dataflows, workspace Git integration or Option B below imports both files directly without manual copy-paste).
 4. Replace `SourceBindings` (and `SqlTransformBindings` if present) with your configured Fabric connections, assign a Lakehouse or Warehouse **Data destination** to each loaded query, preview the output, and select **Publish**.
+
+#### Fabric Notebook
+
+1. In the target workspace, select **Import** > **Notebook** > **From this computer** and upload `notebook-content.ipynb`.
+2. Open the imported Notebook and attach your target **Lakehouse** if reading or writing Lakehouse `Files/` or Delta tables.
+3. Review the parameter cell and populate `source_paths` (plus any `transform_bindings` or `workflow_vars` required by the workflow).
+4. Select **Run all** (or run cell-by-cell) and validate the displayed outputs.
 
 ### Option B: Deploy via Fabric REST API (Azure CLI)
 
@@ -73,6 +86,13 @@ az rest --method post `
   --url "https://api.fabric.microsoft.com/v1/workspaces/$WorkspaceId/items" `
   --headers "Content-Type=application/json" `
   --body "@dataflow-create-item.json"
+
+# Create the item described by notebook-create-item.json
+az rest --method post `
+  --resource "https://api.fabric.microsoft.com" `
+  --url "https://api.fabric.microsoft.com/v1/workspaces/$WorkspaceId/items" `
+  --headers "Content-Type=application/json" `
+  --body "@notebook-create-item.json"
 
 ```
 

@@ -1,13 +1,13 @@
 {
-  "run_id": "0c401755cd6048fb8d6445562c3f303a",
+  "run_id": "d1a6a2b7000e4120b5b7172b038012c3",
   "routing_policy": "Dataflow Gen2, then Fabric Notebook, then Pipeline/mix",
-  "workflow_count": 15,
-  "native_ready_count": 14,
-  "compiler_required_count": 1,
+  "workflow_count": 16,
+  "native_ready_count": 16,
+  "compiler_required_count": 0,
   "workflows": [
     {
-      "workflow": "01_low_clean_orders.yxmd",
-      "artifact_path": "01_low_clean_orders",
+      "workflow": "Export/wf_STG_Account_Transaction_Load.XML!AMP/wf_STG_Account_Transaction_Load",
+      "artifact_path": "informatica-powercenter/wf_STG_Account_Transaction_Load",
       "status": "native_ready",
       "routing_order": [
         "dataflow",
@@ -18,7 +18,7 @@
         {
           "type": "Dataflow",
           "target": "dataflow",
-          "path": "01_low_clean_orders",
+          "path": "informatica-powercenter/wf_STG_Account_Transaction_Load",
           "definition_files": [
             "dataflow-mashup.pq",
             "dataflow-queryMetadata.json",
@@ -31,8 +31,8 @@
       "diagnostics": []
     },
     {
-      "workflow": "02_low_west_sample.yxmd",
-      "artifact_path": "02_low_west_sample",
+      "workflow": "Export/wf_STG_AUM_Load.XML!AMP/wf_STG_AUM_Load",
+      "artifact_path": "informatica-powercenter/wf_STG_AUM_Load",
       "status": "native_ready",
       "routing_order": [
         "dataflow",
@@ -43,7 +43,7 @@
         {
           "type": "Dataflow",
           "target": "dataflow",
-          "path": "02_low_west_sample",
+          "path": "informatica-powercenter/wf_STG_AUM_Load",
           "definition_files": [
             "dataflow-mashup.pq",
             "dataflow-queryMetadata.json",
@@ -56,8 +56,8 @@
       "diagnostics": []
     },
     {
-      "workflow": "03_low_unique_customers.yxmd",
-      "artifact_path": "03_low_unique_customers",
+      "workflow": "Export/wf_STG_FMS_ProvFlow_DocDetails_Load.XML!AMP/wf_STG_FMS_ProvFlow_DocDetails_Load",
+      "artifact_path": "informatica-powercenter/wf_STG_FMS_ProvFlow_DocDetails_Load",
       "status": "native_ready",
       "routing_order": [
         "dataflow",
@@ -65,121 +65,203 @@
         "pipeline"
       ],
       "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "03_low_unique_customers",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "04_low_parse_sku_dates.yxmd",
-      "artifact_path": "04_low_parse_sku_dates",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "04_low_parse_sku_dates",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "05_high_spend_by_tier.yxmd",
-      "artifact_path": "05_high_spend_by_tier",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "05_high_spend_by_tier",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "06_high_channel_crosstab.yxmd",
-      "artifact_path": "06_high_channel_crosstab",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "06_high_channel_crosstab",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "07_high_target_variance.yxmd",
-      "artifact_path": "07_high_target_variance",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "07_high_target_variance",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        },
         {
           "type": "Notebook",
           "target": "notebook",
-          "path": "07_high_target_variance",
+          "path": "informatica-powercenter/wf_STG_FMS_ProvFlow_DocDetails_Load",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        }
+      ],
+      "pipeline_required": false,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Export/wf_STG_HFS_OCONNOR_DocDetails_Load.XML!AMP/wf_STG_HFS_OCONNOR_DocDetails_Load",
+      "artifact_path": "informatica-powercenter/wf_STG_HFS_OCONNOR_DocDetails_Load",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_STG_HFS_OCONNOR_DocDetails_Load",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        }
+      ],
+      "pipeline_required": false,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Export/wf_STG_REUS_DocumentDetails_Load.XML!AMP/wf_STG_REUS_DocumentDetails_Load",
+      "artifact_path": "informatica-powercenter/wf_STG_REUS_DocumentDetails_Load",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_STG_REUS_DocumentDetails_Load",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        }
+      ],
+      "pipeline_required": false,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Export/wf_STG_USINSTI_DocumentDetails_Load.XML!AMP/wf_STG_USINSTI_DocumentDetails_Load",
+      "artifact_path": "informatica-powercenter/wf_STG_USINSTI_DocumentDetails_Load",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_STG_USINSTI_DocumentDetails_Load",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        }
+      ],
+      "pipeline_required": false,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Export/wf_TGT_Account_Keystat_FootNotes_Load.XML!AMP/wf_TGT_Account_Keystat_FootNotes_Load",
+      "artifact_path": "informatica-powercenter/wf_TGT_Account_Keystat_FootNotes_Load",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Dataflow",
+          "target": "dataflow",
+          "path": "informatica-powercenter/wf_TGT_Account_Keystat_FootNotes_Load",
+          "definition_files": [
+            "dataflow-mashup.pq",
+            "dataflow-queryMetadata.json",
+            "dataflow.platform.json",
+            "dataflow-create-item.json"
+          ]
+        }
+      ],
+      "pipeline_required": false,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Export/wf_TGT_Account_Transaction_Load.XML!AMP/wf_TGT_Account_Transaction_Load",
+      "artifact_path": "informatica-powercenter/wf_TGT_Account_Transaction_Load",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_TGT_Account_Transaction_Load",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        }
+      ],
+      "pipeline_required": false,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Export/wf_TGT_Account_Users_Details_Load.XML!AMP/wf_TGT_Account_Users_Details_Load",
+      "artifact_path": "informatica-powercenter/wf_TGT_Account_Users_Details_Load",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_TGT_Account_Users_Details_Load",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        }
+      ],
+      "pipeline_required": false,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Export/wf_TGT_Account_Users_Details_Offboard.XML!AMP/wf_TGT_Account_Users_Details_Offboard",
+      "artifact_path": "informatica-powercenter/wf_TGT_Account_Users_Details_Offboard",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_TGT_Account_Users_Details_Offboard",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        }
+      ],
+      "pipeline_required": false,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_FX_TRADE_CONF_INSTRUCT.XML!1000_P042_GDMP/wf_extract_TF_FX_TRADE_CONF_INSTRUCT",
+      "artifact_path": "informatica-powercenter/wf_extract_TF_FX_TRADE_CONF_INSTRUCT",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_CONF_INSTRUCT",
           "definition_files": [
             "notebook-content.ipynb",
             "notebook.platform.json",
@@ -189,7 +271,7 @@
         {
           "type": "DataPipeline",
           "target": "pipeline",
-          "path": "07_high_target_variance",
+          "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_CONF_INSTRUCT",
           "definition_files": [
             "pipeline-content.json",
             "pipeline.platform.json",
@@ -202,8 +284,8 @@
       "diagnostics": []
     },
     {
-      "workflow": "08_very_high_customer_attainment.yxmd",
-      "artifact_path": "08_very_high_customer_attainment",
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_FX_TRADE_CONFIRMATIONS.XML!1000_P042_GDMP/wf_extract_TF_FX_TRADE_CONFIRMATIONS",
+      "artifact_path": "informatica-powercenter/wf_extract_TF_FX_TRADE_CONFIRMATIONS",
       "status": "native_ready",
       "routing_order": [
         "dataflow",
@@ -214,67 +296,7 @@
         {
           "type": "Notebook",
           "target": "notebook",
-          "path": "08_very_high_customer_attainment",
-          "definition_files": [
-            "notebook-content.ipynb",
-            "notebook.platform.json",
-            "notebook-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "09_very_high_batch_reconcile.yxmd",
-      "artifact_path": "09_very_high_batch_reconcile",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "09_very_high_batch_reconcile",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "10_very_high_sales_pipeline.yxmd",
-      "artifact_path": "10_very_high_sales_pipeline",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "10_very_high_sales_pipeline",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        },
-        {
-          "type": "Notebook",
-          "target": "notebook",
-          "path": "10_very_high_sales_pipeline",
+          "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_CONFIRMATIONS",
           "definition_files": [
             "notebook-content.ipynb",
             "notebook.platform.json",
@@ -284,7 +306,7 @@
         {
           "type": "DataPipeline",
           "target": "pipeline",
-          "path": "10_very_high_sales_pipeline",
+          "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_CONFIRMATIONS",
           "definition_files": [
             "pipeline-content.json",
             "pipeline.platform.json",
@@ -297,102 +319,8 @@
       "diagnostics": []
     },
     {
-      "workflow": "Broadridge_OCEND_Fabric_Reconstruction.yxmd",
-      "artifact_path": "Broadridge_OCEND_Fabric_Reconstruction",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "Broadridge_OCEND_Fabric_Reconstruction",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "my_alteryx-workflow.yxmd",
-      "artifact_path": "my_alteryx-workflow",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "my_alteryx-workflow",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "sample_alteryx_workflow.yxmd",
-      "artifact_path": "sample_alteryx_workflow",
-      "status": "compiler_required",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [],
-      "pipeline_required": false,
-      "diagnostics": [
-        "dataflow: Macro dependencies require independent redesign",
-        "dataflow: Only a supported linear or Union/CrossTab graph is native",
-        "notebook: Macro dependencies require independent redesign",
-        "notebook: Only a supported linear or Union/CrossTab graph is native",
-        "pipeline: Alteryx pipeline generation is available only for mixed-item bundles"
-      ]
-    },
-    {
-      "workflow": "sample_container_sequence.yxmd",
-      "artifact_path": "sample_container_sequence",
-      "status": "native_ready",
-      "routing_order": [
-        "dataflow",
-        "notebook",
-        "pipeline"
-      ],
-      "selected_components": [
-        {
-          "type": "Dataflow",
-          "target": "dataflow",
-          "path": "sample_container_sequence",
-          "definition_files": [
-            "dataflow-mashup.pq",
-            "dataflow-queryMetadata.json",
-            "dataflow.platform.json",
-            "dataflow-create-item.json"
-          ]
-        }
-      ],
-      "pipeline_required": false,
-      "diagnostics": []
-    },
-    {
-      "workflow": "sample_merge_append_joins.yxmd",
-      "artifact_path": "sample_merge_append_joins",
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_FX_TRADE_SETTL_INSTRUCT.XML!1000_P042_GDMP/wf_extract_TF_FX_TRADE_SETTL_INSTRUCT",
+      "artifact_path": "informatica-powercenter/wf_extract_TF_FX_TRADE_SETTL_INSTRUCT",
       "status": "native_ready",
       "routing_order": [
         "dataflow",
@@ -403,15 +331,131 @@
         {
           "type": "Notebook",
           "target": "notebook",
-          "path": "sample_merge_append_joins",
+          "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_SETTL_INSTRUCT",
           "definition_files": [
             "notebook-content.ipynb",
             "notebook.platform.json",
             "notebook-create-item.json"
           ]
+        },
+        {
+          "type": "DataPipeline",
+          "target": "pipeline",
+          "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_SETTL_INSTRUCT",
+          "definition_files": [
+            "pipeline-content.json",
+            "pipeline.platform.json",
+            "pipeline-create-item.json",
+            "deployment-bundle.json"
+          ]
         }
       ],
-      "pipeline_required": false,
+      "pipeline_required": true,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_SEC_CONFIRMATIONS.XML!1000_P042_GDMP/wf_extract_TF_SEC_CONFIRMATIONS",
+      "artifact_path": "informatica-powercenter/wf_extract_TF_SEC_CONFIRMATIONS",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_extract_TF_SEC_CONFIRMATIONS",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        },
+        {
+          "type": "DataPipeline",
+          "target": "pipeline",
+          "path": "informatica-powercenter/wf_extract_TF_SEC_CONFIRMATIONS",
+          "definition_files": [
+            "pipeline-content.json",
+            "pipeline.platform.json",
+            "pipeline-create-item.json",
+            "deployment-bundle.json"
+          ]
+        }
+      ],
+      "pipeline_required": true,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_SEC_SETTLEMENT_INSTRUCT.XML!1000_P042_GDMP/wf_extract_TF_SEC_SETTLEMENT_INSTRUCT",
+      "artifact_path": "informatica-powercenter/wf_extract_TF_SEC_SETTLEMENT_INSTRUCT",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_extract_TF_SEC_SETTLEMENT_INSTRUCT",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        },
+        {
+          "type": "DataPipeline",
+          "target": "pipeline",
+          "path": "informatica-powercenter/wf_extract_TF_SEC_SETTLEMENT_INSTRUCT",
+          "definition_files": [
+            "pipeline-content.json",
+            "pipeline.platform.json",
+            "pipeline-create-item.json",
+            "deployment-bundle.json"
+          ]
+        }
+      ],
+      "pipeline_required": true,
+      "diagnostics": []
+    },
+    {
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_SEC_SETTLEMENT_TRACKING.XML!1000_P042_GDMP/wf_extract_TF_SEC_SETTLEMENT_TRACKING",
+      "artifact_path": "informatica-powercenter/wf_extract_TF_SEC_SETTLEMENT_TRACKING",
+      "status": "native_ready",
+      "routing_order": [
+        "dataflow",
+        "notebook",
+        "pipeline"
+      ],
+      "selected_components": [
+        {
+          "type": "Notebook",
+          "target": "notebook",
+          "path": "informatica-powercenter/wf_extract_TF_SEC_SETTLEMENT_TRACKING",
+          "definition_files": [
+            "notebook-content.ipynb",
+            "notebook.platform.json",
+            "notebook-create-item.json"
+          ]
+        },
+        {
+          "type": "DataPipeline",
+          "target": "pipeline",
+          "path": "informatica-powercenter/wf_extract_TF_SEC_SETTLEMENT_TRACKING",
+          "definition_files": [
+            "pipeline-content.json",
+            "pipeline.platform.json",
+            "pipeline-create-item.json",
+            "deployment-bundle.json"
+          ]
+        }
+      ],
+      "pipeline_required": true,
       "diagnostics": []
     }
   ]

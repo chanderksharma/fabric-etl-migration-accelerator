@@ -13,10 +13,14 @@ Generation status: `native_ready`
 
 | File | Purpose |
 | --- | --- |
+| `dataflow-diagnostics.json` | Compiler blockers that require implementation. |
+| `dataflow-manifest.json` | Generated candidate status, bindings, and diagnostics. |
 | `notebook-content.ipynb` | Documented Fabric PySpark notebook. |
 | `notebook-create-item.json` | Fabric REST create-item request for the Notebook. |
 | `notebook-manifest.json` | Generated candidate status, bindings, and diagnostics. |
 | `notebook.platform.json` | Notebook Fabric item metadata. |
+| `pipeline-diagnostics.json` | Compiler blockers that require implementation. |
+| `pipeline-manifest.json` | Generated candidate status, bindings, and diagnostics. |
 
 ## Manual deployment
 

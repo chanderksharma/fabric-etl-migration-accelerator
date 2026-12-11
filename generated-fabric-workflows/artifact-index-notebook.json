@@ -1,18 +1,18 @@
 {
-  "run_id": "0c401755cd6048fb8d6445562c3f303a",
+  "run_id": "d1a6a2b7000e4120b5b7172b038012c3",
   "target": "notebook",
-  "artifact_count": 15,
-  "generated_count": 14,
-  "blocked_count": 1,
+  "artifact_count": 16,
+  "generated_count": 16,
+  "blocked_count": 0,
   "artifacts": [
     {
       "position": 0,
-      "workflow": "01_low_clean_orders.yxmd",
+      "workflow": "Export/wf_STG_Account_Transaction_Load.XML!AMP/wf_STG_Account_Transaction_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "01_low_clean_orders",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_STG_Account_Transaction_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -21,12 +21,12 @@
     },
     {
       "position": 1,
-      "workflow": "02_low_west_sample.yxmd",
+      "workflow": "Export/wf_STG_AUM_Load.XML!AMP/wf_STG_AUM_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "02_low_west_sample",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_STG_AUM_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -35,12 +35,12 @@
     },
     {
       "position": 2,
-      "workflow": "03_low_unique_customers.yxmd",
+      "workflow": "Export/wf_STG_FMS_ProvFlow_DocDetails_Load.XML!AMP/wf_STG_FMS_ProvFlow_DocDetails_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "03_low_unique_customers",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_STG_FMS_ProvFlow_DocDetails_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -49,12 +49,12 @@
     },
     {
       "position": 3,
-      "workflow": "04_low_parse_sku_dates.yxmd",
+      "workflow": "Export/wf_STG_HFS_OCONNOR_DocDetails_Load.XML!AMP/wf_STG_HFS_OCONNOR_DocDetails_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "04_low_parse_sku_dates",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_STG_HFS_OCONNOR_DocDetails_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -63,12 +63,12 @@
     },
     {
       "position": 4,
-      "workflow": "05_high_spend_by_tier.yxmd",
+      "workflow": "Export/wf_STG_REUS_DocumentDetails_Load.XML!AMP/wf_STG_REUS_DocumentDetails_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "05_high_spend_by_tier",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_STG_REUS_DocumentDetails_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -77,12 +77,12 @@
     },
     {
       "position": 5,
-      "workflow": "06_high_channel_crosstab.yxmd",
+      "workflow": "Export/wf_STG_USINSTI_DocumentDetails_Load.XML!AMP/wf_STG_USINSTI_DocumentDetails_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "06_high_channel_crosstab",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_STG_USINSTI_DocumentDetails_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -91,12 +91,12 @@
     },
     {
       "position": 6,
-      "workflow": "07_high_target_variance.yxmd",
+      "workflow": "Export/wf_TGT_Account_Keystat_FootNotes_Load.XML!AMP/wf_TGT_Account_Keystat_FootNotes_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "07_high_target_variance",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_TGT_Account_Keystat_FootNotes_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -105,12 +105,12 @@
     },
     {
       "position": 7,
-      "workflow": "08_very_high_customer_attainment.yxmd",
+      "workflow": "Export/wf_TGT_Account_Transaction_Load.XML!AMP/wf_TGT_Account_Transaction_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "08_very_high_customer_attainment",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_TGT_Account_Transaction_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -119,12 +119,12 @@
     },
     {
       "position": 8,
-      "workflow": "09_very_high_batch_reconcile.yxmd",
+      "workflow": "Export/wf_TGT_Account_Users_Details_Load.XML!AMP/wf_TGT_Account_Users_Details_Load",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "09_very_high_batch_reconcile",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_TGT_Account_Users_Details_Load",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -133,12 +133,12 @@
     },
     {
       "position": 9,
-      "workflow": "10_very_high_sales_pipeline.yxmd",
+      "workflow": "Export/wf_TGT_Account_Users_Details_Offboard.XML!AMP/wf_TGT_Account_Users_Details_Offboard",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "10_very_high_sales_pipeline",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_TGT_Account_Users_Details_Offboard",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -147,12 +147,12 @@
     },
     {
       "position": 10,
-      "workflow": "Broadridge_OCEND_Fabric_Reconstruction.yxmd",
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_FX_TRADE_CONF_INSTRUCT.XML!1000_P042_GDMP/wf_extract_TF_FX_TRADE_CONF_INSTRUCT",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
       "runtime_ready": false,
-      "path": "Broadridge_OCEND_Fabric_Reconstruction",
+      "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_CONF_INSTRUCT",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -161,12 +161,12 @@
     },
     {
       "position": 11,
-      "workflow": "my_alteryx-workflow.yxmd",
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_FX_TRADE_CONFIRMATIONS.XML!1000_P042_GDMP/wf_extract_TF_FX_TRADE_CONFIRMATIONS",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
       "runtime_ready": false,
-      "path": "my_alteryx-workflow",
+      "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_CONFIRMATIONS",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -175,25 +175,26 @@
     },
     {
       "position": 12,
-      "workflow": "sample_alteryx_workflow.yxmd",
-      "target": "notebook",
-      "state": "scaffold",
-      "deployable_definition": false,
-      "runtime_ready": false,
-      "path": "sample_alteryx_workflow",
-      "files": [
-        "notebook-diagnostics.json",
-        "notebook-manifest.json"
-      ]
-    },
-    {
-      "position": 13,
-      "workflow": "sample_container_sequence.yxmd",
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_FX_TRADE_SETTL_INSTRUCT.XML!1000_P042_GDMP/wf_extract_TF_FX_TRADE_SETTL_INSTRUCT",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
       "runtime_ready": false,
-      "path": "sample_container_sequence",
+      "path": "informatica-powercenter/wf_extract_TF_FX_TRADE_SETTL_INSTRUCT",
+      "files": [
+        "notebook-content.ipynb",
+        "notebook.platform.json",
+        "notebook-create-item.json"
+      ]
+    },
+    {
+      "position": 13,
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_SEC_CONFIRMATIONS.XML!1000_P042_GDMP/wf_extract_TF_SEC_CONFIRMATIONS",
+      "target": "notebook",
+      "state": "generated_unvalidated",
+      "deployable_definition": true,
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_extract_TF_SEC_CONFIRMATIONS",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
@@ -202,12 +203,26 @@
     },
     {
       "position": 14,
-      "workflow": "sample_merge_append_joins.yxmd",
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_SEC_SETTLEMENT_INSTRUCT.XML!1000_P042_GDMP/wf_extract_TF_SEC_SETTLEMENT_INSTRUCT",
       "target": "notebook",
       "state": "generated_unvalidated",
       "deployable_definition": true,
-      "runtime_ready": true,
-      "path": "sample_merge_append_joins",
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_extract_TF_SEC_SETTLEMENT_INSTRUCT",
+      "files": [
+        "notebook-content.ipynb",
+        "notebook.platform.json",
+        "notebook-create-item.json"
+      ]
+    },
+    {
+      "position": 15,
+      "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_SEC_SETTLEMENT_TRACKING.XML!1000_P042_GDMP/wf_extract_TF_SEC_SETTLEMENT_TRACKING",
+      "target": "notebook",
+      "state": "generated_unvalidated",
+      "deployable_definition": true,
+      "runtime_ready": false,
+      "path": "informatica-powercenter/wf_extract_TF_SEC_SETTLEMENT_TRACKING",
       "files": [
         "notebook-content.ipynb",
         "notebook.platform.json",
