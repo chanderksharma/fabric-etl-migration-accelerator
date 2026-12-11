@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "logicalId": "b3936ff6-a8bb-58b2-9ee7-17b57c779317",
+    "version": "2.0"
+  },
+  "metadata": {
+    "description": "Generated from Informatica PowerCenter static analysis. Independent semantic validation remains required.",
+    "displayName": "wf_STG_AUM_Load",
+    "type": "Dataflow"
+  }
+}

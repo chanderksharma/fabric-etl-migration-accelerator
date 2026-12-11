@@ -1,0 +1,40 @@
+{
+  "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_SEC_CONFIRMATIONS.XML!1000_P042_GDMP/wf_extract_TF_SEC_CONFIRMATIONS",
+  "target": "pipeline",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": false,
+  "source_sha256": "a8e8cefb91285218d6b6e7e64c5b2b4573df8705b9ea6ee8a002bb4a628d7428",
+  "code_sha256": "ca7d50dfcc6794e0b5409ad3059fb118a4ab16b70a37ad3149ef8cdf9d588a7f",
+  "compiler_version": "1.5.0",
+  "graph_version": "1.0.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "{\n  \"properties\": {\n    \"activities\": [\n      {\n        \"dependsOn\": [],\n        \"name\": \"Assign_Initial_Variable_Values_wf_c_audit_filename\",\n        \"type\": \"SetVariable\",\n        \"typeProperties\": {\n          \"value\": \"\",\n          \"variableName\": \"WF_C_AUDIT_FILENAME\"\n        }\n      },\n      {\n        \"dependsOn\": [],\n        \"name\": \"Assign_Initial_Variable_Values_wf_c_business_date\",\n        \"type\": \"SetVariable\",\n        \"typeProperties\": {\n          \"value\": \"\",\n          \"variableName\": \"WF_C_BUSINESS_DATE\"\n        }\n      },\n      {\n        \"dependsOn\": [],\n        \"name\": \"Assign_Initial_Variable_Values_wf_c_control_filename\",\n        \"type\": \"SetVariable\",\n        \"typeProperties\": {\n          \"value\": \"\",\n          \"variableName\": \"WF_C_CONTROL_FILENAME\"\n        }\n      },\n      {\n        \"dependsOn\": [],\n        \"name\": \"Assign_Initial_Variable_Values_wf_c_data_filename\",\n        \"type\": \"SetVariable\",\n        \"typeProperties\": {\n          \"value\": \"\",\n          \"variableName\": \"WF_C_DATA_FILENAME\"\n        }\n      },\n      {\n        \"dependsOn\": [],\n        \"name\": \"Assign_Initial_Variable_Values_wf_c_extracted_count\",\n        \"type\": \"SetVariable\",\n        \"typeProperties\": {\n          \"value\": \"0\",\n          \"variableName\": \"WF_C_EXTRACTED_COUNT\"\n        }\n      },\n      {\n        \"dependsOn\": [],\n        \"name\": \"Assign_Initial_Variable_Values_wf_c_file_version\",\n        \"type\": \"SetVariable\",\n        \"typeProperties\": {\n          \"value\": \"-1\",\n          \"variableName\": \"WF_C_FILE_VERSION\"\n        }\n      },\n      {\n        \"dependsOn\": [\n          {\n            \"activity\": \"Assign_Initial_Variable_Values_wf_c_audit_filename\",\n            \"dependencyConditions\": [\n              \"Succeeded\"\n            ]\n          },\n          {\n            \"activity\": \"Assign_Initial_Variable_Values_wf_c_business_date\",\n            \"dependencyConditions\": [\n              \"Succeeded\"\n            ]\n          },\n          {\n            \"activity\": \"Assign_Initial_Variable_Values_wf_c_control_filename\",\n            \"dependencyConditions\": [\n              \"Succeeded\"\n            ]\n          },\n          {\n            \"activity\": \"Assign_Initial_Variable_Values_wf_c_data_filename\",\n            \"dependencyConditions\": [\n              \"Succeeded\"\n            ]\n          },\n          {\n            \"activity\": \"Assign_Initial_Variable_Values_wf_c_extracted_count\",\n            \"dependencyConditions\": [\n              \"Succeeded\"\n            ]\n          },\n          {\n            \"activity\": \"Assign_Initial_Variable_Values_wf_c_file_version\",\n            \"dependencyConditions\": [\n              \"Succeeded\"\n            ]\n          }\n        ],\n        \"name\": \"Run_wf_extract_TF_SEC_CONFIRMATIONS\",\n        \"policy\": {\n          \"retry\": 0,\n          \"retryIntervalInSeconds\": 30,\n          \"secureInput\": false,\n          \"secureOutput\": false,\n          \"timeout\": \"0.12:00:00\"\n        },\n        \"type\": \"TridentNotebook\",\n        \"typeProperties\": {\n          \"notebookId\": \"{{NOTEBOOK_ITEM_ID}}\",\n          \"parameters\": {\n            \"WF_C_AUDIT_FILENAME\": {\n              \"type\": \"string\",\n              \"value\": \"@variables('WF_C_AUDIT_FILENAME')\"\n            },\n            \"WF_C_BUSINESS_DATE\": {\n              \"type\": \"string\",\n              \"value\": \"@variables('WF_C_BUSINESS_DATE')\"\n            },\n            \"WF_C_CONTROL_FILENAME\": {\n              \"type\": \"string\",\n              \"value\": \"@variables('WF_C_CONTROL_FILENAME')\"\n            },\n            \"WF_C_DATA_FILENAME\": {\n              \"type\": \"string\",\n              \"value\": \"@variables('WF_C_DATA_FILENAME')\"\n            },\n            \"WF_C_EXTRACTED_COUNT\": {\n              \"type\": \"string\",\n              \"value\": \"@variables('WF_C_EXTRACTED_COUNT')\"\n            },\n            \"WF_C_FILE_VERSION\": {\n              \"type\": \"string\",\n              \"value\": \"@variables('WF_C_FILE_VERSION')\"\n            }\n          },\n          \"workspaceId\": \"{{WORKSPACE_ID}}\"\n        }\n      }\n    ],\n    \"variables\": {\n      \"WF_C_AUDIT_FILENAME\": {\n        \"defaultValue\": \"\",\n        \"type\": \"String\"\n      },\n      \"WF_C_BUSINESS_DATE\": {\n        \"defaultValue\": \"\",\n        \"type\": \"String\"\n      },\n      \"WF_C_CONTROL_FILENAME\": {\n        \"defaultValue\": \"\",\n        \"type\": \"String\"\n      },\n      \"WF_C_DATA_FILENAME\": {\n        \"defaultValue\": \"\",\n        \"type\": \"String\"\n      },\n      \"WF_C_EXTRACTED_COUNT\": {\n        \"defaultValue\": \"\",\n        \"type\": \"String\"\n      },\n      \"WF_C_FILE_VERSION\": {\n        \"defaultValue\": \"\",\n        \"type\": \"String\"\n      }\n    }\n  }\n}",
+  "diagnostics": [],
+  "required_bindings": [
+    "workspace_id",
+    "notebook_items['s_m_TF_get_Business_dt_filename']",
+    "notebook_items['s_m_Extract_TF_SEC_CONFIRMATIONS']",
+    "notebook_items['s_m_TF_generate_gera_audit_file']",
+    "notebook_items['s_m_TF_feed_arc_hist_updt_busdate']",
+    "independent semantic parity"
+  ],
+  "artifact_path": "informatica-powercenter/wf_extract_TF_SEC_CONFIRMATIONS",
+  "definition_files": [
+    "pipeline-content.json",
+    "pipeline.platform.json",
+    "pipeline-create-item.json"
+  ],
+  "definition_queries": [],
+  "loaded_queries": [],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "informatica_powercenter",
+  "source_product": "Informatica PowerCenter",
+  "asset_type": "workflow",
+  "native_id": "wf_extract_TF_SEC_CONFIRMATIONS",
+  "folder": "1000_P042_GDMP"
+}

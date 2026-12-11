@@ -1,0 +1,21 @@
+{
+  "computeEngineSettings": {
+    "allowFastCopy": false
+  },
+  "connections": [],
+  "formatVersion": "202502",
+  "name": "wf_STG_Account_Transaction_Load",
+  "queriesMetadata": {
+    "SourceBindings": {
+      "loadEnabled": false,
+      "queryId": "e85dcf95-9078-5067-8ee3-c712fbcbe10a",
+      "queryName": "SourceBindings"
+    },
+    "stg_peo_account_txns": {
+      "loadEnabled": false,
+      "queryId": "82c0dfe6-c6ab-5b80-afb5-db0122c9c773",
+      "queryName": "stg_peo_account_txns"
+    }
+  },
+  "queryGroups": []
+}

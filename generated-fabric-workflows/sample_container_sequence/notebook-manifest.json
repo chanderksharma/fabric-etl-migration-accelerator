@@ -1,0 +1,37 @@
+{
+  "workflow": "sample_container_sequence.yxmd",
+  "target": "notebook",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": false,
+  "source_sha256": "cc90134d234e7c2948af93e44872292f79a6930a920ec09065a244d0dc4a3f1f",
+  "code_sha256": "80143c99c57a6e388a701543fda11c40fcc05f09bffdfab7dbadeebaa7c99f85",
+  "compiler_version": "2.4.0",
+  "graph_version": "1.4.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "from pyspark.sql import Window, functions as F\n\nsource_paths = globals().get('source_paths', {})\norders_Path = source_paths.get('1')\nif not orders_Path: raise ValueError(\"Configure source_paths['1'] before running\")\norders = spark.read.option('header', True).option('inferSchema', True).csv(orders_Path)\nkeep_order_fields = orders.select(*[\"OrderID\", \"CustomerID\", \"SKU\", \"Amount\", \"Units\"])\namount_and_units_1 = keep_order_fields.withColumn(\"AmountNum\", F.col(\"Amount\").cast('double'))\namount_and_units_2 = amount_and_units_1.withColumn(\"UnitsNum\", F.col(\"Units\").cast('double'))\npositive_amounts = amount_and_units_2.filter(F.col(\"AmountNum\") > 0)\nsource_paths = globals().get('source_paths', {})\ncustomers_Path = source_paths.get('5')\nif not customers_Path: raise ValueError(\"Configure source_paths['5'] before running\")\ncustomers = spark.read.option('header', True).option('inferSchema', True).csv(customers_Path)\nkeep_customer_fields = customers.select(*[\"CustomerID\", \"CustomerName\", \"Tier\", \"Status\"])\nactive_customers = keep_customer_fields.filter(F.col(\"Status\") == \"Active\")\nmatch_on_customer_LeftCols = set(positive_amounts.columns)\nmatch_on_customer_RightMap = {c: ('Right_' + c if (c in match_on_customer_LeftCols or ('Right_' + c) in ['Right_CustomerID', 'Right_CustomerName', 'Right_Status', 'Right_Tier']) else c) for c in active_customers.columns}\nmatch_on_customer_Right = active_customers.toDF(*[match_on_customer_RightMap[c] for c in active_customers.columns])\nmatch_on_customer_Raw = positive_amounts.join(match_on_customer_Right, (positive_amounts[\"CustomerID\"] == match_on_customer_Right[match_on_customer_RightMap[\"CustomerID\"]]), 'inner')\nmatch_on_customer = match_on_customer_Raw.select(*[F.col('`' + column.replace('`', '``') + '`').alias({'Left_OrderID': 'OrderID', 'Left_CustomerID': 'CustomerID', 'Left_SKU': 'SKU', 'Left_AmountNum': 'AmountNum', 'Left_UnitsNum': 'UnitsNum', 'Right_CustomerName': 'CustomerName', 'Right_Tier': 'Tier'}.get(column, column)) for column in (['Left_OrderID', 'Left_CustomerID', 'Left_SKU', 'Left_AmountNum', 'Left_UnitsNum', 'Right_CustomerName', 'Right_Tier'])])\nline_value = match_on_customer.withColumn(\"LineValue\", F.col(\"AmountNum\") * F.col(\"UnitsNum\"))\n\ndisplay(line_value)\n",
+  "diagnostics": [],
+  "required_bindings": [
+    "source_paths['1']",
+    "source_paths['5']",
+    "independent semantic parity"
+  ],
+  "artifact_path": "sample_container_sequence",
+  "definition_files": [
+    "notebook-content.ipynb",
+    "notebook.platform.json",
+    "notebook-create-item.json"
+  ],
+  "definition_queries": [],
+  "loaded_queries": [],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "alteryx",
+  "source_product": "Alteryx Designer",
+  "asset_type": "workflow",
+  "native_id": null,
+  "folder": null
+}

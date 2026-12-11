@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "logicalId": "4bbe3847-bd71-53a1-9994-ec1ddf76a2fd",
+    "version": "2.0"
+  },
+  "metadata": {
+    "description": "Generated from Informatica PowerCenter static analysis. Independent semantic validation remains required.",
+    "displayName": "wf_STG_FMS_ProvFlow_DocDetails_Load",
+    "type": "Notebook"
+  }
+}

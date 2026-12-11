@@ -1,0 +1,46 @@
+{
+  "workflow": "Export/wf_TGT_Account_Keystat_FootNotes_Load.XML!AMP/wf_TGT_Account_Keystat_FootNotes_Load",
+  "target": "dataflow",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": false,
+  "source_sha256": "4a75b61cd9f2b47d9ee0512f1b593d82692b02eec02404231c979707abb39b37",
+  "code_sha256": "b6f246cccbbfee154a832ebee9e2c72a14795103b1d0b9b19f58915a77534e96",
+  "compiler_version": "1.5.0",
+  "graph_version": "1.0.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "section Section1;\n\nshared SourceBindings = error \"Configure source bindings before refresh\";\n\nshared SqlTransformBindings = error \"Configure SQL transform functions before refresh\";\n\nshared t_footnotes_keystat = let\n    stg_footnotes_keystat = Record.Field(SourceBindings, \"STG_FOOTNOTES_KEYSTAT\"),\n    sql_get_sequence = Record.Field(SqlTransformBindings, \"SQL_GET_SEQUENCE\")(stg_footnotes_keystat),\n    exp_renamed = Table.RenameColumns(sql_get_sequence, {{\"ORG_output\", \"ORG\"}, {\"ORG_ID_output\", \"ORG_ID\"}, {\"FOOTNOTE_output\", \"FOOTNOTE\"}, {\"FOOTNOTE_NO_output\", \"FOOTNOTE_NO\"}, {\"TYPE_output\", \"TYPE\"}, {\"FUND_ID_output\", \"FUND_ID\"}}, MissingField.Ignore),\n    exp_1 = Table.AddColumn(exp_renamed, \"TS_CREATED\", each DateTime.LocalNow()),\n    exp_2 = Table.AddColumn(exp_1, \"CREATED_BY\", each \"PEO\"),\n    exp_3 = Table.AddColumn(exp_2, \"TS_LAST_MODIFIED\", each DateTime.LocalNow()),\n    exp_4 = Table.AddColumn(exp_3, \"MODIFIED_BY\", each \"PEO\"),\n    exp_5 = Table.AddColumn(exp_4, \"IS_ACTIVE\", each \"Y\"),\n    exp_6 = Table.AddColumn(exp_5, \"SOURCE_SYSTEM\", each \"PEO\"),\n    exp = Table.AddColumn(exp_6, \"SEQ_ID\", each Record.Field(_, \"seq_val\")),\n    sql_utc_timestamp = Record.Field(SqlTransformBindings, \"SQL_UTC_TIMESTAMP\")(exp),\n    t_footnotes_keystat_renamed = Table.RenameColumns(sql_utc_timestamp, {{\"CREATED_BY_output\", \"CREATED_BY\"}, {\"SOURCE_SYSTEM_output\", \"SOURCE_SYSTEM\"}, {\"IS_ACTIVE_output\", \"IS_ACTIVE\"}, {\"ORG_output\", \"ORG\"}, {\"ORG_ID_output\", \"ORG_ID\"}, {\"FOOTNOTE_output\", \"FOOTNOTE\"}, {\"FOOTNOTE_NO_output\", \"FOOTNOTE_NO\"}, {\"TYPE_output\", \"TYPE\"}, {\"FUND_ID_output\", \"FUND_ID\"}, {\"SEQ_ID_output\", \"ID\"}}, MissingField.Ignore)\nin\n    t_footnotes_keystat_renamed;\n",
+  "diagnostics": [],
+  "required_bindings": [
+    "source_queries['STG_FOOTNOTES_KEYSTAT']",
+    "sql_transforms['SQL_GET_SEQUENCE']",
+    "sql_transforms['SQL_UTC_TIMESTAMP']",
+    "destinations['t_footnotes_keystat']",
+    "independent semantic parity"
+  ],
+  "artifact_path": "informatica-powercenter/wf_TGT_Account_Keystat_FootNotes_Load",
+  "definition_files": [
+    "dataflow-mashup.pq",
+    "dataflow-queryMetadata.json",
+    "dataflow.platform.json",
+    "dataflow-create-item.json"
+  ],
+  "definition_queries": [
+    "SourceBindings",
+    "SqlTransformBindings",
+    "t_footnotes_keystat"
+  ],
+  "loaded_queries": [
+    "t_footnotes_keystat"
+  ],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "informatica_powercenter",
+  "source_product": "Informatica PowerCenter",
+  "asset_type": "workflow",
+  "native_id": "wf_TGT_Account_Keystat_FootNotes_Load",
+  "folder": "AMP"
+}

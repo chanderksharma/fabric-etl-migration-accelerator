@@ -1,0 +1,8 @@
+{
+  "workflow": "sample_alteryx_workflow.yxmd",
+  "state": "blocked",
+  "diagnostics": [
+    "Macro dependencies require independent redesign",
+    "Only a supported linear or Union/CrossTab graph is native"
+  ]
+}

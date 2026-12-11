@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "config": {
+    "logicalId": "f7e558cd-05b1-52b6-985a-0f2b3fb3f8a9",
+    "version": "2.0"
+  },
+  "metadata": {
+    "description": "Generated from Informatica PowerCenter static analysis. Independent semantic validation remains required.",
+    "displayName": "wf_extract_TF_FX_TRADE_CONF_INSTRUCT",
+    "type": "DataPipeline"
+  }
+}

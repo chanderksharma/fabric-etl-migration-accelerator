@@ -1,0 +1,45 @@
+{
+  "workflow": "my_alteryx-workflow.yxmd",
+  "target": "dataflow",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": false,
+  "source_sha256": "fea02ecdb6d3fa7a148678a57a10f24a6e55eb9481ba1dd09cf0d4f77167b136",
+  "code_sha256": "aae22cac6f764b341d570c751fccb5aef052fa4319d1b0baf77d24b4965842ab",
+  "compiler_version": "2.4.0",
+  "graph_version": "1.4.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "section Section1;\n\nshared SourceBindings = error \"Configure source bindings before refresh\";\n\nshared alteryxfile_input_browsetool_xlsx_query_sheet1 = let\n    alteryxfile_input_browsetool_xlsx_query_sheet1 = Record.Field(SourceBindings, \"1\")\nin\n    alteryxfile_input_browsetool_xlsx_query_sheet1;\n\nshared alteryxfile_selecttool_xlsx_query_sheet1 = let\n    alteryxfile_selecttool_xlsx_query_sheet1 = Record.Field(SourceBindings, \"11\")\nin\n    alteryxfile_selecttool_xlsx_query_sheet1;\n\nshared alteryxselect = let\n    join_Joined = Table.NestedJoin(alteryxfile_input_browsetool_xlsx_query_sheet1, {\"Product\"}, alteryxfile_selecttool_xlsx_query_sheet1, {\"Segment\"}, \"__right\", JoinKind.Inner),\n    join_RightColumns = Table.ColumnNames(alteryxfile_selecttool_xlsx_query_sheet1),\n    join_OutputColumns = List.Transform(join_RightColumns, each if List.Contains(Table.ColumnNames(alteryxfile_input_browsetool_xlsx_query_sheet1), _) or List.Contains({\"Right_Cost price\", \"Right_Country\", \"Right_Date\", \"Right_Month Name\", \"Right_Month Number\", \"Right_Product\", \"Right_Sale Price\", \"Right_Segment\", \"Right_Units Sold\", \"Right_Year\"}, \"Right_\" & _) then \"Right_\" & _ else _),\n    join_Raw = Table.ExpandTableColumn(join_Joined, \"__right\", join_RightColumns, join_OutputColumns),\n    join = Table.SelectColumns(join_Raw, List.Combine({{\"Right_Segment\"}, {\"Right_Country\"}, {\"Right_Product\"}, {\"Right_Units Sold\"}, {\"Right_Sale Price\"}, {\"Right_Date\"}, {\"Right_Month Number\"}, {\"Right_Month Name\"}, {\"Right_Year\"}, {\"Right_Cost price\"}, List.Difference(Table.ColumnNames(join_Raw), {\"Right_Segment\", \"Right_Country\", \"Right_Product\", \"Right_Units Sold\", \"Right_Sale Price\", \"Right_Date\", \"Right_Month Number\", \"Right_Month Name\", \"Right_Year\", \"Right_Cost price\"})}))\nin\n    join;\n",
+  "diagnostics": [],
+  "required_bindings": [
+    "source_queries['1']",
+    "source_queries['11']",
+    "independent semantic parity"
+  ],
+  "artifact_path": "my_alteryx-workflow",
+  "definition_files": [
+    "dataflow-mashup.pq",
+    "dataflow-queryMetadata.json",
+    "dataflow.platform.json",
+    "dataflow-create-item.json"
+  ],
+  "definition_queries": [
+    "SourceBindings",
+    "alteryxfile_input_browsetool_xlsx_query_sheet1",
+    "alteryxfile_selecttool_xlsx_query_sheet1",
+    "alteryxselect"
+  ],
+  "loaded_queries": [
+    "alteryxselect"
+  ],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "alteryx",
+  "source_product": "Alteryx Designer",
+  "asset_type": "workflow",
+  "native_id": null,
+  "folder": null
+}

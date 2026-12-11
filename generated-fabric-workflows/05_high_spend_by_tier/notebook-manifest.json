@@ -1,0 +1,35 @@
+{
+  "workflow": "05_high_spend_by_tier.yxmd",
+  "target": "notebook",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": true,
+  "source_sha256": "5747b4f6d76d2976cef212d147651476feca7c2e59dd6b5eddb51f1403c98904",
+  "code_sha256": "e9ed1dbdda75ba1483221d81e5096593301ef0c4ce45748222cd338fb4707320",
+  "compiler_version": "2.4.0",
+  "graph_version": "1.4.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "from pyspark.sql import Window, functions as F\n\norders = spark.createDataFrame([['C001', 'West', 'Online', '2026-01-12', 'SKU-A-100', '1200', '4'], ['C002', 'East', 'Store', '2026-01-18', 'SKU-B-220', '840', '2'], ['C001', 'West', 'Online', '2026-02-03', 'SKU-A-140', '640', '1'], ['C003', 'North', 'Partner', '2026-02-11', 'SKU-C-010', '2100', '6'], ['C004', 'South', 'Store', '2026-03-01', 'SKU-B-220', '430', '3'], ['C002', 'East', 'Online', '2026-03-09', 'SKU-A-100', '990', '2'], ['C005', 'West', 'Partner', '2026-03-21', 'SKU-C-010', '150', '1'], ['C003', 'North', 'Store', '2026-04-02', 'SKU-A-140', '1760', '5']], ['CustomerID', 'Region', 'Channel', 'OrderDate', 'SKU', 'Amount', 'Units'])\ncustomers = spark.createDataFrame([['C001', 'Acme Retail', 'Gold'], ['C002', 'Northwind', 'Silver'], ['C003', 'Contoso', 'Gold'], ['C004', 'Fabrikam', 'Bronze'], ['C005', 'Adventure', 'Silver']], ['CustomerID', 'CustomerName', 'Tier'])\namount_number = orders.withColumn(\"AmountNum\", F.col(\"Amount\").cast('double'))\nunits_number = amount_number.withColumn(\"UnitsNum\", F.col(\"Units\").cast('double'))\norders_to_customers_LeftCols = set(units_number.columns)\norders_to_customers_RightMap = {c: ('Right_' + c if (c in orders_to_customers_LeftCols or ('Right_' + c) in ['Right_CustomerID']) else c) for c in customers.columns}\norders_to_customers_Right = customers.toDF(*[orders_to_customers_RightMap[c] for c in customers.columns])\norders_to_customers_Raw = units_number.join(orders_to_customers_Right, (units_number[\"CustomerID\"] == orders_to_customers_Right[orders_to_customers_RightMap[\"CustomerID\"]]), 'inner')\norders_to_customers = orders_to_customers_Raw.select(*([column for column in orders_to_customers_Raw.columns if column not in ['Right_CustomerID']]))\norders_to_customers_left = units_number.join(customers, (units_number[\"CustomerID\"] == customers[\"CustomerID\"]), 'left_anti')\nspend_by_tier = orders_to_customers.groupBy(*[\"Tier\"]).agg(F.sum(F.col(\"AmountNum\").cast('double')).alias(\"Sum_AmountNum\"), F.count(F.col(\"AmountNum\")).alias(\"RowCount\"))\nrank_tiers = spend_by_tier.orderBy(F.col(\"Sum_AmountNum\").desc())\n\ndisplay(rank_tiers)\ndisplay(orders_to_customers_left)\n",
+  "diagnostics": [],
+  "required_bindings": [
+    "independent semantic parity"
+  ],
+  "artifact_path": "05_high_spend_by_tier",
+  "definition_files": [
+    "notebook-content.ipynb",
+    "notebook.platform.json",
+    "notebook-create-item.json"
+  ],
+  "definition_queries": [],
+  "loaded_queries": [],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "alteryx",
+  "source_product": "Alteryx Designer",
+  "asset_type": "workflow",
+  "native_id": null,
+  "folder": null
+}

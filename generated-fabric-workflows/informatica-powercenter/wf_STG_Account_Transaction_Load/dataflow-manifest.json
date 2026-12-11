@@ -1,0 +1,43 @@
+{
+  "workflow": "Export/wf_STG_Account_Transaction_Load.XML!AMP/wf_STG_Account_Transaction_Load",
+  "target": "dataflow",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": false,
+  "source_sha256": "05542781d0007dc41368398bb0541635b375125edca07665f0f698dbb6fed265",
+  "code_sha256": "020985189c6f4a6ee7e8db42043d4fb6a56e0875195fa2470251dd956fb96af3",
+  "compiler_version": "1.5.0",
+  "graph_version": "1.0.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "section Section1;\n\nshared SourceBindings = error \"Configure source bindings before refresh\";\n\nshared stg_peo_account_txns = let\n    ubsrealty_acct_transaction = Record.Field(SourceBindings, \"UBSREALTY_ACCT_TRANSACTION\"),\n    exp_calc_1 = Table.AddColumn(ubsrealty_acct_transaction, \"O_FUNDID\", each Text.Trim(Text.From(Record.Field(_, \"FUNDID\")))),\n    exp_calc_2 = Table.AddColumn(exp_calc_1, \"O_ACCT_NO\", each Text.Trim(Text.From(Record.Field(_, \"Acct_no\")))),\n    exp_calc_3 = Table.AddColumn(exp_calc_2, \"O_period_enddate\", each try Date.FromText(Text.Trim(Text.From(Record.Field(_, \"period_enddate\"))), [Format=\"dd-MMM-yyyy\", Culture=\"en-US\"]) otherwise null),\n    exp_calc_4 = Table.AddColumn(exp_calc_3, \"O_period_startdate\", each try Date.FromText(Text.Trim(Text.From(Record.Field(_, \"period_startdate\"))), [Format=\"dd-MMM-yyyy\", Culture=\"en-US\"]) otherwise null),\n    exp_calc_5 = Table.AddColumn(exp_calc_4, \"O_INV_NAME\", each Text.Trim(Text.From(Record.Field(_, \"investorname\")))),\n    exp_calc_6 = Table.AddColumn(exp_calc_5, \"O_rundate\", each try Date.FromText(Text.Trim(Text.From(Record.Field(_, \"rundate\"))), [Format=\"dd-MMM-yyyy\", Culture=\"en-US\"]) otherwise null),\n    exp_calc_7 = Table.AddColumn(exp_calc_6, \"V_ADVISORY_FEES\", each Number.From(Record.Field(_, \"Fees_r\")) + Number.From(Record.Field(_, \"incentive_fees_r\"))),\n    exp_calc_8 = Table.AddColumn(exp_calc_7, \"O_ADVISORY_FEES\", each Record.Field(_, \"V_ADVISORY_FEES\")),\n    exp_calc_9 = Table.AddColumn(exp_calc_8, \"V_NET_REAL_UNREAL_GAIN_LOSS\", each Number.From(Record.Field(_, \"Unrealized_Apprec_r\")) + Number.From(Record.Field(_, \"Realized_Apprec_r\"))),\n    exp_calc_10 = Table.AddColumn(exp_calc_9, \"O_NET_REAL_UNREAL_GAIN_LOSS\", each Record.Field(_, \"V_NET_REAL_UNREAL_GAIN_LOSS\")),\n    exp_calc_11 = Table.AddColumn(exp_calc_10, \"V_NET_TXN\", each Number.From(Record.Field(_, \"Distributions_Income_r\")) + Number.From(Record.Field(_, \"Contributions_DRIP_r\")) + Number.From(Record.Field(_, \"Contributions_r\")) + Number.From(Record.Field(_, \"Redemptions_r\"))),\n    exp_calc_12 = Table.AddColumn(exp_calc_11, \"O_NET_TXN\", each Record.Field(_, \"V_NET_TXN\")),\n    exp_calc_13 = Table.AddColumn(exp_calc_12, \"TS_CREATED\", each DateTime.LocalNow()),\n    exp_calc_14 = Table.AddColumn(exp_calc_13, \"CREATED_BY\", each \"HUB_OWNER\"),\n    exp_calc_15 = Table.AddColumn(exp_calc_14, \"MODIFIED_BY\", each \"HUB_OWNER\"),\n    exp_calc_16 = Table.AddColumn(exp_calc_15, \"IS_ACTIVE\", each \"Y\"),\n    exp_calc = Table.RemoveColumns(exp_calc_16, {\"V_ADVISORY_FEES\", \"V_NET_REAL_UNREAL_GAIN_LOSS\", \"V_NET_TXN\"}, MissingField.Ignore),\n    stg_peo_account_txns_renamed = Table.RenameColumns(exp_calc, {{\"Redemptions_r\", \"REDEMPTIONS\"}, {\"Income_r\", \"INCOME\"}, {\"Fees_r\", \"FEES\"}, {\"Unrealized_Apprec_r\", \"UNREALIZED_APPREC\"}, {\"Realized_Apprec_r\", \"REALIZED_APPREC\"}, {\"Ending_Balance_r\", \"ENDING_BALANCE\"}, {\"UV_Before_DP\", \"UV_BEFORE_DP\"}, {\"distpay_r\", \"DISTPAY\"}, {\"adfeepay_r\", \"ADFEEPAY\"}, {\"adfeebill_r\", \"ADFEEBILL\"}, {\"ownership\", \"OWNERSHIP\"}, {\"AdvFee\", \"ADVFEE\"}, {\"incentive_fees_r\", \"INCENTIVE_FEES\"}, {\"O_rundate\", \"RUNDATE\"}, {\"O_ADVISORY_FEES\", \"ADVISORY_FEES\"}, {\"O_NET_REAL_UNREAL_GAIN_LOSS\", \"NET_REAL_UNREAL_GAIN_LOSS\"}, {\"O_NET_TXN\", \"NET_TXN\"}, {\"O_FUNDID\", \"FUND_ID\"}, {\"O_ACCT_NO\", \"ACCT_NO\"}, {\"O_INV_NAME\", \"INV_NAME\"}, {\"O_period_enddate\", \"PERIOD_ENDDATE\"}, {\"O_period_startdate\", \"PERIOD_STARTDATE\"}, {\"maskedinvestorname\", \"MASKED_INV_NAME\"}, {\"currency\", \"CURRENCY\"}, {\"fund_name\", \"FUND_NAME\"}, {\"Begininng_Balance_r\", \"BEGININNG_BAL\"}, {\"Contributions_r\", \"CONTRIBUTIONS\"}, {\"Contributions_DRIP_r\", \"CONTRIBUTIONS_DRIP\"}, {\"Distributions_Income_r\", \"DISTRIBUTIONS_INCOME\"}, {\"Tax_Other_Withheld_r\", \"TAX_OTHER_WITHHELD\"}}, MissingField.Ignore)\nin\n    stg_peo_account_txns_renamed;\n",
+  "diagnostics": [],
+  "required_bindings": [
+    "source_queries['UBSREALTY_ACCT_TRANSACTION']",
+    "destinations['stg_peo_account_txns']",
+    "independent semantic parity"
+  ],
+  "artifact_path": "informatica-powercenter/wf_STG_Account_Transaction_Load",
+  "definition_files": [
+    "dataflow-mashup.pq",
+    "dataflow-queryMetadata.json",
+    "dataflow.platform.json",
+    "dataflow-create-item.json"
+  ],
+  "definition_queries": [
+    "SourceBindings",
+    "stg_peo_account_txns"
+  ],
+  "loaded_queries": [
+    "stg_peo_account_txns"
+  ],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "informatica_powercenter",
+  "source_product": "Informatica PowerCenter",
+  "asset_type": "workflow",
+  "native_id": "wf_STG_Account_Transaction_Load",
+  "folder": "AMP"
+}

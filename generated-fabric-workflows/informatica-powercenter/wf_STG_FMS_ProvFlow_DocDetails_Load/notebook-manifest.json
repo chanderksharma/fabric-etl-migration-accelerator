@@ -1,0 +1,44 @@
+{
+  "workflow": "Export/wf_STG_FMS_ProvFlow_DocDetails_Load.XML!AMP/wf_STG_FMS_ProvFlow_DocDetails_Load",
+  "target": "notebook",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": false,
+  "source_sha256": "6acfdfdf3ae2871fb371742da5f103f4037a928eb2c6b098a04826a2a76d1526",
+  "code_sha256": "fc5601f286607fe6bc6d560b912c0e8eac0e929d31506b791f537c163532f9e7",
+  "compiler_version": "1.5.0",
+  "graph_version": "1.0.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "from pyspark.sql import functions as F\n\nsource_paths = globals().get('source_paths', {})\ntransform_bindings = globals().get('transform_bindings', {})\n\ndef require_transform(name):\n    binding = transform_bindings.get(name)\n    if binding is None:\n        raise ValueError(f\"Configure transform_bindings[{name!r}] before running\")\n    return binding\n\ndef _read_source(location):\n    if location.endswith(\".parquet\") or \"/parquet/\" in location.lower():\n        return spark.read.parquet(location)\n    if \"/\" not in location and \"\\\\\" not in location and not location.endswith(\".csv\"):\n        return spark.read.table(location)\n    return spark.read.option(\"header\", True).option(\"inferSchema\", True).csv(location)\npdf_list_path = source_paths.get('PDF_LIST')\nif not pdf_list_path: raise ValueError(\"Configure source_paths['PDF_LIST'] before running\")\npdf_list = _read_source(pdf_list_path)\nsq_pdf_list = pdf_list\nexp_src_data = sq_pdf_list.withColumn(\"FILE_ID\", F.lit(\"1\"))\njava = require_transform(\"JAVA\")(exp_src_data)\nexp_doc_type = require_transform(\"EXP_DOC_TYPE\")(java)\nlkp_business_lines = require_transform(\"LKP_BUSINESS_LINES\")(exp_doc_type)\nlkp_doc_typ = require_transform(\"LKP_DOC_TYP\")(lkp_business_lines, exp_doc_type)\nrtrtrans_routes = require_transform(\"RTRTRANS\")(lkp_doc_typ, exp_doc_type)\nrtrtrans_default1 = rtrtrans_routes[\"DEFAULT1\"]\nrtrtrans_dlp_rule_10 = rtrtrans_routes[\"DLP_RULE_10\"]\nexp_rule10 = require_transform(\"EXP_RULE10\")(rtrtrans_dlp_rule_10)\nfil_plist_profilecd = exp_rule10.withColumnRenamed(\"O_DOC_NAME\", \"DOC_NAME\").filter((F.col(\"PLIST\").isNotNull()) & (F.col(\"PROFILE_CD\").isNotNull()))\nstg_dlp_document_feed_r4_pg = fil_plist_profilecd.withColumnRenamed(\"PROFILE_CD\", \"profile_cd\").withColumnRenamed(\"PLIST\", \"plist\").withColumnRenamed(\"BLOB\", \"blob_content\").withColumnRenamed(\"FILE_TYPE\", \"file_type\").withColumnRenamed(\"DATE\", \"as_of_date\").withColumnRenamed(\"LANG\", \"lang\").withColumnRenamed(\"ASSET_CLASS\", \"asset_class\").withColumnRenamed(\"DOC_TYPE\", \"doc_type\").withColumnRenamed(\"DOC_NAME\", \"doc_name\")\n\ndisplay(stg_dlp_document_feed_r4_pg)\n",
+  "diagnostics": [],
+  "required_bindings": [
+    "source_paths['PDF_LIST']",
+    "transform_bindings['JAVA'] (custom_transformation)",
+    "transform_bindings['EXP_DOC_TYPE'] (expression)",
+    "transform_bindings['LKP_BUSINESS_LINES'] (transformation)",
+    "transform_bindings['LKP_DOC_TYP'] (lookup_procedure)",
+    "transform_bindings['RTRTRANS'] (router)",
+    "transform_bindings['EXP_RULE10'] (expression)",
+    "independent semantic parity"
+  ],
+  "artifact_path": "informatica-powercenter/wf_STG_FMS_ProvFlow_DocDetails_Load",
+  "definition_files": [
+    "notebook-content.ipynb",
+    "notebook.platform.json",
+    "notebook-create-item.json"
+  ],
+  "definition_queries": [],
+  "loaded_queries": [
+    "stg_dlp_document_feed_r4_pg"
+  ],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "informatica_powercenter",
+  "source_product": "Informatica PowerCenter",
+  "asset_type": "workflow",
+  "native_id": "wf_STG_FMS_ProvFlow_DocDetails_Load",
+  "folder": "AMP"
+}

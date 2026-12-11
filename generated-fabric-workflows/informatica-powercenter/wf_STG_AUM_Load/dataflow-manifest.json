@@ -1,0 +1,51 @@
+{
+  "workflow": "Export/wf_STG_AUM_Load.XML!AMP/wf_STG_AUM_Load",
+  "target": "dataflow",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": false,
+  "source_sha256": "2f489d2b9b4b0ae26aae90e653b417a18318aa1fe963281d0f859ef5bf0c10ab",
+  "code_sha256": "3d9018949a9d3c51b3c0e65119a51329d935306b7f79462733b581a0c54bdee0",
+  "compiler_version": "1.5.0",
+  "graph_version": "1.0.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "section Section1;\n\nshared SourceBindings = error \"Configure source bindings before refresh\";\n\nshared exp_date_validation = let\n    aum_src_file = Record.Field(SourceBindings, \"AUM_Src_File\"),\n    exp_passthrough_1 = Table.AddColumn(aum_src_file, \"v_File_Name\", each List.Last(Text.Split(Text.From(Record.Field(_, \"CurrentlyProcessedFileName\")), \"/\"))),\n    exp_passthrough_2 = Table.AddColumn(exp_passthrough_1, \"File_Name\", each Record.Field(_, \"v_File_Name\")),\n    exp_passthrough_3 = Table.AddColumn(exp_passthrough_2, \"v_File_Date\", each Text.BeforeDelimiter(List.Last(Text.Split(Text.From(Record.Field(_, \"CurrentlyProcessedFileName\")), \"_\")), \".\")),\n    exp_passthrough_4 = Table.AddColumn(exp_passthrough_3, \"File_Date\", each Record.Field(_, \"v_File_Date\")),\n    exp_passthrough_5 = Table.AddColumn(exp_passthrough_4, \"v_SRC_TYPE\", each let Segments = Text.Split(Text.From(Record.Field(_, \"CurrentlyProcessedFileName\")), \"/\") in Segments{List.Count(Segments) - 3}),\n    exp_passthrough_6 = Table.AddColumn(exp_passthrough_5, \"SRC_TYPE\", each if Record.Field(_, \"v_SRC_TYPE\") = \"OCONNOR\" then \"OC\" else Record.Field(_, \"v_SRC_TYPE\")),\n    exp_passthrough_7 = Table.AddColumn(exp_passthrough_6, \"SUBMISSION_TYPE\", each \"AUM\"),\n    exp_passthrough = Table.RemoveColumns(exp_passthrough_7, {\"v_File_Name\", \"v_File_Date\", \"v_SRC_TYPE\"}, MissingField.Ignore),\n    exp_date_validation_1 = Table.AddColumn(exp_passthrough, \"Date_FLAG\", each if (try Date.FromText(Text.From(Record.Field(_, \"File_Date\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"]) otherwise null) <> null then \"1\" else \"0\"),\n    exp_date_validation_2 = Table.AddColumn(exp_date_validation_1, \"v_AUM_DATE\", each if Record.Field(_, \"Date_FLAG\") = \"1\" then try Date.StartOfMonth(Date.FromText(Text.From(Record.Field(_, \"File_Date\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"])) otherwise null else null),\n    exp_date_validation_3 = Table.AddColumn(exp_date_validation_2, \"AUM_DATE\", each try Date.ToText(Date.From(Record.Field(_, \"v_AUM_DATE\")), \"yyyyMMdd\") otherwise null),\n    exp_date_validation_4 = Table.AddColumn(exp_date_validation_3, \"v_REJECT_REASON\", each if Record.Field(_, \"v_AUM_DATE\") = null then \"Invalid Date format\" else null),\n    exp_date_validation_5 = Table.AddColumn(exp_date_validation_4, \"REJECT_REASON\", each Record.Field(_, \"v_REJECT_REASON\")),\n    exp_date_validation = Table.RemoveColumns(exp_date_validation_5, {\"Date_FLAG\", \"v_AUM_DATE\", \"v_REJECT_REASON\"}, MissingField.Ignore)\nin\n    exp_date_validation;\n\nshared rtrtrans_default1 = let\n    rtrtrans_default1_alias1 = Table.AddColumn(exp_date_validation, \"FundGroup2\", each Record.Field(_, \"FundGroup\")),\n    rtrtrans_default1_alias2 = Table.AddColumn(rtrtrans_default1_alias1, \"AUM2\", each Record.Field(_, \"AUM\")),\n    rtrtrans_default1_alias3 = Table.AddColumn(rtrtrans_default1_alias2, \"File_Name2\", each Record.Field(_, \"File_Name\")),\n    rtrtrans_default1_alias4 = Table.AddColumn(rtrtrans_default1_alias3, \"AUM_DATE2\", each Record.Field(_, \"AUM_DATE\")),\n    rtrtrans_default1_alias5 = Table.AddColumn(rtrtrans_default1_alias4, \"REJECT_REASON2\", each Record.Field(_, \"REJECT_REASON\")),\n    rtrtrans_default1_alias6 = Table.AddColumn(rtrtrans_default1_alias5, \"SRC_TYPE2\", each Record.Field(_, \"SRC_TYPE\")),\n    rtrtrans_default1_alias7 = Table.AddColumn(rtrtrans_default1_alias6, \"SUBMISSION_TYPE2\", each Record.Field(_, \"SUBMISSION_TYPE\")),\n    rtrtrans_default1 = Table.SelectRows(rtrtrans_default1_alias7, each not ((Record.Field(_, \"REJECT_REASON\") = null) or ((Record.Field(_, \"REJECT_REASON\") <> null) and (Record.Field(_, \"SRC_TYPE\") = \"HFS\")) or ((Record.Field(_, \"REJECT_REASON\") <> null) and (Record.Field(_, \"SRC_TYPE\") = \"OC\"))))\nin\n    rtrtrans_default1;\n\nshared stg_trpa_file_content = let\n    rtrtrans_stg_data_alias1 = Table.AddColumn(exp_date_validation, \"FundGroup1\", each Record.Field(_, \"FundGroup\")),\n    rtrtrans_stg_data_alias2 = Table.AddColumn(rtrtrans_stg_data_alias1, \"AUM1\", each Record.Field(_, \"AUM\")),\n    rtrtrans_stg_data_alias3 = Table.AddColumn(rtrtrans_stg_data_alias2, \"File_Name1\", each Record.Field(_, \"File_Name\")),\n    rtrtrans_stg_data_alias4 = Table.AddColumn(rtrtrans_stg_data_alias3, \"AUM_DATE1\", each Record.Field(_, \"AUM_DATE\")),\n    rtrtrans_stg_data_alias5 = Table.AddColumn(rtrtrans_stg_data_alias4, \"REJECT_REASON1\", each Record.Field(_, \"REJECT_REASON\")),\n    rtrtrans_stg_data_alias6 = Table.AddColumn(rtrtrans_stg_data_alias5, \"SRC_TYPE1\", each Record.Field(_, \"SRC_TYPE\")),\n    rtrtrans_stg_data_alias7 = Table.AddColumn(rtrtrans_stg_data_alias6, \"SUBMISSION_TYPE1\", each Record.Field(_, \"SUBMISSION_TYPE\")),\n    rtrtrans_stg_data = Table.SelectRows(rtrtrans_stg_data_alias7, each Record.Field(_, \"REJECT_REASON\") = null),\n    stg_trpa_file_content_renamed = Table.RenameColumns(rtrtrans_stg_data, {{\"FundGroup1\", \"FUNDGROUP\"}, {\"SRC_TYPE1\", \"ORGANIZATION\"}, {\"AUM_DATE1\", \"AUMDATE\"}}, MissingField.Ignore)\nin\n    stg_trpa_file_content_renamed;\n\nshared unprocessed_hfs_aum_file_list = let\n    rtrtrans_hfs_rejected_data_alias1 = Table.AddColumn(exp_date_validation, \"FundGroup3\", each Record.Field(_, \"FundGroup\")),\n    rtrtrans_hfs_rejected_data_alias2 = Table.AddColumn(rtrtrans_hfs_rejected_data_alias1, \"AUM3\", each Record.Field(_, \"AUM\")),\n    rtrtrans_hfs_rejected_data_alias3 = Table.AddColumn(rtrtrans_hfs_rejected_data_alias2, \"File_Name3\", each Record.Field(_, \"File_Name\")),\n    rtrtrans_hfs_rejected_data_alias4 = Table.AddColumn(rtrtrans_hfs_rejected_data_alias3, \"AUM_DATE3\", each Record.Field(_, \"AUM_DATE\")),\n    rtrtrans_hfs_rejected_data_alias5 = Table.AddColumn(rtrtrans_hfs_rejected_data_alias4, \"REJECT_REASON3\", each Record.Field(_, \"REJECT_REASON\")),\n    rtrtrans_hfs_rejected_data_alias6 = Table.AddColumn(rtrtrans_hfs_rejected_data_alias5, \"SRC_TYPE3\", each Record.Field(_, \"SRC_TYPE\")),\n    rtrtrans_hfs_rejected_data_alias7 = Table.AddColumn(rtrtrans_hfs_rejected_data_alias6, \"SUBMISSION_TYPE3\", each Record.Field(_, \"SUBMISSION_TYPE\")),\n    rtrtrans_hfs_rejected_data = Table.SelectRows(rtrtrans_hfs_rejected_data_alias7, each (Record.Field(_, \"REJECT_REASON\") <> null) and (Record.Field(_, \"SRC_TYPE\") = \"HFS\")),\n    hfs_reject_file_list = Table.Distinct(Table.SelectColumns(rtrtrans_hfs_rejected_data, {\"File_Name3\", \"REJECT_REASON3\"})),\n    unprocessed_hfs_aum_file_list_renamed = Table.RenameColumns(hfs_reject_file_list, {{\"REJECT_REASON3\", \"REJECT_REASON\"}, {\"File_Name3\", \"FILE_NAME\"}}, MissingField.Ignore)\nin\n    unprocessed_hfs_aum_file_list_renamed;\n\nshared unprocessed_oconnor_aum_file_list = let\n    rtrtrans_oconnor_rejected_data_alias1 = Table.AddColumn(exp_date_validation, \"FundGroup4\", each Record.Field(_, \"FundGroup\")),\n    rtrtrans_oconnor_rejected_data_alias2 = Table.AddColumn(rtrtrans_oconnor_rejected_data_alias1, \"AUM4\", each Record.Field(_, \"AUM\")),\n    rtrtrans_oconnor_rejected_data_alias3 = Table.AddColumn(rtrtrans_oconnor_rejected_data_alias2, \"File_Name4\", each Record.Field(_, \"File_Name\")),\n    rtrtrans_oconnor_rejected_data_alias4 = Table.AddColumn(rtrtrans_oconnor_rejected_data_alias3, \"AUM_DATE4\", each Record.Field(_, \"AUM_DATE\")),\n    rtrtrans_oconnor_rejected_data_alias5 = Table.AddColumn(rtrtrans_oconnor_rejected_data_alias4, \"REJECT_REASON4\", each Record.Field(_, \"REJECT_REASON\")),\n    rtrtrans_oconnor_rejected_data_alias6 = Table.AddColumn(rtrtrans_oconnor_rejected_data_alias5, \"SRC_TYPE4\", each Record.Field(_, \"SRC_TYPE\")),\n    rtrtrans_oconnor_rejected_data_alias7 = Table.AddColumn(rtrtrans_oconnor_rejected_data_alias6, \"SUBMISSION_TYPE4\", each Record.Field(_, \"SUBMISSION_TYPE\")),\n    rtrtrans_oconnor_rejected_data = Table.SelectRows(rtrtrans_oconnor_rejected_data_alias7, each (Record.Field(_, \"REJECT_REASON\") <> null) and (Record.Field(_, \"SRC_TYPE\") = \"OC\")),\n    oconnor_reject_file_list = Table.Distinct(Table.SelectColumns(rtrtrans_oconnor_rejected_data, {\"File_Name4\", \"REJECT_REASON4\"})),\n    unprocessed_oconnor_aum_file_list_renamed = Table.RenameColumns(oconnor_reject_file_list, {{\"REJECT_REASON4\", \"REJECT_REASON\"}, {\"File_Name4\", \"FILE_NAME\"}}, MissingField.Ignore)\nin\n    unprocessed_oconnor_aum_file_list_renamed;\n",
+  "diagnostics": [],
+  "required_bindings": [
+    "source_queries['AUM_Src_File']",
+    "destinations['stg_trpa_file_content']",
+    "destinations['unprocessed_hfs_aum_file_list']",
+    "destinations['unprocessed_oconnor_aum_file_list']",
+    "independent semantic parity"
+  ],
+  "artifact_path": "informatica-powercenter/wf_STG_AUM_Load",
+  "definition_files": [
+    "dataflow-mashup.pq",
+    "dataflow-queryMetadata.json",
+    "dataflow.platform.json",
+    "dataflow-create-item.json"
+  ],
+  "definition_queries": [
+    "SourceBindings",
+    "exp_date_validation",
+    "rtrtrans_default1",
+    "stg_trpa_file_content",
+    "unprocessed_hfs_aum_file_list",
+    "unprocessed_oconnor_aum_file_list"
+  ],
+  "loaded_queries": [
+    "stg_trpa_file_content",
+    "unprocessed_hfs_aum_file_list",
+    "unprocessed_oconnor_aum_file_list"
+  ],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "informatica_powercenter",
+  "source_product": "Informatica PowerCenter",
+  "asset_type": "workflow",
+  "native_id": "wf_STG_AUM_Load",
+  "folder": "AMP"
+}

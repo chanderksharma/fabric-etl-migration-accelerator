@@ -1,0 +1,41 @@
+{
+  "computeEngineSettings": {
+    "allowFastCopy": false
+  },
+  "connections": [],
+  "formatVersion": "202502",
+  "name": "wf_STG_AUM_Load",
+  "queriesMetadata": {
+    "SourceBindings": {
+      "loadEnabled": false,
+      "queryId": "9648d5e3-ad80-550e-a8ff-dc9395975f20",
+      "queryName": "SourceBindings"
+    },
+    "exp_date_validation": {
+      "loadEnabled": false,
+      "queryId": "0d2ce4a4-41ad-5594-beb2-d079fd4e9915",
+      "queryName": "exp_date_validation"
+    },
+    "rtrtrans_default1": {
+      "loadEnabled": false,
+      "queryId": "9436861f-5670-54a9-8ca3-b560d3a31a87",
+      "queryName": "rtrtrans_default1"
+    },
+    "stg_trpa_file_content": {
+      "loadEnabled": false,
+      "queryId": "26d00da7-24d8-51a9-8f8c-22d014199c0b",
+      "queryName": "stg_trpa_file_content"
+    },
+    "unprocessed_hfs_aum_file_list": {
+      "loadEnabled": false,
+      "queryId": "ca63fe75-9b63-54d4-a35a-ebf770356041",
+      "queryName": "unprocessed_hfs_aum_file_list"
+    },
+    "unprocessed_oconnor_aum_file_list": {
+      "loadEnabled": false,
+      "queryId": "519340fe-66b7-59fe-b140-304b53a8af15",
+      "queryName": "unprocessed_oconnor_aum_file_list"
+    }
+  },
+  "queryGroups": []
+}

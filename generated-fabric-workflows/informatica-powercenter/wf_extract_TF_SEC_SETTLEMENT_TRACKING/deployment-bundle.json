@@ -1,0 +1,23 @@
+{
+  "deploymentOrder": [
+    "Notebook",
+    "DataPipeline"
+  ],
+  "items": [
+    {
+      "key": "notebook",
+      "request": "notebook-create-item.json",
+      "type": "Notebook"
+    },
+    {
+      "dependsOn": [
+        "notebook"
+      ],
+      "key": "pipeline",
+      "request": "pipeline-create-item.json",
+      "type": "DataPipeline"
+    }
+  ],
+  "schemaVersion": "1.0",
+  "workflow": "Tradeflow_InformaticaWorkflows/wf_extract_TF_SEC_SETTLEMENT_TRACKING.XML!1000_P042_GDMP/wf_extract_TF_SEC_SETTLEMENT_TRACKING"
+}

@@ -1,0 +1,26 @@
+{
+  "computeEngineSettings": {
+    "allowFastCopy": false
+  },
+  "connections": [],
+  "formatVersion": "202502",
+  "name": "wf_TGT_Account_Keystat_FootNotes_Load",
+  "queriesMetadata": {
+    "SourceBindings": {
+      "loadEnabled": false,
+      "queryId": "20fd0043-a5f6-5a3a-8851-14d183c084f7",
+      "queryName": "SourceBindings"
+    },
+    "SqlTransformBindings": {
+      "loadEnabled": false,
+      "queryId": "6ebd1be4-4583-5dce-a4a5-4017609e30d7",
+      "queryName": "SqlTransformBindings"
+    },
+    "t_footnotes_keystat": {
+      "loadEnabled": false,
+      "queryId": "a72afc4d-cdb8-5581-8f10-fd49ca11d5e7",
+      "queryName": "t_footnotes_keystat"
+    }
+  },
+  "queryGroups": []
+}

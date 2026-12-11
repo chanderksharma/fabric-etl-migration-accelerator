@@ -1,0 +1,37 @@
+{
+  "workflow": "my_alteryx-workflow.yxmd",
+  "target": "notebook",
+  "validation_state": "generated_unvalidated",
+  "translation_mode": "native",
+  "deployable": true,
+  "definition_ready": true,
+  "runtime_ready": false,
+  "source_sha256": "fea02ecdb6d3fa7a148678a57a10f24a6e55eb9481ba1dd09cf0d4f77167b136",
+  "code_sha256": "cbcfd3bf5656f648f35f41673278a59a3eab71d47813884e192cfd7b96e6f9d7",
+  "compiler_version": "2.4.0",
+  "graph_version": "1.4.0",
+  "registry_version": "2026.11.3",
+  "rules_version": "1.7.0",
+  "code": "from pyspark.sql import Window, functions as F\n\nsource_paths = globals().get('source_paths', {})\nalteryxfile_input_browsetool_xlsx_query_sheet1_Path = source_paths.get('1')\nif not alteryxfile_input_browsetool_xlsx_query_sheet1_Path: raise ValueError(\"Configure source_paths['1'] before running\")\nalteryxfile_input_browsetool_xlsx_query_sheet1 = spark.read.option('header', True).option('inferSchema', True).csv(alteryxfile_input_browsetool_xlsx_query_sheet1_Path)\nsource_paths = globals().get('source_paths', {})\nalteryxfile_selecttool_xlsx_query_sheet1_Path = source_paths.get('11')\nif not alteryxfile_selecttool_xlsx_query_sheet1_Path: raise ValueError(\"Configure source_paths['11'] before running\")\nalteryxfile_selecttool_xlsx_query_sheet1 = spark.read.option('header', True).option('inferSchema', True).csv(alteryxfile_selecttool_xlsx_query_sheet1_Path)\njoin_LeftCols = set(alteryxfile_input_browsetool_xlsx_query_sheet1.columns)\njoin_RightMap = {c: ('Right_' + c if (c in join_LeftCols or ('Right_' + c) in ['Right_Cost price', 'Right_Country', 'Right_Date', 'Right_Month Name', 'Right_Month Number', 'Right_Product', 'Right_Sale Price', 'Right_Segment', 'Right_Units Sold', 'Right_Year']) else c) for c in alteryxfile_selecttool_xlsx_query_sheet1.columns}\njoin_Right = alteryxfile_selecttool_xlsx_query_sheet1.toDF(*[join_RightMap[c] for c in alteryxfile_selecttool_xlsx_query_sheet1.columns])\njoin_Raw = alteryxfile_input_browsetool_xlsx_query_sheet1.join(join_Right, (alteryxfile_input_browsetool_xlsx_query_sheet1[\"Product\"] == join_Right[join_RightMap[\"Segment\"]]), 'inner')\njoin = join_Raw.select(*(['Right_Segment'] + ['Right_Country'] + ['Right_Product'] + ['Right_Units Sold'] + ['Right_Sale Price'] + ['Right_Date'] + ['Right_Month Number'] + ['Right_Month Name'] + ['Right_Year'] + ['Right_Cost price'] + [column for column in join_Raw.columns if column not in ['Right_Segment', 'Right_Country', 'Right_Product', 'Right_Units Sold', 'Right_Sale Price', 'Right_Date', 'Right_Month Number', 'Right_Month Name', 'Right_Year', 'Right_Cost price']]))\nalteryxselect = join\n\ndisplay(join)\n",
+  "diagnostics": [],
+  "required_bindings": [
+    "source_paths['1']",
+    "source_paths['11']",
+    "independent semantic parity"
+  ],
+  "artifact_path": "my_alteryx-workflow",
+  "definition_files": [
+    "notebook-content.ipynb",
+    "notebook.platform.json",
+    "notebook-create-item.json"
+  ],
+  "definition_queries": [],
+  "loaded_queries": [],
+  "query_groups": [],
+  "query_group_assignments": {},
+  "source_platform": "alteryx",
+  "source_product": "Alteryx Designer",
+  "asset_type": "workflow",
+  "native_id": null,
+  "folder": null
+}
