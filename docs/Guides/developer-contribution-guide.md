@@ -236,22 +236,35 @@ compilation does not read the assessment.
 
 An unexpected exception in one workflow becomes a blocked candidate prefixed
 with `unexpected generation fault` and is not cached. Re-raise `OSError`,
-`sqlite3.Error`, and `ValueError`. A blocked candidate cannot honestly name an
+database errors (`accelerator.runtime.db.DB_ERRORS`: `sqlite3.Error` and, with the
+scale-out extra, `psycopg.Error`), and `ValueError`. A blocked candidate cannot honestly name an
 external plugin platform, because `Candidate.source_platform` is the closed
 source enum. Unsupported-source generation must keep raising `ValueError`.
 
 ## Change the local run database
 
-The run database is owned by the [SQLite store](../../src/accelerator/runtime/store.py)
+The run database is owned by the [run store](../../src/accelerator/runtime/store.py)
 and lives in users' `.accelerator` folders, so a schema change must work on state that an
-earlier release already wrote. The current version is 8. Schema 7 appended
+earlier release already wrote. The current version is 15. Schema 7 appended
 `generation_jobs` and schema 8 appended `runs.assessment_basis`, which stays null
 for runs stored by earlier releases so they are served as stored. Candidate and
 ArtifactSet JSON stay in the existing `cache`
 table. Do not add those rows to the job table's writer.
 
-1. Append a step to `MIGRATIONS` with the next version number and raise
-   `LATEST_SCHEMA_VERSION`. Never edit a step that has shipped, including the baseline:
+Scaled-out deployments keep the same state in PostgreSQL
+([`accelerator.runtime.db`](../../src/accelerator/runtime/db/__init__.py)). Write SQL once,
+in the SQLite dialect with `?` placeholders, using only what both backends accept; the
+PostgreSQL backend translates placeholders and `IS ?`. Use `store.lock(connection, name)`
+instead of `BEGIN IMMEDIATE`, and `store.begin_claim` plus `store.claim_suffix` for claims.
+Run `tests/test_state_backends.py` with `ACCELERATOR_TEST_DATABASE_URL` set to a disposable
+PostgreSQL database to check both backends.
+
+1. Append a step to `MIGRATIONS` in
+   [`sqlite_schema.py`](../../src/accelerator/runtime/db/sqlite_schema.py) with the next
+   version number and raise `LATEST_SCHEMA_VERSION`, and append the equivalent step with
+   the same number to
+   [`postgres_schema.py`](../../src/accelerator/runtime/db/postgres_schema.py). Never
+   edit a step that has shipped, including the baseline:
    a released database has exactly the tables that step created, so a table added to an
    old step is missing from every existing database.
 2. Make the step idempotent (`CREATE TABLE IF NOT EXISTS`, add a column only when absent)

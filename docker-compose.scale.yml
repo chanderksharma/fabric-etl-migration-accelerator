@@ -1,0 +1,133 @@
+# Scale-out topology on one Docker host: PostgreSQL state, Azurite blob objects, a one-shot
+# schema migration, two HTTP-only API replicas and two queue workers, all from one image.
+#
+#   docker build -t fabric-etl-migration-accelerator:local .
+#   # PowerShell: generate throwaway secrets for this shell (never commit them)
+#   $env:POSTGRES_PASSWORD = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+#   $env:ACCELERATOR_SESSION_SECRET = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+#   $env:ACCELERATOR_API_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+#   $env:AZURITE_ACCOUNT_KEY = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+#   docker compose -f docker-compose.scale.yml up -d --scale api=2 --scale worker=2
+#
+# See docs/Guides/scale-out-deployment.md. For development only: Azurite and the
+# PostgreSQL container are not production services.
+
+x-accelerator: &accelerator
+  image: ${ACCELERATOR_IMAGE:-fabric-etl-migration-accelerator:local}
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp
+  environment: &accelerator-env
+    ACCELERATOR_MODE: server
+    ACCELERATOR_STATE_BACKEND: postgres
+    ACCELERATOR_DATABASE_URL: postgresql://accelerator:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/accelerator
+    ACCELERATOR_OBJECT_BACKEND: azure-blob
+    ACCELERATOR_BLOB_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=accelerator;AccountKey=${AZURITE_ACCOUNT_KEY:?set AZURITE_ACCOUNT_KEY (base64)};BlobEndpoint=http://azurite:10000/accelerator;
+    ACCELERATOR_BLOB_CONTAINER: accelerator
+    ACCELERATOR_SESSION_SECRET: ${ACCELERATOR_SESSION_SECRET:?set ACCELERATOR_SESSION_SECRET (32+ bytes)}
+    ACCELERATOR_API_TOKEN: ${ACCELERATOR_API_TOKEN:?set ACCELERATOR_API_TOKEN}
+    ACCELERATOR_ALLOWED_HOSTS: localhost,127.0.0.1
+    ACCELERATOR_LOG_FORMAT: json
+    ACCELERATOR_METRICS: "1"
+    ACCELERATOR_STATE_DIR: /data
+  volumes:
+    # Per-container scratch and object cache; durable state lives in PostgreSQL and Blob.
+    - /data
+
+services:
+  postgres:
+    image: postgres:16.6
+    environment:
+      POSTGRES_USER: accelerator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: accelerator
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accelerator -d accelerator"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.33.0
+    command:
+      - azurite-blob
+      - --blobHost
+      - 0.0.0.0
+      - --location
+      - /data
+      - --skipApiVersionCheck
+    environment:
+      AZURITE_ACCOUNTS: accelerator:${AZURITE_ACCOUNT_KEY:?set AZURITE_ACCOUNT_KEY (base64)}
+    volumes:
+      - azurite-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('net').connect(10000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    <<: *accelerator
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *accelerator
+    command: ["api"]
+    environment:
+      <<: *accelerator-env
+      ACCELERATOR_ROLE: api
+    deploy:
+      replicas: 2
+    ports:
+      - "127.0.0.1:8050-8051:8050"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/readyz', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      azurite:
+        condition: service_healthy
+
+  worker:
+    <<: *accelerator
+    command: ["worker"]
+    environment:
+      <<: *accelerator-env
+      ACCELERATOR_ROLE: worker
+    deploy:
+      replicas: 2
+    healthcheck:
+      test: ["CMD", "tool", "worker", "--healthcheck"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      azurite:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  azurite-data:

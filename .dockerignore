@@ -4,6 +4,10 @@
 !README.md
 !requirements/
 !requirements/runtime.txt
+!requirements/scale-out.txt
+!deploy/
+!deploy/docker/
+!deploy/docker/entrypoint.sh
 !src/
 !src/**
 !packages/

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "namePrefix": {
+      "value": "etlacc"
+    },
+    "image": {
+      "value": "myregistry.azurecr.io/fabric-etl-migration-accelerator:1.0.0"
+    },
+    "containerRegistryName": {
+      "value": "myregistry"
+    },
+    "oidcIssuer": {
+      "value": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0"
+    },
+    "oidcAudience": {
+      "value": "api://fabric-etl-migration-accelerator"
+    },
+    "postgresEntraAdminObjectId": {
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    "postgresEntraAdminName": {
+      "value": "etl-accelerator-db-admins"
+    },
+    "apiMinReplicas": {
+      "value": 2
+    },
+    "apiMaxReplicas": {
+      "value": 10
+    },
+    "workerMinReplicas": {
+      "value": 1
+    },
+    "workerMaxReplicas": {
+      "value": 10
+    },
+    "workItemsPerWorker": {
+      "value": 4
+    },
+    "tags": {
+      "value": {
+        "workload": "fabric-etl-migration-accelerator"
+      }
+    }
+  }
+}

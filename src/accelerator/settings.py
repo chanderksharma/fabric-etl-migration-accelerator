@@ -40,6 +40,14 @@ SUPPORTED_OIDC_ALGS: frozenset[str] = frozenset(
 )
 DeploymentMode = Literal["local", "desktop", "server"]
 LogFormat = Literal["text", "json"]
+StateBackend = Literal["sqlite", "postgres"]
+ObjectBackend = Literal["local", "azure-blob"]
+ProcessRole = Literal["all", "api", "worker"]
+_VALID_STATE_BACKENDS: frozenset[str] = frozenset({"sqlite", "postgres"})
+_VALID_OBJECT_BACKENDS: frozenset[str] = frozenset({"local", "azure-blob"})
+_VALID_ROLES: frozenset[str] = frozenset({"all", "api", "worker"})
+DEFAULT_DB_POOL_SIZE = 10
+DEFAULT_BLOB_CONTAINER = "accelerator"
 _VALID_DEPLOYMENT_MODES: frozenset[str] = frozenset({"local", "desktop", "server"})
 _VALID_LOG_FORMATS: frozenset[str] = frozenset({"text", "json"})
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -144,6 +152,23 @@ def _parse_https_url(raw: str | None, name: str) -> str | None:
     return raw
 
 
+def _parse_choice[T: str](
+    raw: str | None, name: str, valid: frozenset[str], default: T
+) -> T:
+    value = (raw or default).casefold()
+    if value not in valid:
+        raise ValueError(f"{name} must be one of: {', '.join(sorted(valid))}")
+    return value  # type: ignore[return-value]
+
+
+def _parse_database_url(raw: str | None) -> str | None:
+    if raw is None:
+        return None
+    if not raw.casefold().startswith(("postgresql://", "postgres://")):
+        raise ValueError("ACCELERATOR_DATABASE_URL must be a postgresql:// URL")
+    return raw
+
+
 def _parse_oidc_algs(raw: str | None) -> tuple[str, ...]:
     if raw is None:
         return DEFAULT_OIDC_ALLOWED_ALGS
@@ -225,6 +250,29 @@ class Settings:
     oidc_operator_role: str = DEFAULT_OIDC_OPERATOR_ROLE
     oidc_admin_role: str = DEFAULT_OIDC_ADMIN_ROLE
     allow_static_token: bool = True
+    # Scale-out: shared state (PostgreSQL), shared objects (Azure Blob) and process roles.
+    state_backend: StateBackend = "sqlite"
+    database_url: str | None = None
+    db_pool_size: int = DEFAULT_DB_POOL_SIZE
+    # PostgreSQL only: migrate on startup instead of failing fast when the schema is behind.
+    db_auto_migrate: bool = False
+    object_backend: ObjectBackend = "local"
+    blob_account_url: str | None = None
+    blob_container: str = DEFAULT_BLOB_CONTAINER
+    blob_connection_string: str | None = None
+    role: ProcessRole = "all"
+    session_secret: str | None = None
+    instance_id: str | None = None
+
+    @property
+    def runs_api(self) -> bool:
+        """Whether this process serves HTTP."""
+        return self.role in {"all", "api"}
+
+    @property
+    def runs_workers(self) -> bool:
+        """Whether this process claims and executes queued runs and jobs."""
+        return self.role in {"all", "worker"}
 
     @property
     def oidc_configured(self) -> bool:
@@ -257,7 +305,68 @@ class Settings:
             raise ValueError(
                 "ACCELERATOR_OIDC_ISSUER and ACCELERATOR_OIDC_AUDIENCE must be set together"
             )
+        state_backend: StateBackend = _parse_choice(
+            _setting(env, "ACCELERATOR_STATE_BACKEND"),
+            "ACCELERATOR_STATE_BACKEND",
+            _VALID_STATE_BACKENDS,
+            "sqlite",
+        )
+        database_url = _parse_database_url(_setting(env, "ACCELERATOR_DATABASE_URL"))
+        if state_backend == "postgres" and database_url is None:
+            raise ValueError("ACCELERATOR_STATE_BACKEND=postgres requires ACCELERATOR_DATABASE_URL")
+        object_backend: ObjectBackend = _parse_choice(
+            _setting(env, "ACCELERATOR_OBJECT_BACKEND"),
+            "ACCELERATOR_OBJECT_BACKEND",
+            _VALID_OBJECT_BACKENDS,
+            "local",
+        )
+        blob_account_url = _parse_https_url(
+            _setting(env, "ACCELERATOR_BLOB_ACCOUNT_URL"), "ACCELERATOR_BLOB_ACCOUNT_URL"
+        )
+        blob_connection_string = _setting(env, "ACCELERATOR_BLOB_CONNECTION_STRING")
+        if object_backend == "azure-blob" and not (blob_account_url or blob_connection_string):
+            raise ValueError(
+                "ACCELERATOR_OBJECT_BACKEND=azure-blob requires ACCELERATOR_BLOB_ACCOUNT_URL "
+                "(managed identity) or ACCELERATOR_BLOB_CONNECTION_STRING"
+            )
+        role: ProcessRole = _parse_choice(
+            _setting(env, "ACCELERATOR_ROLE"), "ACCELERATOR_ROLE", _VALID_ROLES, "all"
+        )
+        if role != "all" and (state_backend != "postgres" or object_backend != "azure-blob"):
+            raise ValueError(
+                "ACCELERATOR_ROLE=api|worker requires ACCELERATOR_STATE_BACKEND=postgres and "
+                "ACCELERATOR_OBJECT_BACKEND=azure-blob so replicas share state and files"
+            )
+        session_secret = _setting(env, "ACCELERATOR_SESSION_SECRET")
+        if session_secret is not None and len(session_secret.encode()) < 32:
+            raise ValueError("ACCELERATOR_SESSION_SECRET must be at least 32 bytes")
+        if role != "all" and session_secret is None:
+            raise ValueError(
+                "ACCELERATOR_ROLE=api|worker requires ACCELERATOR_SESSION_SECRET so every "
+                "replica issues and accepts the same browser session tokens"
+            )
         return cls(
+            state_backend=state_backend,
+            database_url=database_url,
+            db_pool_size=_parse_int(
+                _setting(env, "ACCELERATOR_DB_POOL_SIZE"),
+                "ACCELERATOR_DB_POOL_SIZE",
+                default=DEFAULT_DB_POOL_SIZE,
+                minimum=1,
+                maximum=200,
+            ),
+            object_backend=object_backend,
+            blob_account_url=blob_account_url,
+            blob_container=(
+                _setting(env, "ACCELERATOR_BLOB_CONTAINER") or DEFAULT_BLOB_CONTAINER
+            ),
+            blob_connection_string=blob_connection_string,
+            role=role,
+            session_secret=session_secret,
+            instance_id=_setting(env, "ACCELERATOR_INSTANCE_ID"),
+            db_auto_migrate=_parse_bool(
+                _setting(env, "ACCELERATOR_DB_AUTO_MIGRATE"), default=False
+            ),
             state_dir=Path(_setting(env, "ACCELERATOR_STATE_DIR") or DEFAULT_STATE_DIR),
             artifact_dir=Path(_setting(env, "ACCELERATOR_ARTIFACT_DIR") or DEFAULT_ARTIFACT_DIR),
             plugin_allowlist=plugin_allowlist_from_environment(env),

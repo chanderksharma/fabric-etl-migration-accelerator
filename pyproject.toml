@@ -45,6 +45,14 @@ desktop-build = [
 org-pricing = [
   "etl-pricing-org>=1.0.0,<2",
 ]
+# Shared state and objects for scaled-out API and worker replicas
+# (docs/Guides/scale-out-deployment.md). Mirrored by requirements/scale-out.in.
+scale-out = [
+  "azure-identity>=1.19,<2",
+  "azure-storage-blob>=12.23,<13",
+  "psycopg[binary]>=3.2,<4",
+  "psycopg-pool>=3.2,<4",
+]
 
 [project.scripts]
 tool = "accelerator.cli:app"
@@ -114,6 +122,11 @@ mypy_path = [
 
 [[tool.mypy.overrides]]
 module = ["webview", "webview.*"]
+ignore_missing_imports = true
+
+# The scale-out extra is optional; type-check without it (CI's lint job installs dev only).
+[[tool.mypy.overrides]]
+module = ["azure", "azure.*", "psycopg", "psycopg.*", "psycopg_pool", "psycopg_pool.*"]
 ignore_missing_imports = true
 
 # Architecture contracts; tests/test_layering.py enforces the same rules with an AST scan.

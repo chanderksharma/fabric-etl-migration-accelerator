@@ -46,10 +46,10 @@ class RunScope:
     def sql(self, alias: str = "r") -> tuple[str, tuple[object, ...]]:
         """Return a WHERE fragment and its parameters for the ``runs`` table alias."""
         if self.deny_all:
-            return "0", ()
+            return "1=0", ()
         if self.admin:
             if self.tenant is None:
-                return "1", ()
+                return "1=1", ()
             return f"({alias}.tenant_id IS NULL OR {alias}.tenant_id = ?)", (self.tenant,)
         return (
             f"({alias}.owner_subject = ? AND {alias}.tenant_id IS ?)",

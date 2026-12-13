@@ -65,7 +65,7 @@ jobs:
       - name: Install hash-locked supply-chain tooling
         shell: pwsh
         run: |
-          foreach ($lock in 'runtime', 'dev', 'tools') {
+          foreach ($lock in 'runtime', 'dev', 'tools', 'scale-out') {
             if (-not (Test-Path -LiteralPath "requirements/$lock.txt")) {
               throw "requirements/$lock.txt is missing; generate it as described in docs/Guides/developer-contribution-guide.md"
             }
@@ -77,7 +77,7 @@ jobs:
         shell: pwsh
         run: |
           $compile = "$env:RUNNER_TEMP/lock-tools/Scripts/pip-compile.exe"
-          foreach ($lock in 'runtime', 'dev', 'tools') {
+          foreach ($lock in 'runtime', 'dev', 'tools', 'scale-out') {
             & $compile --quiet --no-header --generate-hashes --allow-unsafe --strip-extras --output-file "requirements/$lock.txt" "requirements/$lock.in"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
@@ -86,7 +86,7 @@ jobs:
       - name: Audit locked Python dependencies
         shell: pwsh
         run: |
-          & "$env:RUNNER_TEMP/lock-tools/Scripts/pip-audit.exe" --strict --disable-pip --require-hashes -r requirements/dev.txt
+          & "$env:RUNNER_TEMP/lock-tools/Scripts/pip-audit.exe" --strict --disable-pip --require-hashes -r requirements/dev.txt -r requirements/scale-out.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Generate CycloneDX SBOM for the runtime Python environment
         shell: pwsh
@@ -106,6 +106,59 @@ jobs:
           name: sbom-python-runtime
           path: python-runtime.cdx.json
           if-no-files-found: error
+
+  scale-out-backends:
+    name: Scale-out backends (PostgreSQL and Azure Blob via Azurite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.6
+        env:
+          POSTGRES_USER: accelerator
+          POSTGRES_PASSWORD: accelerator-ci
+          POSTGRES_DB: accelerator
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U accelerator -d accelerator"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # CI-only throwaway service credentials; Azurite's well-known development account.
+      ACCELERATOR_TEST_DATABASE_URL: postgresql://accelerator:accelerator-ci@127.0.0.1:5432/accelerator
+      ACCELERATOR_TEST_BLOB_CONNECTION_STRING: UseDevelopmentStorage=true
+    steps:
+      - uses: actions/checkout@v4
+      # Azurite runs as a step, not a service container, because services cannot pass
+      # --skipApiVersionCheck, which newer azure-storage-blob releases need.
+      - name: Start Azurite (Blob)
+        run: |
+          docker run -d --name azurite -p 10000:10000 \
+            mcr.microsoft.com/azure-storage/azurite:3.33.0 \
+            azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck --loose
+          for attempt in $(seq 1 30); do
+            if (echo > /dev/tcp/127.0.0.1/10000) 2>/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs azurite
+          exit 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install hash-locked dependencies, scale-out clients and workspace packages
+        run: |
+          for lock in dev scale-out; do
+            if [ ! -f "requirements/$lock.txt" ]; then
+              echo "requirements/$lock.txt is missing; generate it as described in docs/Guides/developer-contribution-guide.md" >&2
+              exit 1
+            fi
+          done
+          python -m pip install --require-hashes --no-deps -r requirements/dev.txt
+          python -m pip install --require-hashes --no-deps -r requirements/scale-out.txt
+          python -m pip install --no-deps -r requirements-editable.txt
+          python -m pip check
+      - name: Backend contract suites against real services
+        run: pytest --no-cov -p no:cacheprovider -rs tests/test_state_backends.py tests/test_object_stores.py
 
   installed-plugins:
     name: Installed plugin entry points
@@ -242,6 +295,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -t accelerator:ci .
+      - name: Validate the scale-out compose topology
+        env:
+          POSTGRES_PASSWORD: compose-validation-only
+          ACCELERATOR_SESSION_SECRET: compose-validation-only-0123456789abcdef
+          ACCELERATOR_API_TOKEN: compose-validation-only
+          AZURITE_ACCOUNT_KEY: Y29tcG9zZS12YWxpZGF0aW9uLW9ubHk=
+        run: docker compose -f docker-compose.scale.yml config --quiet
       - name: Smoke test
         run: |
           docker run -d --name accelerator -p 8050:8050 \

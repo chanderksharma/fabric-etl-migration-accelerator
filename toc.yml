@@ -42,6 +42,8 @@
       href: docs/Guides/pypi-packages.md
 - name: Delivery and Operations
   items:
+    - name: Scale-Out Deployment
+      href: docs/Guides/scale-out-deployment.md
     - name: Fabric CI/CD Setup
       href: docs/Guides/fabric-ci-cd-setup.md
     - name: Deployment Strategy

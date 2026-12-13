@@ -61,6 +61,9 @@ def test_python_lock_inputs_mirror_pyproject_dependencies() -> None:
     assert _requirement_lines(ROOT / "requirements" / "dev.in") == set(
         root["project"]["optional-dependencies"]["dev"]
     )
+    assert _requirement_lines(ROOT / "requirements" / "scale-out.in") == set(
+        root["project"]["optional-dependencies"]["scale-out"]
+    )
 
 
 def test_ci_installs_third_party_python_packages_from_hash_locks() -> None:
@@ -74,9 +77,13 @@ def test_ci_installs_third_party_python_packages_from_hash_locks() -> None:
         assert '-e ".[dev]"' not in content
         assert "install --no-cache-dir pip-audit" not in content
     assert "--require-hashes --no-deps -r /tmp/requirements/runtime.txt" in dockerfile
+    assert "--require-hashes --no-deps -r /tmp/requirements/scale-out.txt" in dockerfile
     assert "pip install --no-cache-dir --no-index --no-deps" in dockerfile
     assert dockerfile.count("FROM python:3.12-slim@sha256:") == 2
-    assert "!requirements/runtime.txt" in (ROOT / ".dockerignore").read_text(encoding="utf-8")
+    dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+    assert "!requirements/runtime.txt" in dockerignore
+    assert "!requirements/scale-out.txt" in dockerignore
+    assert "foreach ($lock in 'runtime', 'dev', 'tools', 'scale-out')" in github_ci
 
 
 def test_hatchling_builds_pin_supported_tomlkit() -> None:

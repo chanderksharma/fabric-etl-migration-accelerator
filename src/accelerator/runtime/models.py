@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -13,6 +14,21 @@ from etl_target_fabric.compilers.alteryx import Candidate, Target
 
 RunState = Literal["queued", "running", "completed", "failed", "cancelled"]
 RoutingBasis = Literal["static_mapping", "compiler_confirmed"]
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimedWork:
+    """A run or generation job a worker holds under fencing ``epoch``."""
+
+    kind: Literal["run", "generation_job"]
+    identity: str
+    epoch: int
+    run_id: str
+    target: Target | None = None
+
+    @property
+    def key(self) -> str:
+        return self.identity if self.kind == "run" else f"job:{self.identity}"
 
 
 class SnapshotPreview(DiscoverySummaryResponse):

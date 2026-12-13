@@ -2,6 +2,7 @@
 
 import io
 import re
+import time
 from collections.abc import Iterator
 from email.message import Message
 from pathlib import Path
@@ -18,6 +19,11 @@ from accelerator.delivery import base as delivery_base
 from accelerator.delivery.base import DeploymentDispatchError, http_json_request
 from accelerator.runtime.models import RunStatus
 from accelerator.server.api import CONTENT_SECURITY_POLICY, app
+from accelerator.server.csrf import (
+    TOKEN_TTL_SECONDS,
+    issue_session_token,
+    session_token_expiry,
+)
 from accelerator.server.schemas import DevSelection
 
 TEMPLATES = Path(api_module.__file__).parents[1] / "ui" / "templates"
@@ -336,3 +342,36 @@ def test_provider_error_bodies_are_truncated_and_redacted(
     assert "[REDACTED]" in message
     excerpt = message.split("(422): ", 1)[1]
     assert len(excerpt) <= 203
+
+
+def test_signed_session_tokens_work_on_every_replica_until_they_expire(
+    monkeypatch: pytest.MonkeyPatch, fake_service: Any, request: pytest.FixtureRequest
+) -> None:
+    secret = "replica-shared-secret-of-32-bytes!"
+    other_replica = issue_session_token(secret)
+    process_token = app.state.csrf_token
+    request.addfinalizer(lambda: setattr(app.state, "csrf_token", process_token))
+
+    def missing(snapshot: str) -> Any:
+        raise KeyError(snapshot)
+
+    fake_service.create_run = missing
+
+    def post(token: str) -> int:
+        return (
+            _client(**{"x-accelerator-token": token})
+            .post("/api/runs", json={"snapshot_id": "a" * 64})
+            .status_code
+        )
+
+    assert post(other_replica) == 403
+    monkeypatch.setenv("ACCELERATOR_SESSION_SECRET", secret)
+    assert post(other_replica) == 404
+    issued = _client().get("/api/session").json()["token"]
+    assert session_token_expiry(issued, secret) is not None
+    assert post(issued) == 404
+
+    tampered = other_replica[:-2] + ("A" if other_replica[-2] != "A" else "B") + other_replica[-1]
+    expired = issue_session_token(secret, now=time.time() - 2 * TOKEN_TTL_SECONDS)
+    forged = issue_session_token("a-different-secret-of-32-bytes!!!")
+    assert [post(token) for token in (tampered, expired, forged, "")] == [403, 403, 403, 403]

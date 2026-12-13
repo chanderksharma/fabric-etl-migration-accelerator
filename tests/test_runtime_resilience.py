@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
+import os
 import sqlite3
+import threading
 import time
-from collections.abc import Callable
-from contextlib import closing
+from collections.abc import Callable, Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -16,9 +20,17 @@ from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from accelerator.cli.app import app as cli_app
+from accelerator.runtime.models import ClaimedWork
 from accelerator.runtime.runs import MAX_RUN_ATTEMPTS, RunService
 from accelerator.runtime.store import LATEST_SCHEMA_VERSION, RunStore
 from accelerator.server.api import app
+from accelerator.server.worker import (
+    RetentionLeadership,
+    WorkerLoop,
+    collect_garbage,
+    heartbeat_fresh,
+    serve_worker,
+)
 from accelerator.settings import Settings, configure_logging
 from accelerator.targets import create_default_target_registry
 from etl_migration_core.contracts.ir import (
@@ -224,21 +236,23 @@ def test_worker_loop_survives_a_run_that_raises(
         snapshot = service.preview(SAMPLE).snapshot_id
         poison = service.create_run(snapshot)
         healthy = service.create_run(snapshot)
-        original = service.execute
+        original = service.execute_claimed
 
-        def execute(identity: str) -> None:
-            if identity == poison.id:
+        def execute_claimed(work: ClaimedWork) -> None:
+            if work.identity == poison.id:
                 raise RuntimeError("worker exploded")
-            original(identity)
+            original(work)
 
-        monkeypatch.setattr(service, "execute", execute)
+        monkeypatch.setattr(service, "execute_claimed", execute_claimed)
         monkeypatch.setattr(app.state, "run_service", service, raising=False)
         with TestClient(app, base_url="http://127.0.0.1"):
             deadline = time.monotonic() + 30
             while service.get_run(healthy.id).status != "completed":
                 assert time.monotonic() < deadline, "a failing run starved the worker loop"
                 time.sleep(0.1)
-            assert service.get_run(poison.id).status == "queued"
+            # The crashed claim keeps its lease; another claim resumes it once that expires.
+            assert service.get_run(poison.id).status == "running"
+            assert poison.id not in service.pending()
 
 
 def test_store_connections_honor_the_thirty_second_busy_timeout(tmp_path: Path) -> None:
@@ -663,3 +677,109 @@ def test_ci_dispatchers_implement_shared_protocol() -> None:
     assert github.provider_id == "github"
     assert gitlab.provider_id == "gitlab"
 
+
+
+def test_standalone_worker_drains_then_hands_back_unfinished_claims(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings(state_dir=tmp_path / "state", worker_concurrency=2, gc_interval_hours=0)
+    release, finished = threading.Event(), threading.Event()
+    with RunService(settings.state_dir) as service:
+        snapshot = service.preview(SAMPLE).snapshot_id
+        slow = service.create_run(snapshot)
+
+        def execute_claimed(_work: ClaimedWork) -> None:
+            release.wait(30)
+            finished.set()
+
+        monkeypatch.setattr(service, "execute_claimed", execute_claimed)
+
+        async def main() -> list[ClaimedWork]:
+            started: list[WorkerLoop] = []
+            task = asyncio.create_task(
+                serve_worker(
+                    settings,
+                    service=service,
+                    drain_seconds=0.2,
+                    install_signal_handlers=False,
+                    started=started.append,
+                )
+            )
+            deadline = time.monotonic() + 30
+            while not (started and started[0].in_flight):
+                assert time.monotonic() < deadline, "the worker never claimed the run"
+                await asyncio.sleep(0.05)
+            started[0].stop()
+            return await task
+
+        try:
+            unfinished = asyncio.run(main())
+            assert [(work.kind, work.identity, work.epoch) for work in unfinished] == [
+                ("run", slow.id, 1)
+            ]
+            # The lease is handed back, so another worker resumes the run immediately.
+            assert slow.id in service.pending()
+            assert heartbeat_fresh(settings.state_dir, 60)
+        finally:
+            release.set()
+            finished.wait(30)
+        assert service.claim_work(1)[0].epoch == 2
+
+
+def test_scheduled_retention_runs_only_where_the_fleet_lock_is_held() -> None:
+    calls: list[str] = []
+
+    class _Service:
+        closed = False
+
+        def __init__(self, owner: bool) -> None:
+            self._owner = owner
+
+        @contextmanager
+        def exclusive(self, name: str) -> Iterator[bool]:
+            calls.append(name)
+            yield self._owner
+
+        def collect_garbage(self, **_options: object) -> None:
+            calls.append("collected")
+
+    collect_garbage(cast(RunService, _Service(owner=False)), Settings())
+    collect_garbage(cast(RunService, _Service(owner=True)), Settings())
+    assert calls == ["retention", "retention", "collected"]
+
+    # The periodic schedule keeps the lock once won, so one worker in a fleet runs it.
+    calls.clear()
+    leadership = RetentionLeadership()
+    leader = cast(RunService, _Service(owner=True))
+    collect_garbage(leader, Settings(), leadership)
+    collect_garbage(leader, Settings(), leadership)
+    leadership.release()
+    assert calls == ["retention", "collected", "collected"]
+
+
+def test_db_commands_migrate_and_report_the_schema(tmp_path: Path) -> None:
+    runner = CliRunner()
+    state = str(tmp_path / "state")
+
+    migrated = runner.invoke(cli_app, ["db", "migrate", "--state-dir", state])
+    status = runner.invoke(cli_app, ["db", "status", "--state-dir", state])
+
+    assert migrated.exit_code == 0, migrated.output
+    assert json.loads(migrated.output.splitlines()[0]) == {
+        "backend": "sqlite",
+        "schema_version": LATEST_SCHEMA_VERSION,
+    }
+    assert status.exit_code == 0, status.output
+    assert json.loads(status.output.splitlines()[0])["required_version"] == LATEST_SCHEMA_VERSION
+
+
+def test_worker_healthcheck_reads_the_heartbeat(tmp_path: Path) -> None:
+    runner = CliRunner()
+    arguments = ["worker", "--healthcheck", "--state-dir", str(tmp_path)]
+
+    assert runner.invoke(cli_app, arguments).exit_code == 1
+    (tmp_path / "worker-heartbeat").touch()
+    assert runner.invoke(cli_app, arguments).exit_code == 0
+    stale = time.time() - 600
+    os.utime(tmp_path / "worker-heartbeat", (stale, stale))
+    assert runner.invoke(cli_app, arguments).exit_code == 1

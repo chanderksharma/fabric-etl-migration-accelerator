@@ -1,0 +1,14 @@
+# Runtime plus `[project.optional-dependencies].scale-out` of the root pyproject.toml:
+# the PostgreSQL state backend and the Azure Blob Storage object backend used by
+# scaled-out API and worker replicas. The container image installs this lock after
+# runtime.txt so one image serves every role. Keep each scale-out line identical to the
+# specifier in pyproject.toml (tests/test_project_configuration.py enforces this).
+#
+# Regenerate requirements/scale-out.txt on Windows with Python 3.12 after runtime.txt:
+#   pip-compile --no-header --generate-hashes --allow-unsafe --strip-extras --output-file requirements/scale-out.txt requirements/scale-out.in
+-c runtime.txt
+-r runtime.in
+azure-identity>=1.19,<2
+azure-storage-blob>=12.23,<13
+psycopg[binary]>=3.2,<4
+psycopg-pool>=3.2,<4

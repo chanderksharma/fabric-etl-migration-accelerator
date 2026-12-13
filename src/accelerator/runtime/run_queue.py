@@ -9,7 +9,6 @@ and run time limits; the lease is renewed while the batch waits.
 from __future__ import annotations
 
 import logging
-import sqlite3
 import time
 import uuid
 from collections.abc import Callable
@@ -22,6 +21,7 @@ from accelerator.runtime.assessment_service import (
     AssessmentService,
     neutral_estate,
 )
+from accelerator.runtime.db import DB_ERRORS
 from accelerator.runtime.limits import ensure_free_space
 from accelerator.runtime.models import Run, SnapshotPreview, WorkflowAssignment
 from accelerator.runtime.principal import current_principal
@@ -213,12 +213,26 @@ class RunQueue:
             identity, max_attempts=MAX_RUN_ATTEMPTS, lease_seconds=LEASE_SECONDS
         )
 
+    def claim_next(self, limit: int) -> list[tuple[str, int]]:
+        """Claim up to ``limit`` of the oldest queued or expired runs for this worker."""
+        return self._context.repository.claim_next_runs(
+            limit, max_attempts=MAX_RUN_ATTEMPTS, lease_seconds=LEASE_SECONDS
+        )
+
+    def release(self, identity: str, epoch: int) -> bool:
+        return self._context.repository.release_run(identity, epoch)
+
     def execute(self, identity: str) -> None:
         """Assess a claimed run, binding its ID to every log record written while it runs."""
         with bind_log_context(run_id=identity):
             epoch = self.claim(identity)
             if epoch is None:
                 return
+            self._execute_claimed(identity, epoch)
+
+    def execute_claimed(self, identity: str, epoch: int) -> None:
+        """Assess a run this worker already claimed under ``epoch``."""
+        with bind_log_context(run_id=identity):
             self._execute_claimed(identity, epoch)
 
     def _execute_claimed(self, identity: str, epoch: int) -> None:
@@ -245,7 +259,7 @@ class RunQueue:
                 return
             self._commit(identity, epoch, run, snapshot, outcomes, started, verified)
         except Exception as error:
-            expected = isinstance(error, OSError | ValueError | KeyError | sqlite3.Error)
+            expected = isinstance(error, (OSError, ValueError, KeyError, *DB_ERRORS))
             if not expected:
                 logger.exception("Run %s failed unexpectedly", identity)
             message = redact(str(error) if expected else f"Unexpected {fault_detail(error)}")

@@ -9,6 +9,7 @@ from accelerator import __version__
 from accelerator.intake.uploads import BoundedUploadRoute
 from accelerator.runtime import metrics
 from accelerator.server.dependencies import logger, plugin_host, run_service
+from accelerator.server.readiness import failed_readiness_checks
 from accelerator.settings import Settings, internal_error_detail
 
 router = APIRouter(route_class=BoundedUploadRoute)
@@ -45,10 +46,12 @@ def prometheus_metrics() -> PlainTextResponse:
 
 @router.get("/readyz")
 def readiness() -> dict[str, object]:
-    """Verify run-store reachability and plugin catalog health."""
+    """Verify the state database (reachable, current schema), plugins, and registered checks."""
     try:
-        with run_service()._connection() as connection:
+        service = run_service()
+        with service._connection() as connection:
             connection.execute("SELECT 1").fetchone()
+        service.check_ready()
         catalog = plugin_host().catalog()
     except Exception as error:
         logger.exception("Readiness check failed")
@@ -59,6 +62,11 @@ def readiness() -> dict[str, object]:
         raise HTTPException(
             status_code=503,
             detail=f"{catalog.failed_count} plugin(s) failed to load",
+        )
+    if failed := failed_readiness_checks():
+        raise HTTPException(
+            status_code=503,
+            detail=internal_error_detail(f"Not ready: {', '.join(failed)} unavailable"),
         )
     return {
         "status": "ready",

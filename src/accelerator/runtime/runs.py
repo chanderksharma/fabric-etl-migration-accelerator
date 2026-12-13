@@ -8,7 +8,6 @@ Persistence lives in ``repository``; behaviour in ``run_reader``, ``run_queue``,
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
-from sqlite3 import Connection
 from typing import BinaryIO, Self
 
 from accelerator.runtime.artifact_service import ArtifactService
@@ -16,12 +15,14 @@ from accelerator.runtime.artifacts import artifact_path as _artifact_path
 from accelerator.runtime.assessment_service import AssessmentService, ParsedWorkflowCache
 from accelerator.runtime.audit import AuditEventPage, AuditLog
 from accelerator.runtime.capacity import CapacityService
+from accelerator.runtime.db import StateConfig, StateConnection, WorkListener
 from accelerator.runtime.exports import assessment_csv
 from accelerator.runtime.feature_flag_service import FeatureFlagService
 from accelerator.runtime.features import FeatureFlags
 from accelerator.runtime.generation_service import GenerationService
 from accelerator.runtime.models import (
     ArtifactPublication,
+    ClaimedWork,
     GenerationJob,
     Run,
     RunStatus,
@@ -29,6 +30,8 @@ from accelerator.runtime.models import (
     SnapshotPreview,
     WorkflowAssignment,
 )
+from accelerator.runtime.objects import ObjectStore, object_store_from_settings
+from accelerator.runtime.objects.gc import collect_object_garbage
 from accelerator.runtime.pricing_config import PricingConfigService
 from accelerator.runtime.publications import PublicationService
 from accelerator.runtime.run_context import RunContext
@@ -101,12 +104,16 @@ class RunService:
         max_parallel_items: int = DEFAULT_MAX_PARALLEL_ITEMS,
         max_queued: int = DEFAULT_MAX_QUEUED,
         min_free_bytes: int = DEFAULT_MIN_FREE_BYTES,
+        state: StateConfig | None = None,
+        objects: ObjectStore | None = None,
+        object_cache_dir: Path | None = None,
     ) -> None:
         self._context = context = RunContext.create(
             root, artifact_root, source_registry, pricing_registry,
             item_timeout_seconds=item_timeout_seconds, run_timeout_seconds=run_timeout_seconds,
             max_parallel_items=max_parallel_items, max_queued=max_queued,
-            min_free_bytes=min_free_bytes,
+            min_free_bytes=min_free_bytes, state=state, objects=objects,
+            object_cache_dir=object_cache_dir,
         )
         self._store = context.store
         self.database = context.store.database
@@ -124,7 +131,10 @@ class RunService:
         self._queue = RunQueue(context, self._reader, self._assessments, self._parsed.parse)
         self._generation = GenerationService(context, self._reader, self._parsed)
         self._artifacts = ArtifactService(
-            context, self._reader, self._generation, PublicationService(root)
+            context,
+            self._reader,
+            self._generation,
+            PublicationService(root, context.objects.publications if context.objects else None),
         )
 
     @classmethod
@@ -139,6 +149,8 @@ class RunService:
             max_parallel_items=settings.max_parallel_items,
             max_queued=settings.max_queued,
             min_free_bytes=settings.min_free_bytes,
+            state=StateConfig.from_settings(settings),
+            objects=object_store_from_settings(settings),
         )
 
     @property
@@ -148,6 +160,16 @@ class RunService:
 
     def audit_events(self, *, limit: int = 100, offset: int = 0) -> AuditEventPage:
         return self._context.audit.page(limit=limit, offset=offset)
+
+    @property
+    def object_store(self) -> ObjectStore | None:
+        """The shared snapshot and publication store; ``None`` when files stay local."""
+        return self._context.objects.store if self._context.objects else None
+
+    def check_objects_ready(self) -> None:
+        """Raise unless the shared object store (when configured) is reachable."""
+        if self._context.objects is not None:
+            self._context.objects.store.check()
 
     @property
     def closed(self) -> bool:
@@ -163,8 +185,24 @@ class RunService:
         """Return the active pricing provider registry."""
         return self._context.pricing_registry
 
-    def _connection(self) -> AbstractContextManager[Connection]:
+    def _connection(self) -> AbstractContextManager[StateConnection]:
         return self._store.connection()
+
+    @property
+    def state_backend(self) -> str:
+        return self._store.backend.name
+
+    def check_ready(self) -> None:
+        """Raise unless the state database answers at the expected schema version."""
+        self._store.check_ready()
+
+    def exclusive(self, name: str) -> AbstractContextManager[bool]:
+        """Fleet-wide try-lock (PostgreSQL advisory lock); always held on SQLite."""
+        return self._store.exclusive(name)
+
+    def work_listener(self) -> WorkListener | None:
+        """Cross-replica queued-work notifications; ``None`` where polling is all there is."""
+        return self._store.work_listener()
 
     def __enter__(self) -> Self:
         if self.closed:
@@ -182,8 +220,13 @@ class RunService:
         self, *, max_age_days: float = 30, max_cache_bytes: int = 512 * 1024 * 1024, dry_run: bool
     ) -> GarbageReport:
         """Apply the retention policy; ``artifact_root`` holds per-workflow output, untouched."""
-        return self._context.repository.collect_garbage(
+        report = self._context.repository.collect_garbage(
             max_age_days=max_age_days, max_cache_bytes=max_cache_bytes, dry_run=dry_run
+        )
+        if self._context.objects is None:
+            return report
+        return collect_object_garbage(
+            self._context.objects, self._store.connection, report, dry_run=dry_run
         )
 
     def feature_flags(self) -> FeatureFlags:
@@ -235,6 +278,37 @@ class RunService:
 
     def execute(self, identity: str) -> None:
         self._queue.execute(identity)
+
+    def claim_work(self, limit: int) -> list[ClaimedWork]:
+        """Claim up to ``limit`` runs, then generation jobs, oldest first, for this worker."""
+        if limit <= 0:
+            return []
+        work = [
+            ClaimedWork("run", identity, epoch, identity)
+            for identity, epoch in self._queue.claim_next(limit)
+        ]
+        if len(work) < limit:
+            work.extend(
+                ClaimedWork("generation_job", job_id, epoch, run_id, target)
+                for job_id, run_id, target, epoch in self._generation.claim_next_generation_jobs(
+                    limit - len(work)
+                )
+            )
+        return work
+
+    def execute_claimed(self, work: ClaimedWork) -> None:
+        if work.kind == "run":
+            self._queue.execute_claimed(work.identity, work.epoch)
+        elif work.target is not None:
+            self._generation.execute_claimed_generation_job(
+                work.identity, work.run_id, work.target, work.epoch
+            )
+
+    def release_claimed(self, work: ClaimedWork) -> bool:
+        """Expire a claim now so another worker can take it (graceful shutdown)."""
+        if work.kind == "run":
+            return self._queue.release(work.identity, work.epoch)
+        return self._context.repository.release_generation_job(work.identity, work.epoch)
 
     def cancel(self, identity: str, *, include_result: bool = True) -> Run:
         return self._queue.cancel(identity, include_result=include_result)

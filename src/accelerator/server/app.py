@@ -37,6 +37,7 @@ from accelerator.server.auth import (
     match_route,
     request_policy,
 )
+from accelerator.server.csrf import current_session_token, session_token_valid
 from accelerator.server.dependencies import (
     logger,
     new_run_service,
@@ -44,6 +45,7 @@ from accelerator.server.dependencies import (
     run_service,
     target_registry,
 )
+from accelerator.server.readiness import readiness_checks, register_readiness_check
 from accelerator.server.routes import (
     admin,
     capacity,
@@ -54,7 +56,7 @@ from accelerator.server.routes import (
     runs,
     targets,
 )
-from accelerator.server.worker import collect_garbage_periodically, resume_pending
+from accelerator.server.worker import WorkerLoop, collect_garbage_periodically, start_listener
 from accelerator.settings import Settings, bind_log_context, configure_logging
 from accelerator.ui.router import STATIC_DIR as UI_STATIC_DIR
 from accelerator.ui.router import create_ui_router
@@ -62,6 +64,7 @@ from accelerator.ui.router import create_ui_router
 load_dotenv()
 
 _REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+WORKER_STOP_TIMEOUT_SECONDS = 60.0
 DESKTOP_TOKEN_COOKIE = "accelerator-desktop-token"
 API_ROUTERS: tuple[APIRouter, ...] = (
     health.router,
@@ -75,38 +78,62 @@ API_ROUTERS: tuple[APIRouter, ...] = (
 )
 
 
+def _no_listener() -> None:
+    """Nothing to stop: this process runs no worker, or its backend only polls."""
+
+
 @asynccontextmanager
 async def lifespan(api: FastAPI) -> AsyncIterator[None]:
     settings = Settings.from_environment()
     configure_logging(settings)
+    if not settings.runs_api:
+        raise RuntimeError(
+            "ACCELERATOR_ROLE=worker does not serve HTTP; start worker replicas with "
+            "`tool worker`"
+        )
     for warning in authentication_warnings(settings):
         logger.warning(warning)
     if not hasattr(api.state, "run_service") or api.state.run_service.closed:
         api.state.run_service = new_run_service()
-    concurrency = settings.worker_concurrency
-    executor = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="accelerator")
-    wakeup = asyncio.Event()
-    api.state.worker_wakeup = wakeup
-    api.state.worker_loop = asyncio.get_running_loop()
-    worker = asyncio.create_task(resume_pending(api, executor, concurrency, wakeup))
-    collector = (
-        asyncio.create_task(collect_garbage_periodically(api, settings))
-        if settings.gc_interval_hours > 0
-        else None
-    )
+    api.state.readiness_checks = readiness_checks
+    worker: WorkerLoop | None = None
+    worker_task: asyncio.Task[None] | None = None
+    executor: ThreadPoolExecutor | None = None
+    collector: asyncio.Task[None] | None = None
+    stop_listening: Callable[[], None] = _no_listener
+    if settings.runs_workers:
+        concurrency = settings.worker_concurrency
+        executor = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="accelerator")
+        wakeup = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        api.state.worker_wakeup = wakeup
+        api.state.worker_loop = loop
+        worker = WorkerLoop(lambda: api.state.run_service, executor, concurrency, wakeup)
+        worker_task = asyncio.create_task(worker.run())
+        stop_listening = start_listener(api.state.run_service, loop, wakeup)
+        if settings.gc_interval_hours > 0:
+            collector = asyncio.create_task(
+                collect_garbage_periodically(lambda: api.state.run_service, settings)
+            )
+    else:
+        logger.info("API-only replica (ACCELERATOR_ROLE=api): `tool worker` runs the queue")
     try:
         yield
     finally:
         api.state.worker_wakeup = None
         api.state.worker_loop = None
-        worker.cancel()
-        with suppress(asyncio.CancelledError, Exception):
-            await worker
+        if worker is not None and worker_task is not None:
+            # Stop claiming instead of cancelling, so no claim is lost mid-flight.
+            worker.stop()
+            with suppress(asyncio.CancelledError, Exception):
+                await asyncio.wait_for(worker_task, timeout=WORKER_STOP_TIMEOUT_SECONDS)
         if collector is not None:
             collector.cancel()
             with suppress(asyncio.CancelledError, Exception):
                 await collector
-        await run_in_threadpool(executor.shutdown, wait=True)
+        await run_in_threadpool(stop_listening)
+        if executor is not None:
+            await run_in_threadpool(executor.shutdown, wait=True)
         intake.shutdown_dialog_executor()
         api.state.run_service.close()
 
@@ -115,6 +142,8 @@ app = FastAPI(title="Alteryx to Fabric Accelerator", version=__version__, lifesp
 app.router.route_class = BoundedUploadRoute
 app.state.csrf_token = secrets.token_urlsafe(32)
 dependencies.bind_app(app)
+# Shared snapshot/publication store (Azure Blob); a no-op with local object storage.
+register_readiness_check("object_store", lambda: run_service().check_objects_ready())
 
 
 def _extract_host(host_header: str) -> str:
@@ -260,15 +289,17 @@ async def local_origin_guard(
             )
         # Credentials a browser cannot attach cross-site (bearer, desktop header) identify
         # non-browser clients; any browser-originated or unauthenticated mutation needs the
-        # per-process session token.
+        # session token: this process's, or with a session secret, one any replica signed.
+        current_session_token(app.state, settings.session_secret)
         trusted_client = (bearer_authenticated or desktop_header_authenticated) and not origin
         if (
             request.method not in {"GET", "HEAD"}
             and (origin or protected_path)
             and not trusted_client
-            and not secrets.compare_digest(
-                request.headers.get("x-accelerator-token", "").encode(),
-                app.state.csrf_token.encode(),
+            and not session_token_valid(
+                request.headers.get("x-accelerator-token", ""),
+                app.state,
+                settings.session_secret,
             )
         ):
             return Response(

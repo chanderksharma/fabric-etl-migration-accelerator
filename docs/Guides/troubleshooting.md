@@ -41,6 +41,24 @@ Common issues and resolutions across local intake, code generation, and Microsof
 | Who cancelled a run, published, dispatched a deployment, or changed features or pricing | Each of these is appended to the `audit_events` table | Open `GET /api/admin/audit?limit=&offset=` (newest first). `actor` is `local`, `desktop`, or `server-token` from the deployment mode, and `request_id` matches the `X-Request-ID` response header and JSON log field. |
 | `Unsupported run database schema version` | The state directory was written by a newer release | Use the newer release, or point `ACCELERATOR_STATE_DIR` at a new directory. |
 
+## Scale-out: PostgreSQL State, API and Worker Replicas
+
+These apply when `ACCELERATOR_STATE_BACKEND=postgres` (see [Scale-out deployment](scale-out-deployment.md)). Local, desktop, and single-server installations keep SQLite and are unaffected.
+
+| Symptom | Cause | Resolution |
+| --- | --- | --- |
+| API or worker exits at startup with `The PostgreSQL state schema is at version N but this build needs M` | The database has not been migrated for this release. Replicas never migrate implicitly. | Run `tool db migrate` once (it is safe to run from several replicas: an advisory lock serializes it and each step is idempotent), then restart. Alternatively set `ACCELERATOR_DB_AUTO_MIGRATE=true` on one replica. `tool db status` prints the applied and required versions and exits 1 when a migration is pending. |
+| Startup fails with `newer than this build supports` | A newer release already migrated the database | Roll forward the image; older replicas cannot run against a newer schema. |
+| Startup fails with `needs the scale-out extra` | The image or environment lacks psycopg | Install `fabric-etl-migration-accelerator[scale-out]` (the container image already does). |
+| `/readyz` returns `503 Not ready` on an API replica | The database is unreachable, the schema version does not match, a plugin failed, or a registered check (such as the object store) failed | The response carries a request ID; the replica log names the failing check and the underlying error. `/livez` stays `200` so the replica is not restarted for a dependency outage. |
+| Runs stay `queued` behind API replicas | `ACCELERATOR_ROLE=api` replicas never execute work | Run at least one `tool worker` replica (`ACCELERATOR_ROLE=worker`) against the same database and object store. Workers wake on `LISTEN accelerator_work` notifications and also poll every two seconds. |
+| A run stays `running` after its worker was killed | The claim keeps its five-minute lease until it expires | Nothing to fix: another worker reclaims it when the lease expires, and the fencing epoch discards anything the old worker writes. A worker stopped with SIGTERM or Ctrl+C waits `--drain-seconds` (default 25) for in-flight work, then hands the remaining leases back immediately. Five interrupted attempts fail the run. |
+| `uvicorn` refuses to start with `ACCELERATOR_ROLE=worker does not serve HTTP` | Worker replicas are started with `tool worker`, not the API server | Use `tool worker` for worker replicas, and `tool worker --healthcheck` (exit 0 while the heartbeat file in the state directory is fresh) as their container health probe. |
+| Only one worker logs `Retention pass`, others log `Retention pass skipped` | Expected. The first worker to win the `retention` advisory lock keeps it and prunes for the whole fleet every `ACCELERATOR_GC_INTERVAL_HOURS`. | Nothing to fix. When that worker stops, another takes over at its next interval. |
+| Browser mutations behind a load balancer return `403 Browser session token is required` | Replicas issue different per-process session tokens | Set the same `ACCELERATOR_SESSION_SECRET` (at least 32 bytes) on every API replica. Tokens are then HMAC-signed with a 12-hour lifetime and accepted by any replica; reload the page after the secret changes. |
+| Connection fails with `unsupported startup parameter: options`, or workers never wake on new work | `ACCELERATOR_DATABASE_URL` points at a transaction-pooling proxy such as PgBouncer (Azure port 6432). The accelerator sets `statement_timeout` at connect and relies on session advisory locks and `LISTEN`. | Connect directly to the server (port 5432); the accelerator pools its own connections. |
+| Too many database connections | Each replica opens up to `ACCELERATOR_DB_POOL_SIZE` pooled connections plus one for notifications and one for the retention lock | Lower `ACCELERATOR_DB_POOL_SIZE` or raise the server's connection limit. Sessions are named `accelerator-<role>-<instance>` in `pg_stat_activity` (`ACCELERATOR_INSTANCE_ID`, default the host name). |
+
 ## Code Generation and Readiness
 
 | Symptom | Cause | Resolution |

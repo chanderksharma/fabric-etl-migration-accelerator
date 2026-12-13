@@ -1,13 +1,24 @@
 """Command-line entry point."""
 
+import asyncio
 import json
+import logging
+import os
 from dataclasses import replace
 from pathlib import Path
 from typing import Annotated, Literal
 
 import typer
 
+from accelerator.runtime.db import (
+    DB_ERRORS,
+    LATEST_SCHEMA_VERSION,
+    StateConfig,
+    applied_schema_version,
+)
 from accelerator.runtime.runs import RunService
+from accelerator.runtime.store import RunStore
+from accelerator.server.worker import DEFAULT_DRAIN_SECONDS, heartbeat_fresh, serve_worker
 from accelerator.settings import DEFAULT_STATE_DIR, Settings, configure_logging
 from accelerator.targets import create_default_target_registry
 from etl_migration_core.host import PluginHost
@@ -19,6 +30,11 @@ from etl_target_fabric.application import FabricAssessmentApplication as Assessm
 from etl_target_fabric.compilers.alteryx import Target
 
 app = typer.Typer(no_args_is_help=True)
+db_app = typer.Typer(no_args_is_help=True, help="Manage the run state database schema.")
+app.add_typer(db_app, name="db")
+DEFAULT_HEARTBEAT_MAX_AGE_SECONDS = 60.0
+# Startup and connection failures reported as a one-line message with exit code 2.
+_STATE_ERRORS: tuple[type[Exception], ...] = (OSError, RuntimeError, ValueError, *DB_ERRORS)
 
 StateDirOption = Annotated[
     Path,
@@ -230,6 +246,85 @@ def collect_garbage(
     except (OSError, ValueError) as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(code=2) from error
+
+
+@app.command("worker")
+def run_worker(
+    state_dir: StateDirOption = DEFAULT_STATE_DIR,
+    drain_seconds: Annotated[
+        float,
+        typer.Option(min=0, help="On SIGTERM, wait this long for in-flight work to finish"),
+    ] = DEFAULT_DRAIN_SECONDS,
+    healthcheck: Annotated[
+        bool,
+        typer.Option(
+            "--healthcheck",
+            help="Exit 0 if a worker using this state directory looped recently, else 1",
+        ),
+    ] = False,
+    max_age: Annotated[
+        float, typer.Option(min=1, help="Heartbeat age limit for --healthcheck, in seconds")
+    ] = DEFAULT_HEARTBEAT_MAX_AGE_SECONDS,
+) -> None:
+    """Run queued assessments and generation jobs without serving HTTP.
+
+    Scale workers independently of API replicas (ACCELERATOR_ROLE=worker). SIGINT or SIGTERM
+    stops claiming, lets in-flight work finish for --drain-seconds, then hands the rest
+    back to the queue for another worker.
+    """
+    if healthcheck:
+        raise typer.Exit(code=0 if heartbeat_fresh(state_dir, max_age) else 1)
+    try:
+        settings = replace(Settings.from_environment(), state_dir=state_dir)
+        if not settings.runs_workers:
+            raise ValueError("ACCELERATOR_ROLE=api does not run workers; use role worker or all")
+        unfinished = asyncio.run(serve_worker(settings, drain_seconds=drain_seconds))
+    except _STATE_ERRORS as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    if unfinished:
+        # Their threads cannot be interrupted and the leases are already handed back:
+        # leave without joining them.
+        logging.shutdown()
+        os._exit(0)
+
+
+@db_app.command("migrate")
+def db_migrate(state_dir: StateDirOption = DEFAULT_STATE_DIR) -> None:
+    """Apply pending state schema migrations; safe to run from several replicas at once."""
+    try:
+        settings = replace(Settings.from_environment(), state_dir=state_dir)
+        store = RunStore(state_dir, state=StateConfig.from_settings(settings), migrate=True)
+        try:
+            version = store.schema_version()
+        finally:
+            store.close()
+    except _STATE_ERRORS as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    typer.echo(json.dumps({"backend": settings.state_backend, "schema_version": version}))
+
+
+@db_app.command("status")
+def db_status(state_dir: StateDirOption = DEFAULT_STATE_DIR) -> None:
+    """Report the applied schema version; exit 1 when `tool db migrate` is needed."""
+    try:
+        settings = replace(Settings.from_environment(), state_dir=state_dir)
+        version = applied_schema_version(StateConfig.from_settings(settings), state_dir)
+    except _STATE_ERRORS as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    typer.echo(
+        json.dumps(
+            {
+                "backend": settings.state_backend,
+                "schema_version": version,
+                "required_version": LATEST_SCHEMA_VERSION,
+            }
+        )
+    )
+    if version != LATEST_SCHEMA_VERSION:
+        raise typer.Exit(code=1)
 
 
 @app.command("targets")

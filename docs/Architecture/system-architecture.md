@@ -190,6 +190,40 @@ without it loads with a warning in local and desktop mode but is rejected in
 server mode unless it is first-party. See
 [ADR-002](ADR-002-plugin-contract-v2.md) for the trust policy.
 
+## Scale-out topology
+
+One image runs in three shapes. The single-host shape (`ACCELERATOR_ROLE=all`, SQLite,
+`ACCELERATOR_OBJECT_BACKEND=local`) is the default for local, desktop, and single-server
+installs, and its code paths are unchanged. The scaled-out shape separates roles:
+
+```text
+           HTTPS ingress (HTTP-concurrency autoscale)
+                         |
+             +-----------+-----------+
+             |  api replica  x N     |  ACCELERATOR_ROLE=api: HTTP only
+             +-----------+-----------+
+     state, queue  |           | snapshots, publications (managed identity)
+                   v           v
+        PostgreSQL 16     Azure Blob Storage (private container)
+                   ^           ^
+     claims, leases|           | materialize + SHA-256 verify into a bounded cache
+             +-----+-----------+-----+
+             |  worker replica x M   |  ACCELERATOR_ROLE=worker: queue only
+             +-----------------------+  (KEDA PostgreSQL rule on queued + running work)
+```
+
+`accelerator.runtime.objects` defines the `ObjectStore` protocol (`put_file`,
+`put_bytes`, `get_to_path`, `open_stream`, `read_bytes`, `exists`, `sha256`,
+`delete_prefix`, `list_prefix`, `check`) with two implementations: `LocalObjectStore`
+(keys map onto the state-directory layout) and `AzureBlobObjectStore`. With a shared store,
+`SnapshotManager` records object keys instead of local paths and `local_path(item)`
+materializes a confirmed file into the replica's `ObjectCache` on first use, verifying its
+SHA-256; `PublicationService` uploads artifacts before their manifest and materializes a
+publication before the unchanged local checks and deterministic archive run on it.
+Retention sweeps unreferenced object groups after the relational pass. See
+[Scale-Out Deployment](../Guides/scale-out-deployment.md) for the key layout and the Azure
+Container Apps template.
+
 ## Application module map
 
 The `accelerator` application package (`src/accelerator`) is split by layer. Lower
@@ -197,7 +231,7 @@ layers never import higher ones.
 
 | Layer | Modules | Responsibility |
 | --- | --- | --- |
-| Runtime | `runtime/runs.py` (`RunService` facade), `repository`, `store`, `run_context`, `run_reader`, `run_queue`, `assessment_service`, `generation_service`, `artifact_service`, `capacity`, `pricing_config`, `feature_flag_service`, `exports`, `snapshots`, `targets`, `publications`, `audit`, `metrics`, `limits`, `principal` | Run store, work claims, assessment, generation, artifacts, capacity, and caller scope. `RunService` only delegates; each service shares one `RunContext`. |
+| Runtime | `runtime/runs.py` (`RunService` facade), `repository`, `store`, `run_context`, `run_reader`, `run_queue`, `assessment_service`, `generation_service`, `artifact_service`, `capacity`, `pricing_config`, `feature_flag_service`, `exports`, `snapshots`, `targets`, `publications`, `audit`, `metrics`, `limits`, `principal`, `objects/` (`base`, `local`, `azure_blob`, `cache`, `snapshot_objects`, `publication_objects`, `gc`) | Run store, work claims, assessment, generation, artifacts, capacity, caller scope, and the local or Azure Blob object store for snapshots and publications. `RunService` only delegates; each service shares one `RunContext`. |
 | Intake | `intake/uploads.py`, `intake/sharepoint.py` | Bounded browser-upload staging and SharePoint folder staging, shared by the API and the UI. |
 | UI | `ui/router.py` (`create_ui_router`, `STATIC_DIR`), `ui/routes/` (`portfolio`, `admin`, `intake`, `runs`, `plan`, `technical`, `capacity`, `deployment`), `ui/viewmodels.py`, `ui/dependencies.py`, `ui/templating.py`, `ui/readiness.py`, `ui/graph_svg.py`, `ui/offline_dashboard.py` | Server-rendered Jinja2 + HTMX workbench. Pages receive server services through `UIDependencies` (callables injected by the server), which also holds the shared feature guard and the 404 run lookup. |
 | Server | `server/app.py` (application, middleware, lifespan), `server/api.py` (historical `accelerator.server.api:app` path), `server/routes/` (`health`, `intake`, `plugins`, `admin`, `targets`, `runs`, `capacity`, `deploy`), `server/worker.py`, `server/dependencies.py`, `server/auth.py`, `server/deployment.py`, `server/schemas.py` | HTTP API, authentication and route policies, background worker, and the UI mount. |

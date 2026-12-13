@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import json
 import logging
-import sqlite3
 import threading
 from collections import OrderedDict
 from dataclasses import replace
-from pathlib import Path
 
 from pydantic import TypeAdapter
 
 from accelerator.runtime.capacity import estimate_source_capacity
+from accelerator.runtime.db import DB_ERRORS
 from accelerator.runtime.identity import assessment_cache_key, ir_cache_key, neutral_cache_key
 from accelerator.runtime.models import SnapshotPreview
 from accelerator.runtime.pricing_config import PricingConfigService
@@ -54,6 +53,8 @@ from etl_target_fabric.capacity.model import build_informatica_capacity_profile
 ASSESSMENT_LIST = TypeAdapter(list[WorkflowAssessmentResponse])
 NEUTRAL_LIST = TypeAdapter(list[NeutralAssessmentResponse])
 IR_MEMORY_CACHE_SIZE = 4
+# Infrastructure faults abort a run instead of failing one workflow.
+_INFRASTRUCTURE_ERRORS: tuple[type[Exception], ...] = (*DB_ERRORS, OSError)
 
 # Run lifecycle records keep the logger name operators already filter on.
 logger = logging.getLogger("accelerator.runtime.runs")
@@ -110,7 +111,7 @@ class ParsedWorkflowCache:
         if cached is not None:
             package = EtlPackage.model_validate_json(cached)
         else:
-            path = Path(item.source_path)
+            path = self._context.snapshots.local_path(item)
             detected = registry.detect(path, item.display_path)
             package = registry.parse(path, detected.match)
             repository.cache_put("ir_cache", key, package.model_dump_json())
@@ -123,7 +124,7 @@ class ParsedWorkflowCache:
 
     def alteryx_graph(self, item: WorkflowCandidateResponse) -> WorkflowGraph:
         """Parse an Alteryx workflow once for the Fabric engines and seed the IR cache."""
-        path = Path(item.source_path)
+        path = self._context.snapshots.local_path(item)
         adapter = AlteryxSourceAdapter()
         key = ir_cache_key(self._context.source_registry, item)
         if self._context.repository.cache_has("ir_cache", key):
@@ -167,7 +168,7 @@ class AssessmentService:
                     else [WorkflowAssessmentResponse.model_validate(cached_value)]
                 )
                 return assessments, None, 1
-            path = Path(item.source_path)
+            path = self._context.snapshots.local_path(item)
             if item.source_platform is SourcePlatform.ALTERYX:
                 graph = self._parsed.alteryx_graph(item)
                 assessments = [
@@ -211,7 +212,7 @@ class AssessmentService:
             return assessments, None, 0
         except (WorkflowParseError, ValueError, json.JSONDecodeError) as error:
             return [], f"{item.display_path}: {redact(str(error))}", 0
-        except (sqlite3.Error, OSError):
+        except _INFRASTRUCTURE_ERRORS:
             raise
         except Exception as error:  # noqa: BLE001 - one workflow's fault must not fail the run
             return [], unexpected_failure(item, error), 0
@@ -232,7 +233,7 @@ class AssessmentService:
             return neutral, None
         except (WorkflowParseError, ValueError, json.JSONDecodeError) as error:
             return [], f"{item.display_path}: {redact(str(error))}"
-        except (sqlite3.Error, OSError):
+        except _INFRASTRUCTURE_ERRORS:
             raise
         except Exception as error:  # noqa: BLE001 - one workflow's fault must not fail the run
             return [], unexpected_failure(item, error)
@@ -355,7 +356,7 @@ class AssessmentService:
             if item.source_platform is SourcePlatform.ALTERYX:
                 asset_evidence = [
                     workflow_evidence(
-                        Path(item.source_path),
+                        self._context.snapshots.local_path(item),
                         item.display_path,
                         index,
                         support_classifier=alteryx_support_for,

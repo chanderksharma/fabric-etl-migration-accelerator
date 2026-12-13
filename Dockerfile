@@ -18,8 +18,11 @@ RUN groupadd --system accelerator \
     && useradd --system --gid accelerator --home-dir /app --no-create-home accelerator \
     && mkdir -p /data \
     && chown accelerator:accelerator /app /data
-COPY requirements/runtime.txt /tmp/requirements/runtime.txt
+COPY requirements/runtime.txt requirements/scale-out.txt /tmp/requirements/
+# scale-out.txt is a superset of runtime.txt that adds the Azure Blob Storage, Azure
+# Identity, and PostgreSQL clients, so one image serves every role and deployment shape.
 RUN pip install --no-cache-dir --require-hashes --no-deps -r /tmp/requirements/runtime.txt \
+    && pip install --no-cache-dir --require-hashes --no-deps -r /tmp/requirements/scale-out.txt \
     && rm -rf /tmp/requirements
 COPY --from=wheels /wheels/*.whl /tmp/wheels/
 RUN pip install --no-cache-dir --no-index --no-deps \
@@ -30,12 +33,19 @@ RUN pip install --no-cache-dir --no-index --no-deps \
         /tmp/wheels/fabric_etl_migration_accelerator-*.whl \
     && pip check \
     && rm -rf /tmp/wheels
+COPY --chmod=0755 deploy/docker/entrypoint.sh /usr/local/bin/accelerator-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/accelerator-entrypoint
 ENV ACCELERATOR_MODE=server
 ENV ACCELERATOR_ALLOW_LOCAL_FILESYSTEM=false
 ENV ACCELERATOR_STATE_DIR=/data
 USER accelerator
 EXPOSE 8050
 VOLUME /data
+# HTTP roles answer /health; worker replicas have no listener and report liveness through
+# the heartbeat file their queue loop touches.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=3)"
-CMD ["uvicorn", "accelerator.api:app", "--host", "0.0.0.0", "--port", "8050"]
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=3)" \
+        || tool worker --healthcheck
+# Roles: no argument (ACCELERATOR_ROLE, default "all"), "api", "worker", or "migrate".
+ENTRYPOINT ["/usr/local/bin/accelerator-entrypoint"]
+CMD []

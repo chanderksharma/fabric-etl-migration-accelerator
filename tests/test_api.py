@@ -289,3 +289,48 @@ def test_json_logging_includes_bound_correlation_context(
 
 
 
+
+
+SCALE_OUT_ENVIRONMENT = {
+    "ACCELERATOR_STATE_BACKEND": "postgres",
+    "ACCELERATOR_DATABASE_URL": "postgresql://accelerator@db.invalid/accelerator",
+    "ACCELERATOR_OBJECT_BACKEND": "azure-blob",
+    "ACCELERATOR_BLOB_ACCOUNT_URL": "https://account.blob.core.windows.net",
+    "ACCELERATOR_SESSION_SECRET": "s" * 32,
+}
+
+
+class _IdleRunService:
+    """Stands in for the shared store so role gating is tested without PostgreSQL."""
+
+    closed = False
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def test_api_role_serves_http_without_running_workers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name, value in {**SCALE_OUT_ENVIRONMENT, "ACCELERATOR_ROLE": "api"}.items():
+        monkeypatch.setenv(name, value)
+    service = _IdleRunService()
+    monkeypatch.setattr(app.state, "run_service", service, raising=False)
+
+    with TestClient(app, base_url="http://localhost") as client:
+        assert client.get("/livez").status_code == 200
+        assert getattr(app.state, "worker_wakeup", None) is None
+        assert getattr(app.state, "worker_loop", None) is None
+    assert service.closed
+
+
+def test_worker_role_refuses_to_serve_http(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in {**SCALE_OUT_ENVIRONMENT, "ACCELERATOR_ROLE": "worker"}.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(app.state, "run_service", _IdleRunService(), raising=False)
+
+    with (
+        pytest.raises(RuntimeError, match="tool worker"),
+        TestClient(app, base_url="http://localhost"),
+    ):
+        pass

@@ -275,7 +275,7 @@ class CapacityService:
             if settings_row is None:
                 settings = CapacitySettings()
                 connection.execute(
-                    "INSERT INTO capacity_settings VALUES (?,?)",
+                    "INSERT INTO capacity_settings VALUES (?,?) ON CONFLICT(run_id) DO NOTHING",
                     (identity, settings.model_dump_json()),
                 )
             else:
@@ -293,7 +293,8 @@ class CapacityService:
             ]
             if missing_rows:
                 connection.executemany(
-                    "INSERT INTO capacity_inputs VALUES (?,?,?)",
+                    """INSERT INTO capacity_inputs VALUES (?,?,?)
+                    ON CONFLICT(run_id,workflow_path) DO NOTHING""",
                     missing_rows,
                 )
         return estimate_capacity(

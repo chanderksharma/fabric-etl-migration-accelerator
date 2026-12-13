@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import sqlite3
 import time
 import uuid
 from collections.abc import Callable
-from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 
 from accelerator.runtime import metrics
 from accelerator.runtime.artifacts import project_candidate
 from accelerator.runtime.assessment_service import ParsedWorkflowCache
+from accelerator.runtime.db import DB_ERRORS
 from accelerator.runtime.identity import candidate_cache_key
 from accelerator.runtime.models import GenerationJob, SnapshotPreview
 from accelerator.runtime.run_context import RunContext
@@ -163,7 +162,9 @@ class GenerationService:
             local: dict[Target, list[Candidate]] = {target: [] for target in targets}
             try:
                 self._generate_item(item, targets, local)
-            except (OSError, sqlite3.Error, ValueError, LeaseLostError):
+            except (OSError, ValueError, LeaseLostError):
+                raise
+            except DB_ERRORS:
                 raise
             except Exception as error:  # one workflow must not abort the estate
                 message = (
@@ -202,7 +203,7 @@ class GenerationService:
         targets: tuple[Target, ...],
         generated: dict[Target, list[Candidate]],
     ) -> None:
-        path = Path(item.source_path)
+        path = self._context.snapshots.local_path(item)
         pending: list[tuple[Target, str]] = []
         for target in targets:
             key = candidate_cache_key(
@@ -339,6 +340,19 @@ class GenerationService:
             with bind_log_context(run_id=run_id):
                 self._execute_generation_job(job_id, run_id, target, epoch)
 
+    def claim_next_generation_jobs(self, limit: int) -> list[tuple[str, str, Target, int]]:
+        """Claim up to ``limit`` of the oldest claimable jobs for this worker."""
+        return self._context.repository.claim_next_generation_jobs(
+            limit, max_attempts=MAX_RUN_ATTEMPTS, lease_seconds=LEASE_SECONDS
+        )
+
+    def execute_claimed_generation_job(
+        self, job_id: str, run_id: str, target: Target, epoch: int
+    ) -> None:
+        """Run a job this worker already claimed under ``epoch``."""
+        with bind_log_context(job_id=job_id, run_id=run_id):
+            self._execute_generation_job(job_id, run_id, target, epoch)
+
     def _execute_generation_job(
         self, job_id: str, run_id: str, target: Target, epoch: int
     ) -> None:
@@ -375,7 +389,7 @@ class GenerationService:
             logger.info("Generation job %s stopped: cancelled or claimed by another worker", job_id)
             return
         except Exception as error:
-            expected = isinstance(error, OSError | ValueError | KeyError | sqlite3.Error)
+            expected = isinstance(error, (OSError, ValueError, KeyError, *DB_ERRORS))
             if not expected:
                 logger.exception("Generation job %s failed unexpectedly", job_id)
             message = redact(str(error) if expected else f"Unexpected {fault_detail(error)}")

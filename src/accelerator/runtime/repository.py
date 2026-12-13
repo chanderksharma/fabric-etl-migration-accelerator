@@ -1,26 +1,29 @@
 """SQL for runs, generation jobs, neutral baselines, and run-scoped configuration.
 
 Every statement the run services issue lives here, on top of the pooled connections and
-schema migrations of :class:`~accelerator.runtime.store.RunStore`. Fenced writes compare
-the claim ``epoch`` and ``status`` so a worker that lost its lease cannot commit.
+schema migrations of :class:`~accelerator.runtime.store.RunStore`, in the SQL dialect both
+state backends accept. Fenced writes compare the claim ``epoch`` and ``status`` so a worker
+that lost its lease cannot commit. Claims lock their rows (``claim_suffix``), so concurrent
+workers on any number of replicas never claim the same run or job.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import sqlite3
 import time
 from collections.abc import Iterable, Mapping
 from contextlib import AbstractContextManager
+from typing import Any, Literal
 
 from pydantic import TypeAdapter
 
 from accelerator.runtime import metrics
+from accelerator.runtime.db import StateConnection
 from accelerator.runtime.limits import QueueFullError
 from accelerator.runtime.models import GenerationJob, Run, RunStatus
 from accelerator.runtime.principal import Principal, RunScope
-from accelerator.runtime.store import CacheTable, GarbageReport, RunStore
+from accelerator.runtime.store import ADMISSION_LOCK, CacheTable, GarbageReport, RunStore
 from etl_migration_core.contracts.spi import TargetCapacityResult
 from etl_target_fabric.assessment.schemas import EstateAssessmentResponse
 from etl_target_fabric.compilers.alteryx import Candidate, Target
@@ -29,7 +32,10 @@ from etl_target_fabric.compilers.alteryx import Candidate, Target
 logger = logging.getLogger("accelerator.runtime.runs")
 
 _JOB_COLUMNS = "id, run_id, target, status, attempts, error, result"
+_CLAIMABLE = "(status='queued' OR (status='running' AND lease<?))"
+_GENERATION_TARGETS = frozenset({"notebook", "dataflow", "pipeline"})
 _CANDIDATES = TypeAdapter(list[Candidate])
+ClaimTable = Literal["runs", "generation_jobs"]
 _ASSESSMENT_TYPE_BY_PLATFORM: dict[str, str] = {
     "alteryx": "Alteryx",
     "informatica_powercenter": "Informatica",
@@ -84,7 +90,7 @@ def derive_assessment_type(
     return ", ".join(sorted(labels, key=str.casefold)) if labels else None
 
 
-def generation_job(row: sqlite3.Row) -> GenerationJob:
+def generation_job(row: Any) -> GenerationJob:
     payload = row["result"]
     return GenerationJob(
         id=row["id"],
@@ -103,7 +109,7 @@ class RunRepository:
     def __init__(self, store: RunStore) -> None:
         self.store = store
 
-    def connection(self) -> AbstractContextManager[sqlite3.Connection]:
+    def connection(self) -> AbstractContextManager[StateConnection]:
         return self.store.connection()
 
     def cache_get(self, table: CacheTable, key: str) -> str | None:
@@ -154,9 +160,12 @@ class RunRepository:
 
     @staticmethod
     def _require_queue_capacity(
-        connection: sqlite3.Connection, kind: str, max_queued: int
+        connection: StateConnection, kind: str, max_queued: int
     ) -> None:
-        """Refuse new work once queued plus running runs and jobs reach ``max_queued``."""
+        """Refuse new work once queued plus running runs and jobs reach ``max_queued``.
+
+        Callers hold the admission lock, so the count cannot go stale before their insert.
+        """
         active = sum(
             int(
                 connection.execute(
@@ -189,7 +198,7 @@ class RunRepository:
         max_queued: int,
     ) -> None:
         with self.connection() as connection:
-            connection.execute("BEGIN IMMEDIATE")
+            self.store.lock(connection, ADMISSION_LOCK)
             self._require_queue_capacity(connection, "run", max_queued)
             connection.execute(
                 """INSERT INTO runs
@@ -207,6 +216,7 @@ class RunRepository:
                     principal.tenant if principal is not None else None,
                 ),
             )
+            self.store.notify_work(connection, "run")
 
     def read_run(
         self, identity: str, *, include_result: bool, scope: RunScope | None
@@ -215,7 +225,7 @@ class RunRepository:
 
         A run outside ``scope`` reads exactly like a missing one.
         """
-        scope_sql, scope_params = scope.sql("r") if scope is not None else ("1", ())
+        scope_sql, scope_params = scope.sql("r") if scope is not None else ("1=1", ())
         columns = (
             "r.id, r.snapshot, r.status, r.processed, r.total, r.cache_hits, r.error, "
             "r.timings, r.assessment_basis, r.business_domains, r.business_owners, "
@@ -284,38 +294,106 @@ class RunRepository:
                 )
             ]
 
+    def _claim(
+        self,
+        connection: StateConnection,
+        table: ClaimTable,
+        *,
+        identity: str | None,
+        limit: int,
+        max_attempts: int,
+        lease_seconds: float,
+    ) -> list[tuple[Any, int]]:
+        """Claim one row by ID, or the oldest ``limit`` claimable rows, bumping each epoch.
+
+        Rows another transaction is claiming are skipped, never waited on. A row already
+        interrupted ``max_attempts`` times is failed instead of claimed.
+        """
+        self.store.begin_claim(connection)
+        now = time.time()
+        columns = "id, attempts" + (", run_id, target" if table == "generation_jobs" else "")
+        if identity is not None:
+            rows = connection.execute(
+                f"SELECT {columns} FROM {table} WHERE id=? AND {_CLAIMABLE}"
+                f"{self.store.claim_suffix}",
+                (identity, now),
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                f"SELECT {columns} FROM {table} WHERE {_CLAIMABLE} "
+                f"ORDER BY created_at, id LIMIT ?{self.store.claim_suffix}",
+                (now, max(1, limit)),
+            ).fetchall()
+        claimed: list[tuple[Any, int]] = []
+        for row in rows:
+            if row["attempts"] >= max_attempts:
+                if table == "runs":
+                    logger.error("Run %s abandoned after %s attempts", row["id"], max_attempts)
+                    message = (
+                        f"Run abandoned after {max_attempts} interrupted attempts; "
+                        "a workflow may be crashing the process. Remove it and start a new run."
+                    )
+                else:
+                    message = (
+                        f"Generation job abandoned after {max_attempts} interrupted attempts"
+                    )
+                connection.execute(
+                    f"UPDATE {table} SET status='failed', error=?, lease=0 WHERE id=?",
+                    (message, row["id"]),
+                )
+                continue
+            connection.execute(
+                f"""UPDATE {table}
+                SET status='running', epoch=epoch+1, attempts=attempts+1, lease=?
+                WHERE id=?""",
+                (now + lease_seconds, row["id"]),
+            )
+            epoch = connection.execute(
+                f"SELECT epoch FROM {table} WHERE id=?", (row["id"],)
+            ).fetchone()["epoch"]
+            claimed.append((row, int(epoch)))
+        return claimed
+
     def claim_run(self, identity: str, *, max_attempts: int, lease_seconds: float) -> int | None:
         """Atomically claim a queued or expired run and return its new fencing epoch."""
         with self.connection() as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            now = time.time()
-            claimable = connection.execute(
-                """SELECT attempts FROM runs
-                WHERE id=? AND (status='queued' OR (status='running' AND lease<?))""",
-                (identity, now),
-            ).fetchone()
-            if claimable is None:
-                return None
-            if claimable["attempts"] >= max_attempts:
-                logger.error("Run %s abandoned after %s attempts", identity, max_attempts)
-                connection.execute(
-                    "UPDATE runs SET status='failed', error=?, lease=0 WHERE id=?",
-                    (
-                        f"Run abandoned after {max_attempts} interrupted attempts; "
-                        "a workflow may be crashing the process. Remove it and start a new run.",
-                        identity,
-                    ),
-                )
-                return None
-            connection.execute(
-                """UPDATE runs SET status='running', epoch=epoch+1, attempts=attempts+1, lease=?
-                WHERE id=?""",
-                (now + lease_seconds, identity),
+            claimed = self._claim(
+                connection,
+                "runs",
+                identity=identity,
+                limit=1,
+                max_attempts=max_attempts,
+                lease_seconds=lease_seconds,
             )
-            return int(
-                connection.execute("SELECT epoch FROM runs WHERE id=?", (identity,)).fetchone()[
-                    "epoch"
-                ]
+        return claimed[0][1] if claimed else None
+
+    def claim_next_runs(
+        self, limit: int, *, max_attempts: int, lease_seconds: float
+    ) -> list[tuple[str, int]]:
+        """Claim up to ``limit`` of the oldest claimable runs as ``(run_id, epoch)`` pairs."""
+        with self.connection() as connection:
+            claimed = self._claim(
+                connection,
+                "runs",
+                identity=None,
+                limit=limit,
+                max_attempts=max_attempts,
+                lease_seconds=lease_seconds,
+            )
+        return [(str(row["id"]), epoch) for row, epoch in claimed]
+
+    def release_run(self, identity: str, epoch: int) -> bool:
+        """Give up a claim now (graceful shutdown) so another worker reclaims it at once.
+
+        The run stays ``running`` with an expired lease; the next claim bumps the epoch,
+        which fences out any late write from this worker.
+        """
+        with self.connection() as connection:
+            return bool(
+                connection.execute(
+                    "UPDATE runs SET lease=0 WHERE id=? AND epoch=? AND status='running'",
+                    (identity, epoch),
+                ).rowcount
             )
 
     def run_lease(self, identity: str, epoch: int) -> float | None:
@@ -407,7 +485,7 @@ class RunRepository:
     # Neutral baselines and source capacity
 
     @staticmethod
-    def _save_neutral(connection: sqlite3.Connection, identity: str, payload: str) -> None:
+    def _save_neutral(connection: StateConnection, identity: str, payload: str) -> None:
         connection.execute(
             """INSERT INTO neutral_assessments (run_id, assessment_json) VALUES (?, ?)
             ON CONFLICT(run_id) DO UPDATE SET assessment_json=excluded.assessment_json""",
@@ -441,7 +519,7 @@ class RunRepository:
     ) -> GenerationJob | None:
         """Insert a job, or return the job already queued or running for this target."""
         with self.connection() as connection:
-            connection.execute("BEGIN IMMEDIATE")
+            self.store.lock(connection, ADMISSION_LOCK)
             existing = connection.execute(
                 f"""SELECT {_JOB_COLUMNS} FROM generation_jobs
                 WHERE run_id=? AND target=? AND status IN ('queued', 'running')""",
@@ -455,6 +533,7 @@ class RunRepository:
                 (id, run_id, target, status, created_at) VALUES (?, ?, ?, 'queued', ?)""",
                 (job_id, identity, target, time.time()),
             )
+            self.store.notify_work(connection, "generation_job")
         return None
 
     def cancel_generation_job(
@@ -496,39 +575,58 @@ class RunRepository:
         self, job_id: str, *, max_attempts: int, lease_seconds: float
     ) -> tuple[str, Target, int] | None:
         with self.connection() as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            now = time.time()
-            claimable = connection.execute(
-                """SELECT run_id, target, attempts FROM generation_jobs
-                WHERE id=? AND (status='queued' OR (status='running' AND lease<?))""",
-                (job_id, now),
-            ).fetchone()
-            if claimable is None:
-                return None
-            if claimable["attempts"] >= max_attempts:
-                connection.execute(
-                    """UPDATE generation_jobs SET status='failed', error=?, lease=0 WHERE id=?""",
-                    (
-                        f"Generation job abandoned after {max_attempts} interrupted attempts",
-                        job_id,
-                    ),
-                )
-                return None
-            connection.execute(
-                """UPDATE generation_jobs
-                SET status='running', epoch=epoch+1, attempts=attempts+1, lease=?
-                WHERE id=?""",
-                (now + lease_seconds, job_id),
+            claimed = self._claim(
+                connection,
+                "generation_jobs",
+                identity=job_id,
+                limit=1,
+                max_attempts=max_attempts,
+                lease_seconds=lease_seconds,
             )
-            epoch = int(
-                connection.execute(
-                    "SELECT epoch FROM generation_jobs WHERE id=?", (job_id,)
-                ).fetchone()["epoch"]
-            )
-            target = claimable["target"]
-            if target not in {"notebook", "dataflow", "pipeline"}:
+            if not claimed:
+                return None
+            row, epoch = claimed[0]
+            target = row["target"]
+            if target not in _GENERATION_TARGETS:
                 raise ValueError(f"Unsupported generation target {target!r}")
-            return claimable["run_id"], target, epoch
+            return row["run_id"], target, epoch
+
+    def claim_next_generation_jobs(
+        self, limit: int, *, max_attempts: int, lease_seconds: float
+    ) -> list[tuple[str, str, Target, int]]:
+        """Claim up to ``limit`` of the oldest claimable jobs as ``(job, run, target, epoch)``."""
+        with self.connection() as connection:
+            claimed = self._claim(
+                connection,
+                "generation_jobs",
+                identity=None,
+                limit=limit,
+                max_attempts=max_attempts,
+                lease_seconds=lease_seconds,
+            )
+            jobs: list[tuple[str, str, Target, int]] = []
+            for row, epoch in claimed:
+                target = row["target"]
+                if target not in _GENERATION_TARGETS:
+                    # One malformed row must not roll back, and so block, the whole batch.
+                    connection.execute(
+                        "UPDATE generation_jobs SET status='failed', error=?, lease=0 WHERE id=?",
+                        (f"Unsupported generation target {target!r}", row["id"]),
+                    )
+                    continue
+                jobs.append((str(row["id"]), str(row["run_id"]), target, epoch))
+        return jobs
+
+    def release_generation_job(self, job_id: str, epoch: int) -> bool:
+        """Give up a job claim now; the next claim bumps the epoch and fences this worker."""
+        with self.connection() as connection:
+            return bool(
+                connection.execute(
+                    """UPDATE generation_jobs SET lease=0
+                    WHERE id=? AND epoch=? AND status='running'""",
+                    (job_id, epoch),
+                ).rowcount
+            )
 
     def renew_generation_lease(self, job_id: str, epoch: int, lease_seconds: float) -> bool:
         with self.connection() as connection:

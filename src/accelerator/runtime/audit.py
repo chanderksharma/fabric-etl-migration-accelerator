@@ -4,18 +4,19 @@ from __future__ import annotations
 
 import json
 import logging
-import sqlite3
 import time
 from collections.abc import Callable, Mapping
 
 from pydantic import BaseModel
 
+from accelerator.runtime.db import DB_ERRORS
 from accelerator.runtime.principal import current_principal
 from accelerator.runtime.store import RunStore
 from accelerator.settings import Settings, current_log_context
 
 logger = logging.getLogger(__name__)
 MAX_AUDIT_PAGE = 500
+_RECORD_ERRORS: tuple[type[Exception], ...] = (*DB_ERRORS, ValueError)
 
 
 class AuditEvent(BaseModel):
@@ -78,7 +79,7 @@ class AuditLog:
                     VALUES (?, ?, ?, ?, ?, ?)""",
                     (time.time(), self._actor(), request_id, action, run_id, payload),
                 )
-        except (sqlite3.Error, ValueError):
+        except _RECORD_ERRORS:
             logger.exception("Failed to record audit event %s", action)
 
     def page(self, *, limit: int = 100, offset: int = 0) -> AuditEventPage:

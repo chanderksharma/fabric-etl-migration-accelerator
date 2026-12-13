@@ -637,6 +637,15 @@ docker run --rm -p 127.0.0.1:8050:8050 -v fabric-etl-state:/data `
   fabric-etl-accelerator:1.0.0
 ```
 
+The same image also serves scaled-out deployments: its entrypoint takes `api` (HTTP
+only), `worker` (queue only), or `migrate` (PostgreSQL schema) as its argument, and with no
+argument behaves exactly as above (`ACCELERATOR_ROLE=all`). The runtime stage additionally
+installs the hash-locked `requirements/scale-out.txt` (Azure Blob Storage, Azure Identity,
+and PostgreSQL clients). Multiple API replicas and independently scaled workers over
+PostgreSQL and Azure Blob Storage are described in
+[Scale-Out Deployment](scale-out-deployment.md), including `docker-compose.scale.yml` and the
+Azure Container Apps template in `deploy/azure/main.bicep`.
+
 > **Security Note:** In `server` mode, every route except `/health`, `/livez`, `/readyz`, the API documentation, and static assets requires `Authorization: Bearer <token>` and fails closed (`503`) when neither OIDC nor `ACCELERATOR_API_TOKEN` is configured. `/api/intake/preview`, `/api/snapshots/local`, and `/api/snapshots/browse-folder` return `403`. Set `ACCELERATOR_ALLOWED_HOSTS` when accessing the container via a non-localhost hostname (exact hosts or `*.domain` wildcards). See [Server identity and authorization](#server-identity-and-authorization).
 
 ### Server identity and authorization
@@ -752,6 +761,8 @@ override the variables.
 | `ACCELERATOR_GC_INTERVAL_HOURS` | `24` | The API applies the retention policy at startup and then on this interval. `0` disables automatic retention; `tool gc` still works. |
 | `ACCELERATOR_RETENTION_DAYS` | `30` | Age after which automatic retention deletes finished runs, unreferenced snapshots, their publications, and cold cache rows. |
 | `ACCELERATOR_METRICS` | `false` | When `true`, `GET /metrics` serves in-process counters, a duration histogram, and queue depth in Prometheus text format (Bearer-protected in `server` mode). Otherwise it returns `404`. |
+| `ACCELERATOR_OBJECT_BACKEND` | `local` | `local` keeps snapshots and publications in `ACCELERATOR_STATE_DIR`. `azure-blob` stores them in Azure Blob Storage for scaled-out replicas, with `ACCELERATOR_BLOB_ACCOUNT_URL` (managed identity via `DefaultAzureCredential`) or `ACCELERATOR_BLOB_CONNECTION_STRING` (development, Azurite) and `ACCELERATOR_BLOB_CONTAINER` (default `accelerator`). See [Scale-Out Deployment](scale-out-deployment.md). |
+| `ACCELERATOR_ROLE` | `all` | `api` serves HTTP only and `worker` runs the queue only; both require the PostgreSQL state backend, the `azure-blob` object backend, and `ACCELERATOR_SESSION_SECRET`. See [Scale-Out Deployment](scale-out-deployment.md). |
 | `SHAREPOINT_CLIENT_ID` | unset | Application ID of an Entra public client configured with SharePoint delegated `AllSites.Read` and the `http://localhost` redirect. Enables local and desktop SharePoint browser sign-in without a client secret. |
 
 ### Local state and retention
