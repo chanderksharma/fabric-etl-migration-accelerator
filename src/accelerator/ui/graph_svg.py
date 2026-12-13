@@ -326,7 +326,7 @@ def render_workflow_svg(evidence: WorkflowEvidence) -> str:
             f'<g class="dag-node dag-container" data-node-id="{escape(node.id)}" '
             f'data-search="{escape(search_txt)}" '
             f'data-meta="{escape(meta)}" tabindex="0" role="button" '
-            f'onclick="selectDagNode(this)">'
+            f'data-action="select-dag-node">'
             f'<rect class="dag-rect" x="{box.x:.1f}" y="{box.y:.1f}" '
             f'width="{box.width:.1f}" height="{box.height:.1f}" rx="10" ry="10" '
             'fill="rgba(148,163,184,0.08)" stroke="#94a3b8" stroke-width="1.4" '
@@ -387,7 +387,7 @@ def render_workflow_svg(evidence: WorkflowEvidence) -> str:
             f'<g class="dag-node" data-node-id="{escape(node.id)}" '
             f'data-search="{escape(search_text)}" data-meta="{escape(meta)}" '
             f'transform="translate({box.x:.1f},{box.y:.1f})" tabindex="0" role="button" '
-            f'onclick="selectDagNode(this)">'
+            f'data-action="select-dag-node">'
             f"<title>{tooltip}</title>"
             f'<rect class="dag-rect" width="{box.width:.1f}" height="{box.height:.1f}" '
             f'rx="7" ry="7" fill="{fill}" stroke="{stroke}" stroke-width="1.7"{dash} />'

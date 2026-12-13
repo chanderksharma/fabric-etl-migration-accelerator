@@ -8,6 +8,15 @@ from fastapi.testclient import TestClient
 from accelerator.server.api import app
 
 
+def _csrf_client() -> TestClient:
+    """Client that presents the per-process session token required for mutations."""
+    return TestClient(
+        app,
+        base_url="http://localhost",
+        headers={"x-accelerator-token": app.state.csrf_token},
+    )
+
+
 def test_health_reports_version() -> None:
     response = TestClient(app, base_url="http://localhost").get("/health")
 
@@ -85,7 +94,7 @@ def test_preview_rejects_missing_path() -> None:
 
 
 def test_upload_preview_processes_browser_files() -> None:
-    response = TestClient(app, base_url="http://localhost").post(
+    response = _csrf_client().post(
         "/api/intake/upload",
         data={"mode": "files"},
         files=[
@@ -105,7 +114,7 @@ def test_folder_upload_accepts_more_than_one_thousand_named_files() -> None:
         ("files", (f"notes-{index}.txt", b"x", "text/plain"))
         for index in range(1001)
     ]
-    response = TestClient(app, base_url="http://localhost").post(
+    response = _csrf_client().post(
         "/api/intake/upload",
         data={"mode": "folder"},
         files=files,
@@ -116,7 +125,7 @@ def test_folder_upload_accepts_more_than_one_thousand_named_files() -> None:
 
 
 def test_upload_preview_rejects_path_traversal() -> None:
-    response = TestClient(app, base_url="http://localhost").post(
+    response = _csrf_client().post(
         "/api/intake/upload",
         data={"mode": "files"},
         files=[("files", ("../escape.yxmd", b"<Workflow />", "application/xml"))],
@@ -133,7 +142,7 @@ def test_upload_assessment_returns_deterministic_result() -> None:
       </Nodes>
     </AlteryxDocument>
     """
-    response = TestClient(app, base_url="http://localhost").post(
+    response = _csrf_client().post(
         "/api/assessment/upload",
         data={"mode": "files"},
         files=[("files", ("sample.yxmd", workflow, "application/xml"))],
@@ -148,16 +157,16 @@ def test_upload_assessment_returns_deterministic_result() -> None:
 def test_browse_local_folder_returns_picked_path_and_handles_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import accelerator.server.api as api_module
+    import accelerator.server.routes.intake as intake_routes
 
-    client = TestClient(app, base_url="http://localhost")
+    client = _csrf_client()
 
-    monkeypatch.setattr(api_module, "_pick_local_folder", lambda: "C:\\workflows")
+    monkeypatch.setattr(intake_routes, "_pick_local_folder", lambda: "C:\\workflows")
     picked = client.post("/api/snapshots/browse-folder")
     assert picked.status_code == 200
     assert picked.json() == {"path": "C:\\workflows"}
 
-    monkeypatch.setattr(api_module, "_pick_local_folder", lambda: None)
+    monkeypatch.setattr(intake_routes, "_pick_local_folder", lambda: None)
     cancelled = client.post("/api/snapshots/browse-folder")
     assert cancelled.status_code == 200
     assert cancelled.json() == {"path": None}
@@ -165,7 +174,7 @@ def test_browse_local_folder_returns_picked_path_and_handles_unavailable(
     def fail_picker() -> str | None:
         raise RuntimeError("Native folder picker is unavailable")
 
-    monkeypatch.setattr(api_module, "_pick_local_folder", fail_picker)
+    monkeypatch.setattr(intake_routes, "_pick_local_folder", fail_picker)
     unavailable = client.post("/api/snapshots/browse-folder")
     assert unavailable.status_code == 501
 
@@ -173,7 +182,7 @@ def test_browse_local_folder_returns_picked_path_and_handles_unavailable(
 def test_resolve_web_root_supports_wheel_installs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import accelerator.server.api as api_module
+    import accelerator.server.app as api_module
 
     monkeypatch.delenv("ACCELERATOR_WEB_ROOT", raising=False)
     fake_site_pkg = tmp_path / "venv" / "Lib" / "site-packages" / "accelerator" / "server"

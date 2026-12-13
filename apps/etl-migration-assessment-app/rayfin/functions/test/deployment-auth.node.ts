@@ -5,7 +5,7 @@ import {
   isDeploymentOperator,
   requireDeploymentOperator,
   requireMatchingDeploymentOperator,
-} from "../src/deployment-auth.js";
+} from "../src/deployment/deployment-auth.js";
 
 test("deployment authorization fails closed when the allowlist is missing", () => {
   assert.equal(isDeploymentOperator("caller-1", undefined), false);

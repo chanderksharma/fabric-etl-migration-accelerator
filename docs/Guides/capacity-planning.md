@@ -1,7 +1,7 @@
 ---
 title: Fabric Capacity Planning
 description: Estimate preliminary Fabric capacity and Azure Retail or organization pricing from assessed ETL workflows
-ms.date: 2026-12-08
+ms.date: 2026-12-13
 ms.topic: how-to
 ---
 
@@ -120,7 +120,87 @@ assessment result and are recomputed with the recorded capacity model version.
 Use **Export JSON** for the complete estimate and model assumptions. Use
 **Export CSV** for workflow inputs, status, exclusions, and CU contributions.
 
-## Databricks Spark capacity sizing (model v1.3.0)
+## Capacity catalog and pricing data
+
+Sizing constants and list prices are packaged data files, not Python literals:
+
+* `packages/etl-target-fabric/src/etl_target_fabric/capacity/data/fabric-sku-catalog.json`
+  defines the F-SKU ladder, which SKUs are priced (F2 through F2048), the
+  overflow label, the Spark burst table, the Dataflow Gen2 burst parameters, the
+  Alteryx and Informatica complexity weights, and the reference Azure Retail
+  Fabric prices with their `captured_at` date. `etl_target_fabric.capacity.catalog`
+  loads it into read-only structures. The existing names in
+  `etl_target_fabric.capacity.model`, such as `SKU_TIERS`, `PRICED_SKU_TIERS`,
+  `WEIGHTS`, and `COUNT_KEYS`, remain available as aliases.
+* `packages/etl-source-databricks/src/etl_source_databricks/data/azure-retail-westeurope-<YYYY-MM-DD>.json`
+  holds the dated Azure Retail VM list rates (1,399 SKUs). The newest snapshot is
+  used. A `null` reservation term means Azure publishes no reservation for that
+  SKU; sizing keeps the previous behavior and uses the PAYG hourly rate for that
+  term.
+* `apps/etl-migration-assessment-app/src/lib/capacity-catalog.generated.json`
+  is generated from the Fabric catalog by
+  `node scripts/generate-capacity-catalog.mjs`. Add `--check` to verify it is
+  current.
+
+The Databricks plugin has no copy of the ladder: it depends on
+`etl-target-fabric` and sizes its workload with
+`etl_target_fabric.capacity.sizing`. `tests/test_capacity_catalog.py` checks
+that the generated app JSON matches the Fabric catalog, so CI catches a stale
+copy without Node.js. The app's TypeScript estimate is tested against the
+Python characterization vectors in `capacity-estimate.spec.ts`. The app model
+differs from the Python model in a few ways:
+
+* It has no source-platform or target eligibility exclusions.
+* It has no capacity floor and no balance-weight settings.
+* It uses one `interactiveUsers` input.
+
+### Spark burst rule
+
+Every sizing path uses one Spark burst rule, recorded in
+[ADR-003](../Architecture/ADR-003-capacity-burst-rule.md). The catalog's
+`spark.burst_vcores_by_sku` table gives the concurrent Spark vCores each SKU
+allows with burst at 2 vCores per CU: F2 allows 20 (5x its base), and F4 and
+larger allow 3x their base (6 vCores per CU). Concurrent Spark vCores convert
+to *burst-adjusted base CUs*: the vCores divided by the vCores per CU and the
+burst multiplier of the first SKU that covers them. With 2 vCores per CU that
+is `vCores / 10` up to 20 vCores and `vCores / 6` above. A different
+`spark_vcores_per_cu` scales the table. Non-Spark base CUs add to the result,
+and the total maps onto the CU ladder. Demand above F8192 is labeled
+`Multiple capacities (>F8192)` everywhere.
+
+Fabric `required_cu` values and Databricks `required_units` both report
+burst-adjusted base CUs. For example, a 16-vCore notebook needs 1.6 CU and an
+8-vCore Databricks job needs 0.8 CU; both fit F2.
+
+### Pricing freshness
+
+Databricks source capacity results built from the packaged pricing report
+`pricing_captured_at` and `pricing_data_age_days`. When the data is older than
+30 days, they also report `pricing_freshness_warning`. When a priced run uses a
+SKU without published reservations, `pricing_ri_unavailable_skus` lists that SKU.
+For Fabric estimates, call
+`etl_target_fabric.capacity.model.capacity_pricing_freshness()` to get the same
+age and warning for the reference list prices. The `CapacityPortfolioEstimate`
+API schema is unchanged.
+
+To refresh the VM price snapshot, run the opt-in maintenance script. It needs
+network access, and it refuses to run under CI unless you pass `--allow-ci`:
+
+```powershell
+python scripts/refresh-azure-retail-pricing.py --dry-run
+python scripts/refresh-azure-retail-pricing.py
+```
+
+The script pages through the public Azure Retail Prices API, with a per-request
+timeout and a page cap. It validates each item and the output schema, then
+writes a new dated snapshot next to the current one. SKUs the API no longer
+returns keep their previous rates and are listed in `carried_forward_skus`.
+Review the diff, then run the capacity tests before you commit. Fabric CU-month
+rates come from the default pricing profile in `etl-migration-core`. If those
+rates change, update `reference_list_prices` in the Fabric catalog and
+regenerate the app JSON.
+
+## Databricks Spark capacity sizing (model v1.4.0)
 
 For Azure Databricks job telemetry workbooks (`.xlsx`), the `etl-source-databricks`
 plugin translates observed-period executions directly into Fabric Spark F-SKU
@@ -128,6 +208,21 @@ scenarios (`Smoothed Minimum`, `Balanced`, and `Peak`, plus a non-burst `Base-Fi
 reference) using 1 Fabric CU = 2 Spark vCores, 1.0x runtime parity, and 0
 minutes of session idle time per run by default (configurable via the workbook
 `Assumptions` sheet).
+
+The plugin extracts the workload: the largest run, the peak concurrent Spark
+CUs, the worst rolling 24-hour CU-hours, and the workbook's non-Spark load.
+`etl_target_fabric.capacity.sizing` sizes it with the Fabric catalog's Spark
+burst rule. Each scenario's required CUs are the burst-adjusted Spark base CUs
+plus the non-Spark concurrent CUs, floored by the worst 24-hour average.
+`Balanced` uses the midpoint of the largest run and the peak. With the `Base`
+sizing basis, raw Spark CUs (`vCores / spark_vcores_per_cu`) replace the
+burst-adjusted value. The summary metrics `optimized_spark_cus`,
+`balance_spark_cus`, and `peak_spark_cus` keep the raw Spark CUs.
+
+Model v1.4.0 changed `required_units` and the `*_required_cus` metrics from raw
+Spark CUs to burst-adjusted base CUs. Recommended SKUs and costs are unchanged
+for Spark-only workloads; for example, a 24-vCore job reports 4.0 CUs on F4
+instead of 12.0. Saved estimates from v1.3.0 show the older, larger numbers.
 
 ### Automatic invalid-row exclusion and incomplete-row handling
 

@@ -130,34 +130,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $FabricApi = 'https://api.fabric.microsoft.com/v1'
 
+Import-Module (Join-Path $PSScriptRoot 'FabricDeployment.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'FabricApi.psm1') -Force
 
 #region Functions
-
-function Assert-FabricGuid {
-    <#
-    .SYNOPSIS
-        Validates a required Fabric resource ID.
-    .OUTPUTS
-        None.
-    #>
-    [CmdletBinding()]
-    [OutputType([void])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [ValidateNotNullOrEmpty()]
-        [string]$Name,
-
-        [Parameter(Mandatory = $true)]
-        [AllowEmptyString()]
-        [string]$Value
-    )
-
-    $Parsed = [guid]::Empty
-    if (-not [guid]::TryParse($Value, [ref]$Parsed) -or $Parsed -eq [guid]::Empty) {
-        throw "$Name must be a non-empty GUID"
-    }
-}
 
 function Get-FabricGitStatus {
     <#
@@ -214,18 +190,13 @@ function Set-FabricVariableLibraryValueSet {
     )
 
     if ([string]::IsNullOrWhiteSpace($LibraryId)) {
-        $Libraries = @()
-        $NextUri = "$FabricApi/workspaces/$Workspace/items?type=VariableLibrary"
-        while (-not [string]::IsNullOrWhiteSpace($NextUri)) {
-            $Page = Invoke-FabricRequest -Method Get -Uri $NextUri -Token $Token `
-                -SkillName 'variable-library-cli'
-            $Libraries += @(
-                $Page.value | Where-Object {
+        $Libraries = @(
+            Get-FabricCollection -Uri "$FabricApi/workspaces/$Workspace/items?type=VariableLibrary" `
+                -Token $Token -SkillName 'variable-library-cli' |
+                Where-Object {
                     $_.type -eq 'VariableLibrary' -and $_.displayName -eq $LibraryName
                 }
-            )
-            $NextUri = [string]$Page.continuationUri
-        }
+        )
         if ($Libraries.Count -ne 1) {
             throw "Expected one Variable Library named '$LibraryName', found $($Libraries.Count)"
         }
@@ -352,15 +323,8 @@ function Get-FabricDeploymentStages {
         [string]$Token
     )
 
-    $NextUri = "$FabricApi/deploymentPipelines/$PipelineId/stages"
-    while (-not [string]::IsNullOrWhiteSpace($NextUri)) {
-        $Page = Invoke-FabricRequest -Method Get -Uri $NextUri -Token $Token `
-            -SkillName 'deployment-pipelines-authoring-cli'
-        foreach ($Stage in @($Page.value)) {
-            $Stage
-        }
-        $NextUri = [string]$Page.continuationUri
-    }
+    Get-FabricCollection -Uri "$FabricApi/deploymentPipelines/$PipelineId/stages" `
+        -Token $Token -SkillName 'deployment-pipelines-authoring-cli' -ResourceLabel 'stage'
 }
 
 function Resolve-FabricDeploymentStage {
@@ -469,24 +433,18 @@ function Get-FabricDeploymentStageItems {
         [string]$Token
     )
 
-    $NextUri = "$FabricApi/deploymentPipelines/$PipelineId/stages/$StageId/items"
-    while (-not [string]::IsNullOrWhiteSpace($NextUri)) {
-        $Page = Invoke-FabricRequest -Method Get -Uri $NextUri -Token $Token `
-            -SkillName 'deployment-pipelines-authoring-cli'
-        if ($null -eq $Page -or $null -eq $Page.value) {
-            throw 'Fabric returned an invalid stage-items collection'
+    $Items = Get-FabricCollection `
+        -Uri "$FabricApi/deploymentPipelines/$PipelineId/stages/$StageId/items" `
+        -Token $Token -SkillName 'deployment-pipelines-authoring-cli' -ResourceLabel 'stage-items'
+    foreach ($Item in $Items) {
+        Assert-FabricGuid -Name 'Stage item ID' -Value ([string]$Item.itemId)
+        if (
+            [string]::IsNullOrWhiteSpace([string]$Item.itemDisplayName) -or
+            [string]::IsNullOrWhiteSpace([string]$Item.itemType)
+        ) {
+            throw 'Fabric returned an item without a name or type'
         }
-        foreach ($Item in @($Page.value)) {
-            Assert-FabricGuid -Name 'Stage item ID' -Value ([string]$Item.itemId)
-            if (
-                [string]::IsNullOrWhiteSpace([string]$Item.itemDisplayName) -or
-                [string]::IsNullOrWhiteSpace([string]$Item.itemType)
-            ) {
-                throw 'Fabric returned an item without a name or type'
-            }
-            $Item
-        }
-        $NextUri = [string]$Page.continuationUri
+        $Item
     }
 }
 

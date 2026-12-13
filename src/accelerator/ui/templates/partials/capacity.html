@@ -4,7 +4,7 @@
     {% if source_estimates %}
     <p>Databricks job telemetry translated into a practical Fabric Spark starting capacity.</p>
     {% else %}
-    <p>Deterministic F-SKU capacity model (v{{ estimate.model_version if estimate else '3.3.0' }}) for Dataflow Gen2, Fabric Notebook, Pipeline, and Mixed workloads.</p>
+    <p>Deterministic F-SKU capacity model (v{{ estimate.model_version if estimate else '3.4.0' }}) for Dataflow Gen2, Fabric Notebook, Pipeline, and Mixed workloads.</p>
     {% endif %}
   </div>
   {% if run and run.status == 'completed' %}

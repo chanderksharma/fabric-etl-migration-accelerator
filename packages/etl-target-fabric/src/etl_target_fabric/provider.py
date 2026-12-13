@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from etl_migration_core.contracts.ir import EtlAsset, EtlPackage, SourcePlatform
 from etl_migration_core.contracts.spi import (
+    IR_SPI_VERSION,
     TargetArtifact,
     TargetCapability,
     TargetCapacityRecommendation,
@@ -20,6 +21,7 @@ from etl_target_fabric.assessment.ir_assessment import assess_package
 from etl_target_fabric.capacity.model import (
     CAPACITY_MODEL_VERSION,
     CapacitySettings,
+    CapacityStaticProfile,
     CapacityWorkflowInput,
     build_alteryx_ir_capacity_profile,
     build_informatica_capacity_profile,
@@ -30,11 +32,35 @@ from etl_target_fabric.compilers.ir import (
     CompilationTarget,
     compile_asset,
 )
-from etl_target_fabric.delivery.deployer import plan_target_dry_run
+from etl_target_fabric.delivery.deployer import FABRIC_PROVIDER_VERSION, plan_target_dry_run
 from etl_target_fabric.evaluation.native_route import (
     evaluate_alteryx_native_route,
     evaluate_etl_native_route,
 )
+from etl_target_fabric.protocols import AlteryxPathTargetEvaluator
+
+_COMPILATION_TARGETS: Mapping[str, CompilationTarget] = {
+    "dataflow": "dataflow",
+    "notebook": "notebook",
+    "pipeline": "pipeline",
+}
+_CAPACITY_PROFILE_BUILDERS: Mapping[
+    SourcePlatform, Callable[[EtlPackage, EtlAsset], CapacityStaticProfile]
+] = {
+    SourcePlatform.ALTERYX: lambda _package, asset: build_alteryx_ir_capacity_profile(asset),
+    SourcePlatform.INFORMATICA_POWERCENTER: build_informatica_capacity_profile,
+    SourcePlatform.INFORMATICA_IDMC: build_informatica_capacity_profile,
+}
+
+__all__ = [
+    "FABRIC_PROVIDER_VERSION",
+    "AlteryxPathTargetEvaluator",
+    "FabricTargetCapacityEstimator",
+    "FabricTargetCodeGenerator",
+    "FabricTargetDryRunPlanner",
+    "FabricTargetEvaluator",
+    "FabricTargetProvider",
+]
 
 
 class FabricTargetEvaluator:
@@ -83,15 +109,9 @@ class FabricTargetCodeGenerator:
         target_kind: str,
         display_path: str | None = None,
     ) -> TargetGenerationResult:
-        if target_kind not in self.supported_target_kinds:
+        target = _COMPILATION_TARGETS.get(target_kind)
+        if target is None or target_kind not in self.supported_target_kinds:
             raise ValueError(f"Unsupported Fabric target kind: {target_kind}")
-        target: CompilationTarget = (
-            "dataflow"
-            if target_kind == "dataflow"
-            else "notebook"
-            if target_kind == "notebook"
-            else "pipeline"
-        )
         prefix = display_path or package.export_id
         artifacts: list[TargetArtifact] = []
         for asset in package.assets:
@@ -124,7 +144,7 @@ class FabricTargetCodeGenerator:
             )
         return TargetGenerationResult(
             platform_id="fabric",
-            provider_version="1.0.0",
+            provider_version=FABRIC_PROVIDER_VERSION,
             target_kind=target,
             artifacts=tuple(artifacts),
         )
@@ -134,7 +154,12 @@ class FabricTargetCapacityEstimator:
     """TargetCapacityEstimator implementation for Microsoft Fabric F-SKU sizing."""
 
     def estimate_package_capacity(self, package: EtlPackage) -> TargetCapacityResult:
-        if not isinstance(package.source_platform, SourcePlatform):
+        build_profile = (
+            _CAPACITY_PROFILE_BUILDERS.get(package.source_platform)
+            if isinstance(package.source_platform, SourcePlatform)
+            else None
+        )
+        if build_profile is None:
             raise ValueError(
                 f"Fabric capacity estimation does not support source {package.source_platform!r}"
             )
@@ -144,11 +169,7 @@ class FabricTargetCapacityEstimator:
             assessment_response(
                 package.export_id,
                 evaluate_item,
-                capacity_profile=(
-                    build_alteryx_ir_capacity_profile(asset)
-                    if package.source_platform is SourcePlatform.ALTERYX
-                    else build_informatica_capacity_profile(package, asset)
-                ),
+                capacity_profile=build_profile(package, asset),
             )
             for asset, evaluate_item in zip(
                 package.assets, assess_package(package), strict=True
@@ -162,7 +183,7 @@ class FabricTargetCapacityEstimator:
         estimate = estimate_capacity(assessments, inputs, CapacitySettings())
         return TargetCapacityResult(
             platform_id="fabric",
-            provider_version="1.0.0",
+            provider_version=FABRIC_PROVIDER_VERSION,
             model_version=CAPACITY_MODEL_VERSION,
             status=estimate.status,
             asset_count=estimate.workflow_count,
@@ -205,9 +226,10 @@ class FabricTargetDryRunPlanner:
 class FabricTargetProvider:
     """Microsoft Fabric target platform provider plugin."""
 
+    spi_version = IR_SPI_VERSION
     platform_id = "fabric"
     display_name = "Microsoft Fabric"
-    provider_version = "1.0.0"
+    provider_version = FABRIC_PROVIDER_VERSION
     supported_ir_versions: tuple[str, ...] = SUPPORTED_IR_VERSIONS
     implemented = True
     capabilities: tuple[TargetCapability, ...] = (

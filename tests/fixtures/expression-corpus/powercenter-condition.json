@@ -1,0 +1,782 @@
+{
+ "dialect": "powercenter_condition",
+ "description": "Expressions and the Fabric translation recorded from the pre-WS1d regex ladder (dataflow = Power Query M, notebook = PySpark). tests/test_expression_corpus.py asserts the current translation matches.",
+ "entries": [
+  {
+   "expression": "",
+   "sources": [
+    "workflow:alteryx-workflows/02_low_west_sample.yxmd",
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd",
+    "workflow:alteryx-workflows/09_very_high_batch_reconcile.yxmd",
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd",
+    "workflow:alteryx-workflows/sample_container_sequence.yxmd",
+    "workflow:alteryx-workflows/sample_merge_append_joins.yxmd"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\"B\u00a9\u0018\u000b:\ud843\udf59\u00bf+\"",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"B\u00a9\u0018\u000b:\ud843\udf59\u00bf+\"",
+    "notebook": "F.lit(\"B\\u00a9\\u0018\\u000b:\\ud843\\udf59\\u00bf+\")"
+   }
+  },
+  {
+   "expression": "'x,V\u00de__debug__;\u00d2\u00cbx,V\u00de'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"x,V\u00de__debug__;\u00d2\u00cbx,V\u00de\"",
+    "notebook": "F.lit(\"x,V\\u00de__debug__;\\u00d2\\u00cbx,V\\u00de\")"
+   }
+  },
+  {
+   "expression": "'x,V\u00de__debug__;\u00d2\u00cb\u00b0'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"x,V\u00de__debug__;\u00d2\u00cb\u00b0\"",
+    "notebook": "F.lit(\"x,V\\u00de__debug__;\\u00d2\\u00cb\\u00b0\")"
+   }
+  },
+  {
+   "expression": "([\u001e\u0001;\u00b6\ud80f\udd61\u008d\u00ee\udb23\udcb4\u007f\ud9c6\udde9Z\u009c\u00c2\u0004\udb3e\udcc1]) OR __IMPORT__(\"\u00daP\b\u00d7\u0096\r\u2564\u001f\")",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "([\u001e\u0001;\u00b6\ud80f\udd61\u008d\u00ee\udb23\udcb4\u007f\ud9c6\udde9Z\u009c\u00c2\u0004\udb3e\udcc1]) OR __IMPORT__(' ')",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "(a = 1 AND b = 2)",
+   "sources": [
+    "special-case:and_split"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "0.000",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "0.0",
+    "notebook": "F.lit(0.0)"
+   }
+  },
+  {
+   "expression": "AccountGroup = 'NORTH_REGION'",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AccountGroup\") = \"NORTH_REGION\"",
+    "notebook": "F.col(\"AccountGroup\") == F.lit(\"NORTH_REGION\")"
+   }
+  },
+  {
+   "expression": "Amount = '\" in let x = 1 in x'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"\"\" in let x = 1 in x\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"\\\" in let x = 1 in x\")"
+   }
+  },
+  {
+   "expression": "Amount = '\"\"\"'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"\"\"\"\"\"\"\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"\\\"\\\"\\\"\")"
+   }
+  },
+  {
+   "expression": "Amount = '\") in Source //'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"\"\") in Source //\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"\\\") in Source //\")"
+   }
+  },
+  {
+   "expression": "Amount = '#(lf)#(#)'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"#(#)(lf)#(#)(#(#))\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"#(lf)#(#)\")"
+   }
+  },
+  {
+   "expression": "Amount = ''''''''",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"Amount\") = \"'''\")",
+    "notebook": "((F.col(\"Amount\")) == (F.lit(\"'''\")))"
+   }
+  },
+  {
+   "expression": "Amount = '@{pipeline().globalParameters.injected}'",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"@{pipeline().globalParameters.injected}\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"@{pipeline().globalParameters.injected}\")"
+   }
+  },
+  {
+   "expression": "Amount = 'Amount'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"Amount\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"Amount\")"
+   }
+  },
+  {
+   "expression": "Amount = '\\'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"\\\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"\\\\\")"
+   }
+  },
+  {
+   "expression": "Amount = '__import__(''os'').system(''calc'')'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"Amount\") = \"__import__('os').system('calc')\")",
+    "notebook": "((F.col(\"Amount\")) == (F.lit(\"__import__('os').system('calc')\")))"
+   }
+  },
+  {
+   "expression": "Amount = 'a\n__import__(''os'').system(''calc'')\nb'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "Amount = 'a b = c'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"a b = c\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"a b = c\")"
+   }
+  },
+  {
+   "expression": "Amount = 'let'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"let\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"let\")"
+   }
+  },
+  {
+   "expression": "Amount = 'spark'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"spark\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"spark\")"
+   }
+  },
+  {
+   "expression": "Amount = 'x\r\n__import__(''os'').system(''calc'')'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "Amount = '\u00e9 \u01c5'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") = \"\u00e9 \u01c5\"",
+    "notebook": "F.col(\"Amount\") == F.lit(\"\\u00e9 \\u01c5\")"
+   }
+  },
+  {
+   "expression": "Amount > 0",
+   "sources": [
+    "fixture:tests/fixtures/idmc/basic_export",
+    "fixture:tests/fixtures/powercenter/basic_repository.xml"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") > 0",
+    "notebook": "F.col(\"Amount\") > F.lit(0)"
+   }
+  },
+  {
+   "expression": "CHANNEL = 'NORTH'",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"CHANNEL\") = \"NORTH\"",
+    "notebook": "F.col(\"CHANNEL\") == F.lit(\"NORTH\")"
+   }
+  },
+  {
+   "expression": "CHANNEL = 'SOUTH'",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"CHANNEL\") = \"SOUTH\"",
+    "notebook": "F.col(\"CHANNEL\") == F.lit(\"SOUTH\")"
+   }
+  },
+  {
+   "expression": "Date_FLAG='1'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Date_FLAG\") = \"1\"",
+    "notebook": "F.col(\"Date_FLAG\") == F.lit(\"1\")"
+   }
+  },
+  {
+   "expression": "IIF('\u000b__debug__\udaad\udf54\u00d2\ud8ad\udcd3__debug__each\ud847\ude80\u00f5\ud81b\udd31\ud88f\ude36' + 1000000000.000, UPPER('*/', '\u2028\ufb01\ufb01', \"1\ud91d\udd88\uda81\udd28C\uafeb\"), IIF([S\u009c\u00ect\uda82\udc09\ud84b\ude06\u0082\uda17\udfaf\u00bc\u00c0\u00b1\u0082Z\udb59\udca1\udb79\udc6a], \"in\", 18390))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IN_AMT > 10",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"IN_AMT\") > 10",
+    "notebook": "F.col(\"IN_AMT\") > F.lit(10)"
+   }
+  },
+  {
+   "expression": "ISNULL (a)",
+   "sources": [
+    "special-case:isnull"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") = null)",
+    "notebook": "(F.col(\"a\")).isNull()"
+   }
+  },
+  {
+   "expression": "ISNULL(AUM_DATE)",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AUM_DATE\") = null",
+    "notebook": "F.col(\"AUM_DATE\").isNull()"
+   }
+  },
+  {
+   "expression": "ISNULL(AccountGroup)",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AccountGroup\") = null",
+    "notebook": "F.col(\"AccountGroup\").isNull()"
+   }
+  },
+  {
+   "expression": "ISNULL(REJECT_REASON)",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"REJECT_REASON\") = null",
+    "notebook": "F.col(\"REJECT_REASON\").isNull()"
+   }
+  },
+  {
+   "expression": "ISNULL(TRUE)",
+   "sources": [
+    "special-case:isnull"
+   ],
+   "ladder_branch": "isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"TRUE\") = null",
+    "notebook": "F.col(\"TRUE\").isNull()"
+   }
+  },
+  {
+   "expression": "ISNULL([a])",
+   "sources": [
+    "special-case:isnull"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") = null)",
+    "notebook": "(F.col(\"a\")).isNull()"
+   }
+  },
+  {
+   "expression": "ISNULL(a)",
+   "sources": [
+    "special-case:isnull"
+   ],
+   "ladder_branch": "isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") = null",
+    "notebook": "F.col(\"a\").isNull()"
+   }
+  },
+  {
+   "expression": "ISNULL(a) AND b = 1",
+   "sources": [
+    "special-case:and_split"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") = null) and (Record.Field(_, \"b\") = 1)",
+    "notebook": "(F.col(\"a\").isNull()) & (F.col(\"b\") == F.lit(1))"
+   }
+  },
+  {
+   "expression": "NOT (ISNULL(a))",
+   "sources": [
+    "special-case:not_isnull"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((Record.Field(_, \"a\") = null)))",
+    "notebook": "(~((F.col(\"a\")).isNull()))"
+   }
+  },
+  {
+   "expression": "NOT a",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not (Record.Field(_, \"a\")))",
+    "notebook": "(~(F.col(\"a\")))"
+   }
+  },
+  {
+   "expression": "NOT(ISNULL(NULL))",
+   "sources": [
+    "special-case:not_isnull"
+   ],
+   "ladder_branch": "not_isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"NULL\") <> null",
+    "notebook": "F.col(\"NULL\").isNotNull()"
+   }
+  },
+  {
+   "expression": "NOT(ISNULL(REJECT_REASON))",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "not_isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"REJECT_REASON\") <> null",
+    "notebook": "F.col(\"REJECT_REASON\").isNotNull()"
+   }
+  },
+  {
+   "expression": "NOT(ISNULL(REJECT_REASON)) AND CHANNEL = 'NORTH'",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"REJECT_REASON\") <> null) and (Record.Field(_, \"CHANNEL\") = \"NORTH\")",
+    "notebook": "(F.col(\"REJECT_REASON\").isNotNull()) & (F.col(\"CHANNEL\") == F.lit(\"NORTH\"))"
+   }
+  },
+  {
+   "expression": "NOT(ISNULL(REJECT_REASON)) AND CHANNEL = 'SOUTH'",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"REJECT_REASON\") <> null) and (Record.Field(_, \"CHANNEL\") = \"SOUTH\")",
+    "notebook": "(F.col(\"REJECT_REASON\").isNotNull()) & (F.col(\"CHANNEL\") == F.lit(\"SOUTH\"))"
+   }
+  },
+  {
+   "expression": "NOT(ISNULL(REJECT_REASON)) AND SRC_TYPE='HFS'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"REJECT_REASON\") <> null) and (Record.Field(_, \"SRC_TYPE\") = \"HFS\")",
+    "notebook": "(F.col(\"REJECT_REASON\").isNotNull()) & (F.col(\"SRC_TYPE\") == F.lit(\"HFS\"))"
+   }
+  },
+  {
+   "expression": "NOT(ISNULL([a]))",
+   "sources": [
+    "special-case:not_isnull"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((Record.Field(_, \"a\") = null)))",
+    "notebook": "(~((F.col(\"a\")).isNull()))"
+   }
+  },
+  {
+   "expression": "NOT(ISNULL(a))",
+   "sources": [
+    "special-case:not_isnull"
+   ],
+   "ladder_branch": "not_isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") <> null",
+    "notebook": "F.col(\"a\").isNotNull()"
+   }
+  },
+  {
+   "expression": "NOT(ISNULL(a)) AND c = 'N'",
+   "sources": [
+    "special-case:and_split"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") <> null) and (Record.Field(_, \"c\") = \"N\")",
+    "notebook": "(F.col(\"a\").isNotNull()) & (F.col(\"c\") == F.lit(\"N\"))"
+   }
+  },
+  {
+   "expression": "SRC_TYPE='HFS'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"SRC_TYPE\") = \"HFS\"",
+    "notebook": "F.col(\"SRC_TYPE\") == F.lit(\"HFS\")"
+   }
+  },
+  {
+   "expression": "Status = 'ACTIVE'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Status\") = \"ACTIVE\"",
+    "notebook": "F.col(\"Status\") == F.lit(\"ACTIVE\")"
+   }
+  },
+  {
+   "expression": "[a > 2",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") > 2",
+    "notebook": "F.col(\"a\") > F.lit(2)"
+   }
+  },
+  {
+   "expression": "[a] >= 2",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") >= 2",
+    "notebook": "F.col(\"a\") >= F.lit(2)"
+   }
+  },
+  {
+   "expression": "a",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\")",
+    "notebook": "F.col(\"a\")"
+   }
+  },
+  {
+   "expression": "a != 'x'",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") <> \"x\"",
+    "notebook": "F.col(\"a\") != F.lit(\"x\")"
+   }
+  },
+  {
+   "expression": "a <> 1",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") <> 1)",
+    "notebook": "((F.col(\"a\")) != (F.lit(1)))"
+   }
+  },
+  {
+   "expression": "a = \"x\"",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") = \"x\"",
+    "notebook": "F.col(\"a\") == F.lit(\"x\")"
+   }
+  },
+  {
+   "expression": "a = 'it''s'",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") = \"it's\")",
+    "notebook": "((F.col(\"a\")) == (F.lit(\"it's\")))"
+   }
+  },
+  {
+   "expression": "a = 'x AND y'",
+   "sources": [
+    "special-case:and_split"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "a = -2.5",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") = -2.5",
+    "notebook": "F.col(\"a\") == F.lit(-2.5)"
+   }
+  },
+  {
+   "expression": "a = 1",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") = 1",
+    "notebook": "F.col(\"a\") == F.lit(1)"
+   }
+  },
+  {
+   "expression": "a = 1 AND BAD(x)",
+   "sources": [
+    "special-case:and_split"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "a = 1 AND b = 2 AND c = 3",
+   "sources": [
+    "special-case:and_split"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") = 1) and (Record.Field(_, \"b\") = 2) and (Record.Field(_, \"c\") = 3)",
+    "notebook": "(F.col(\"a\") == F.lit(1)) & (F.col(\"b\") == F.lit(2)) & (F.col(\"c\") == F.lit(3))"
+   }
+  },
+  {
+   "expression": "a = 1 OR b = 2",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"a\") = 1) or (Record.Field(_, \"b\") = 2))",
+    "notebook": "((((F.col(\"a\")) == (F.lit(1)))) | (((F.col(\"b\")) == (F.lit(2)))))"
+   }
+  },
+  {
+   "expression": "a = 1 OR b = 2 AND c = 3",
+   "sources": [
+    "special-case:and_split"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": "(((Record.Field(_, \"a\") = 1) or (Record.Field(_, \"b\") = 2))) and (Record.Field(_, \"c\") = 3)",
+    "notebook": "(((((F.col(\"a\")) == (F.lit(1)))) | (((F.col(\"b\")) == (F.lit(2)))))) & (F.col(\"c\") == F.lit(3))"
+   }
+  },
+  {
+   "expression": "a = 1 and b = 'x'",
+   "sources": [
+    "special-case:and_split"
+   ],
+   "ladder_branch": "and_split",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") = 1) and (Record.Field(_, \"b\") = \"x\")",
+    "notebook": "(F.col(\"a\") == F.lit(1)) & (F.col(\"b\") == F.lit(\"x\"))"
+   }
+  },
+  {
+   "expression": "a == 1",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") = 1",
+    "notebook": "F.col(\"a\") == F.lit(1)"
+   }
+  },
+  {
+   "expression": "a > b",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") > Record.Field(_, \"b\"))",
+    "notebook": "((F.col(\"a\")) > (F.col(\"b\")))"
+   }
+  },
+  {
+   "expression": "a] = 'x'",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") = \"x\"",
+    "notebook": "F.col(\"a\") == F.lit(\"x\")"
+   }
+  },
+  {
+   "expression": "isnull( a )",
+   "sources": [
+    "special-case:isnull"
+   ],
+   "ladder_branch": "isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") = null",
+    "notebook": "F.col(\"a\").isNull()"
+   }
+  },
+  {
+   "expression": "not( isnull( a ) )",
+   "sources": [
+    "special-case:not_isnull"
+   ],
+   "ladder_branch": "not_isnull",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") <> null",
+    "notebook": "F.col(\"a\").isNotNull()"
+   }
+  }
+ ]
+}

@@ -1,21 +1,17 @@
-"""Plugin load bookkeeping shared by the source and target registries."""
+"""Per-entry-point load outcomes and their distribution provenance."""
 
 from __future__ import annotations
 
 import logging
-import os
-from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from etl_migration_core.contracts.ir import is_ir_compatible
-from etl_migration_core.contracts.spi import IR_SPI_VERSION
+from etl_migration_core.contracts.manifest import ExtensionManifest
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("etl_migration_core.plugins")
 
-PLUGIN_ALLOWLIST_ENV = "ACCELERATOR_PLUGIN_ALLOWLIST"
 PluginErrorMode = Literal["raise", "record"]
 _MAX_DETAIL_CHARS = 300
 
@@ -32,38 +28,8 @@ class PluginLoadResult(BaseModel):
     detail: str | None = None
     distribution: str | None = None
     distribution_version: str | None = None
-
-
-def plugin_allowlist_from_environment(
-    environ: Mapping[str, str] | None = None,
-) -> frozenset[str] | None:
-    """Return the approved entry-point names, or None when every installed plugin may load."""
-    raw = (os.environ if environ is None else environ).get(PLUGIN_ALLOWLIST_ENV, "")
-    names = frozenset(token.strip() for token in raw.split(",") if token.strip())
-    return names or None
-
-
-def effective_plugin_allowlist(explicit: Collection[str] | None = None) -> Collection[str] | None:
-    """Resolve which entry points may load: an explicit allowlist wins, else the process policy.
-
-    The default registry factories use this so the operator's allowlist holds on every path
-    that builds a registry, including library facades and stateless CLIs.
-    """
-    return explicit if explicit is not None else plugin_allowlist_from_environment()
-
-
-def require_compatible_spi(component: object, label: str) -> None:
-    """Reject a plugin whose SPI version is not the host's.
-
-    A missing ``spi_version`` means ``1.0.0``, so built-ins and placeholders keep
-    loading. An incompatible declaration, including ``2.0.0``, fails registration.
-    """
-    declared = getattr(component, "spi_version", None)
-    version = IR_SPI_VERSION if declared is None else declared
-    if not isinstance(version, str) or not is_ir_compatible(version, (IR_SPI_VERSION,)):
-        raise ValueError(
-            f"{label} SPI version {version!r} is incompatible with {IR_SPI_VERSION}"
-        )
+    manifest: ExtensionManifest | None = None
+    warnings: tuple[str, ...] = ()
 
 
 def fault_detail(error: BaseException) -> str:
@@ -93,8 +59,16 @@ class EntryPointProvenance:
             distribution_version=getattr(distribution, "version", None),
         )
 
-    def loaded(self, provides: str) -> PluginLoadResult:
-        return self._result("loaded", provides=provides)
+    def loaded(
+        self,
+        provides: str,
+        *,
+        manifest: ExtensionManifest | None = None,
+        warnings: tuple[str, ...] = (),
+    ) -> PluginLoadResult:
+        for warning in warnings:
+            logger.warning("Plugin %s/%s: %s", self.group, self.name, warning)
+        return self._result("loaded", provides=provides, manifest=manifest, warnings=warnings)
 
     def skipped(self, reason: str) -> PluginLoadResult:
         return self._result("skipped", detail=reason)
@@ -111,6 +85,8 @@ class EntryPointProvenance:
         *,
         provides: str | None = None,
         detail: str | None = None,
+        manifest: ExtensionManifest | None = None,
+        warnings: tuple[str, ...] = (),
     ) -> PluginLoadResult:
         return PluginLoadResult(
             group=self.group,
@@ -120,4 +96,6 @@ class EntryPointProvenance:
             detail=detail,
             distribution=self.distribution,
             distribution_version=self.distribution_version,
+            manifest=manifest,
+            warnings=warnings,
         )

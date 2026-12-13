@@ -2,8 +2,12 @@
 
 from pathlib import Path
 
-from etl_migration_core.contracts.ir import AssetType, GraphKind, SourcePlatform
+import pytest
+from defusedxml.common import EntitiesForbidden
+
+from etl_migration_core.contracts.ir import AssetType, EtlPackage, GraphKind, SourcePlatform
 from etl_migration_core.sources.informatica_powercenter import PowerCenterSourceAdapter
+from etl_migration_core.sources.informatica_powercenter import adapter as powercenter_adapter
 
 FIXTURE = Path(__file__).parent / "fixtures" / "powercenter" / "basic_repository.xml"
 
@@ -117,3 +121,101 @@ def test_powercenter_adapter_links_workflow_nested_session_to_mapping(
         "SQL_Query": "SELECT 1"
     }
 
+
+
+def _repository(folder_body: str) -> str:
+    return (
+        '<?xml version="1.0"?>\n<POWERMART REPOSITORY_VERSION="10.5">'
+        f'<REPOSITORY NAME="repo" VERSION="1"><FOLDER NAME="F">{folder_body}</FOLDER>'
+        "</REPOSITORY></POWERMART>"
+    )
+
+
+def _parse_text(tmp_path: Path, text: str) -> EtlPackage:
+    source = tmp_path / "export.xml"
+    source.write_text(text, encoding="utf-8")
+    adapter = PowerCenterSourceAdapter()
+    match = adapter.probe(source, source.name)
+    assert match is not None
+    return adapter.parse(source, match)
+
+
+def test_powercenter_parser_bounds_depth_and_element_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    deep = "<X>" * 70 + "</X>" * 70
+    with pytest.raises(ValueError, match="nesting or element count"):
+        _parse_text(tmp_path, _repository(deep))
+
+    wide = "".join(f'<SOURCE NAME="S{index}"/>' for index in range(20))
+    assert _parse_text(tmp_path, _repository(wide)).assets == ()
+    monkeypatch.setattr(powercenter_adapter, "MAX_XML_ELEMENTS", 10)
+    with pytest.raises(ValueError, match="nesting or element count"):
+        _parse_text(tmp_path, _repository(wide))
+
+    with pytest.raises(EntitiesForbidden):
+        _parse_text(
+            tmp_path,
+            '<!DOCTYPE POWERMART [<!ENTITY x "y">]><POWERMART>&x;</POWERMART>',
+        )
+
+
+def test_powercenter_capacity_prefers_direct_connection_reference(tmp_path: Path) -> None:
+    package = _parse_text(
+        tmp_path,
+        _repository(
+            """
+<MAPPING NAME="m">
+  <INSTANCE NAME="Orders" TYPE="SOURCE"/>
+  <INSTANCE NAME="EXP" TYPE="TRANSFORMATION"/>
+  <INSTANCE NAME="Other" TYPE="SOURCE"/>
+  <INSTANCE NAME="Ignored" TYPE="TRANSFORMATION"/>
+  <CONNECTOR FROMINSTANCE="Orders" TOINSTANCE="EXP"/>
+  <CONNECTOR FROMINSTANCE="Other" TOINSTANCE="Ignored"/>
+</MAPPING>
+<WORKFLOW NAME="wf">
+  <SESSION NAME="s" MAPPINGNAME="m">
+    <SESSIONEXTENSION SINSTANCENAME="Orders">
+      <ATTRIBUTE NAME="Source filetype" VALUE="Indirect"/>
+      <WRAPPER><CONNECTIONREFERENCE CONNECTIONTYPE="Relational" CONNECTIONNAME="nested_db"/>
+      </WRAPPER>
+      <CONNECTIONREFERENCE CONNECTIONTYPE="Relational" CONNECTIONNAME="direct_db"/>
+    </SESSIONEXTENSION>
+  </SESSION>
+  <TASKINSTANCE NAME="s" TASKNAME="s" TASKTYPE="Session"/>
+</WORKFLOW>"""
+        ),
+    )
+
+    capacity = package.assets[0].metadata["capacity"]
+    assert isinstance(capacity, dict)
+    assert capacity["databases"] == ["direct_db"]
+    assert capacity["indirect_instances"] == ["EXP"]
+
+
+def test_powercenter_mapplet_depth_overflow_is_reported(tmp_path: Path) -> None:
+    mapplets = "".join(
+        f'<MAPPLET NAME="M{level}"><TRANSFORMATION NAME="EXP" TYPE="Expression"/>'
+        '<INSTANCE NAME="EXP" TRANSFORMATION_NAME="EXP" TRANSFORMATION_TYPE="Expression"/>'
+        f'<INSTANCE NAME="N" TRANSFORMATION_NAME="M{level + 1}" TRANSFORMATION_TYPE="Mapplet"/>'
+        "</MAPPLET>"
+        for level in range(8)
+    )
+    mapping = (
+        '<MAPPING NAME="m">'
+        '<INSTANCE NAME="A" TYPE="Mapplet" TRANSFORMATION_NAME="M0" TRANSFORMATION_TYPE="Mapplet"/>'
+        '<INSTANCE NAME="B" TYPE="Mapplet" TRANSFORMATION_NAME="M0" TRANSFORMATION_TYPE="Mapplet"/>'
+        "</MAPPING>"
+    )
+
+    package = _parse_text(tmp_path, _repository(mapplets + mapping))
+
+    capacity = package.assets[0].metadata["capacity"]
+    assert isinstance(capacity, dict)
+    steps = capacity["mapplet_steps"]
+    assert isinstance(steps, list)
+    assert len(steps) == 10
+    assert capacity["mapplet_depth_exceeded"] == ["M5"]
+    shallow = _parse_text(tmp_path, _repository(mapping)).assets[0].metadata["capacity"]
+    assert isinstance(shallow, dict)
+    assert "mapplet_depth_exceeded" not in shallow

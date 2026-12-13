@@ -21,7 +21,7 @@
       {% elif run.status == 'completed' %}
       <button type="button" class="btn btn-primary"
         hx-get="/ui/portfolio?run_id={{ run.id }}" hx-target="#stage" hx-swap="innerHTML"
-        onclick="setActiveNav('portfolio')">
+        data-action="set-nav" data-action-arg="portfolio">
         View Portfolio Results
       </button>
       {% endif %}

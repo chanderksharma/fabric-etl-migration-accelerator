@@ -10,6 +10,9 @@ requires-python = ">=3.12"
 dependencies = [
   "defusedxml>=0.7.1,<1",
   "etl-migration-core>=1.0.0,<2",
+  # Fabric F-SKU sizing (ladder, ADR-003 Spark burst rule) is delegated to
+  # etl_target_fabric.capacity.sizing.
+  "etl-target-fabric>=1.0.0,<2",
 ]
 
 [project.entry-points."etl_migration.sources"]
@@ -17,3 +20,5 @@ databricks = "etl_source_databricks:DatabricksWorkbookAdapter"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/etl_source_databricks"]
+# Package data: dated Azure Retail pricing snapshots.
+artifacts = ["src/etl_source_databricks/data/*.json"]

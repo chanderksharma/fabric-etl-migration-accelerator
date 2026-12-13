@@ -89,56 +89,16 @@ param(
 $ErrorActionPreference = 'Stop'
 $FabricApi = 'https://api.fabric.microsoft.com/v1'
 
+Import-Module (Join-Path $PSScriptRoot 'FabricDeployment.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'FabricApi.psm1') -Force
 
-#region Functions
-
-function Get-FabricProvisioningCollection {
-    <#
-    .SYNOPSIS
-        Reads a complete pipeline or stage collection with pagination.
-    .OUTPUTS
-        PSCustomObject collection entries.
-    #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Uri,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Token
-    )
-
-    $NextUri = $Uri
-    $Visited = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    $CollectionUri = [uri]$Uri
-    while (-not [string]::IsNullOrWhiteSpace($NextUri)) {
-        $PageUri = [uri]$NextUri
-        if (
-            -not $PageUri.IsAbsoluteUri -or
-            $PageUri.GetLeftPart([UriPartial]::Path) -cne $CollectionUri.GetLeftPart([UriPartial]::Path) -or
-            $PageUri.UserInfo -or -not $Visited.Add($NextUri)
-        ) {
-            throw 'Fabric returned an invalid or repeated provisioning page URI'
-        }
-        $Page = Invoke-FabricRequest -Method Get -Uri $NextUri -Token $Token `
-            -SkillName 'deployment-pipelines-authoring-cli'
-        if ($null -eq $Page -or $Page.value -isnot [array]) {
-            throw 'Fabric returned an invalid provisioning collection'
-        }
-        foreach ($Entry in @($Page.value)) {
-            if (
-                $Entry.displayName -isnot [string] -or
-                [string]::IsNullOrWhiteSpace($Entry.displayName)
-            ) {
-                throw 'Fabric returned a provisioning entry without a display name'
-            }
-            $Entry
-        }
-        $NextUri = [string]$Page.continuationUri
-    }
+$ProvisioningCollection = @{
+    SkillName          = 'deployment-pipelines-authoring-cli'
+    ResourceLabel      = 'provisioning'
+    RequireDisplayName = $true
 }
+
+#region Functions
 
 function Get-FabricProvisioningId {
     <#
@@ -211,7 +171,8 @@ function Get-FabricWorkspaceAssignmentPlan {
         [bool]$CanReuseByWorkspace = $false
     )
 
-    $Workspaces = @(Get-FabricProvisioningCollection -Uri "$FabricApi/workspaces?roles=Admin" -Token $Token)
+    $Workspaces = @(Get-FabricCollection -Uri "$FabricApi/workspaces?roles=Admin" -Token $Token `
+        @ProvisioningCollection)
     $Plan = @(
         for ($Index = 0; $Index -lt $Names.Count; $Index++) {
             $Name = $Names[$Index]
@@ -241,8 +202,8 @@ function Get-FabricWorkspaceAssignmentPlan {
     $WorkspaceMatches = @()
     foreach ($Pipeline in $Pipelines) {
         $Id = Get-FabricProvisioningId -Value $Pipeline.id -Resource 'deployment pipeline'
-        $CurrentStages = @(Get-FabricProvisioningCollection `
-            -Uri "$FabricApi/deploymentPipelines/$Id/stages" -Token $Token)
+        $CurrentStages = @(Get-FabricCollection `
+            -Uri "$FabricApi/deploymentPipelines/$Id/stages" -Token $Token @ProvisioningCollection)
         $StagesByPipeline[$Id] = $CurrentStages
         foreach ($Stage in $CurrentStages) {
             if (-not $Stage.workspaceId) { continue }
@@ -358,39 +319,6 @@ function Set-FabricProvisioningAssignments {
     }
 }
 
-function Get-FabricPipelineRoleAssignments {
-    <#
-    .SYNOPSIS
-        Lists every role assignment for one deployment pipeline.
-    .OUTPUTS
-        PSCustomObject role assignments.
-    #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param([string]$PipelineId, [string]$Token)
-
-    $BaseUri = "$FabricApi/deploymentPipelines/$PipelineId/roleAssignments"
-    $NextUri = $BaseUri
-    $Visited = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    while (-not [string]::IsNullOrWhiteSpace($NextUri)) {
-        $PageUri = [uri]$NextUri
-        if (
-            -not $PageUri.IsAbsoluteUri -or
-            $PageUri.GetLeftPart([UriPartial]::Path) -cne $BaseUri -or
-            $PageUri.UserInfo -or -not $Visited.Add($NextUri)
-        ) {
-            throw 'Fabric returned an invalid or repeated role-assignment page URI'
-        }
-        $Page = Invoke-FabricRequest -Method Get -Uri $NextUri -Token $Token `
-            -SkillName 'deployment-pipelines-authoring-cli'
-        if ($null -eq $Page -or $Page.value -isnot [array]) {
-            throw 'Fabric returned an invalid role-assignment collection'
-        }
-        foreach ($Assignment in @($Page.value)) { $Assignment }
-        $NextUri = [string]$Page.continuationUri
-    }
-}
-
 function Set-FabricPipelineAdminGroup {
     <#
     .SYNOPSIS
@@ -407,7 +335,9 @@ function Set-FabricPipelineAdminGroup {
         [switch]$DryRun
     )
 
-    $Roles = @(Get-FabricPipelineRoleAssignments -PipelineId $PipelineId -Token $Token)
+    $Roles = @(Get-FabricCollection -Token $Token `
+        -Uri "$FabricApi/deploymentPipelines/$PipelineId/roleAssignments" `
+        -SkillName 'deployment-pipelines-authoring-cli' -ResourceLabel 'role-assignment')
     $PrincipalMatches = @($Roles | Where-Object { $_.principal.id -eq $GroupId })
     $AdminMatches = @($PrincipalMatches | Where-Object {
         $_.principal.type -eq 'Group' -and $_.role -eq 'Admin'
@@ -432,7 +362,9 @@ function Set-FabricPipelineAdminGroup {
         $null = Invoke-FabricRequest -Method Post `
             -Uri "$FabricApi/deploymentPipelines/$PipelineId/roleAssignments" `
             -Token $Token -SkillName 'deployment-pipelines-authoring-cli' -Body $Body
-        $Verified = @(Get-FabricPipelineRoleAssignments -PipelineId $PipelineId -Token $Token |
+        $Verified = @(Get-FabricCollection -Token $Token `
+                -Uri "$FabricApi/deploymentPipelines/$PipelineId/roleAssignments" `
+                -SkillName 'deployment-pipelines-authoring-cli' -ResourceLabel 'role-assignment' |
             Where-Object {
                 $_.principal.id -eq $GroupId -and
                 $_.principal.type -eq 'Group' -and $_.role -eq 'Admin'
@@ -542,8 +474,8 @@ if ($MyInvocation.InvocationName -ne '.') {
         }
         $Token = Get-FabricAccessToken -UseAzCli:$UseAzCli `
             -UseBrowserLogin:$UseBrowserLogin -TenantId $TenantId
-        $Pipelines = @(Get-FabricProvisioningCollection `
-            -Uri "$FabricApi/deploymentPipelines" -Token $Token)
+        $Pipelines = @(Get-FabricCollection `
+            -Uri "$FabricApi/deploymentPipelines" -Token $Token @ProvisioningCollection)
         $Matches = @($Pipelines | Where-Object displayName -CEQ $DisplayName)
         if ($Matches.Count -gt 1) {
             throw "More than one accessible pipeline has the exact name '$DisplayName'"
@@ -593,8 +525,8 @@ if ($MyInvocation.InvocationName -ne '.') {
             if ($Pipeline.displayName -cne $ResolvedDisplayName -or $Pipeline.id -ne $PipelineId) {
                 throw 'Pipeline identity did not match the requested display name and ID'
             }
-            $Stages = @(Get-FabricProvisioningCollection `
-                -Uri "$FabricApi/deploymentPipelines/$PipelineId/stages" -Token $Token |
+            $Stages = @(Get-FabricCollection `
+                -Uri "$FabricApi/deploymentPipelines/$PipelineId/stages" -Token $Token @ProvisioningCollection |
                 Sort-Object order)
             if ($Stages.Count -ne $StageNames.Count) {
                 throw "Stage-count verification failed for pipeline '$PipelineId'; no pipeline was replaced or deleted"

@@ -11,6 +11,7 @@ import type { OpaqueSession } from "@microsoft/rayfin-auth";
 
 import { AuthProvider } from "@/hooks/use-auth";
 import { useAuth } from "@/hooks/auth.context";
+import { cachedQuery, clearCachedQueries, getQueryCacheSize } from "@/lib/query-cache";
 import type { IAuthService } from "@/services/rayfin-auth.service";
 
 const signedIn = { isAuthenticated: true } as OpaqueSession;
@@ -118,5 +119,41 @@ describe("AuthProvider", () => {
         expect(signIn).toHaveBeenCalledTimes(2);
         expect(screen.getByTestId("error")).toHaveTextContent("none");
         expect(screen.getByTestId("authed")).toHaveTextContent("true");
+    });
+
+    it("clears cached query results on account change and sign-out", async () => {
+        let emit: (session: OpaqueSession | null) => void = () => undefined;
+        const userA = { isAuthenticated: true, user: { id: "user-a" } } as OpaqueSession;
+        const userB = { isAuthenticated: true, user: { id: "user-b" } } as OpaqueSession;
+        const service = makeService({
+            initEmbeddedAuth: vi.fn().mockResolvedValue(userA),
+            onSessionChange: (callback) => {
+                emit = callback;
+                return () => undefined;
+            },
+        });
+        const cacheOne = () =>
+            cachedQuery({
+                cachePrefixKey: "semanticModels.model",
+                query: "EVALUATE A",
+                execute: async () => ({ status: "success" as const }),
+            });
+        clearCachedQueries();
+        renderProvider(service);
+        await waitFor(() =>
+            expect(screen.getByTestId("authed")).toHaveTextContent("true"),
+        );
+
+        await cacheOne();
+        act(() => emit({ ...userA, expiresAt: new Date() }));
+        expect(getQueryCacheSize()).toBe(1);
+
+        act(() => emit(userB));
+        expect(getQueryCacheSize()).toBe(0);
+
+        await cacheOne();
+        act(() => emit(null));
+        expect(getQueryCacheSize()).toBe(0);
+        expect(screen.getByTestId("authed")).toHaveTextContent("false");
     });
 });

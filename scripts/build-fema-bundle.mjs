@@ -52,6 +52,8 @@ const copies = [
   ["scripts/Deploy-FabricApp.ps1", "scripts/Deploy-FabricApp.ps1"],
   ["scripts/FabricApi.psm1", "scripts/FabricApi.psm1"],
   ["scripts/FabricDeployment.psm1", "scripts/FabricDeployment.psm1"],
+  // Loaded by notebooks/Deploy_FEMA.ipynb from the staged bundle.
+  ["scripts/fabric_rest.py", "scripts/fabric_rest.py"],
   ["scripts/New-PowerBIDesktopProject.ps1", "scripts/New-PowerBIDesktopProject.ps1"],
   ["scripts/fabric-environment.yml", "scripts/fabric-environment.yml"],
   ["scripts/build-notebook-payload.mjs", "scripts/build-notebook-payload.mjs"],

@@ -22,6 +22,8 @@
 
 declare module '@microsoft/fabric-user-data-functions' {
   interface RayfinSecretRegistry {
+    ASSESSMENT_JOB_HANDLE_KEY: string;
+    ASSESSMENT_OPERATOR_IDS: string;
     DEPLOYMENT_CONFIRMATION_KEY: string;
     DEPLOYMENT_OPERATOR_IDS: string;
     FABRIC_LAKEHOUSE_ID: string;

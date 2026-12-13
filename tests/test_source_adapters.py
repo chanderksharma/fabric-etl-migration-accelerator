@@ -167,11 +167,12 @@ def test_registry_rejects_duplicate_adapter_ids() -> None:
 
 
 def test_default_registry_contains_all_source_platforms() -> None:
-    registry = create_default_registry()
+    builtins = create_default_registry(load_entry_points=False)
+    installed = create_default_registry()
 
-    assert {
-        adapter.platform for adapter in registry.adapters
-    } == set(SourcePlatform)
+    assert {adapter.platform for adapter in builtins.adapters} == set(SourcePlatform)
+    # Installed plugins (e.g. the etl-source-databricks entry point) extend the built-ins.
+    assert set(SourcePlatform) <= {adapter.platform for adapter in installed.adapters}
 
 
 @pytest.mark.parametrize(
@@ -354,21 +355,20 @@ def test_synthetic_ssis_plugin_supports_local_neutral_run(tmp_path: Path) -> Non
         service.execute(run.id)
         completed = service.get_run(run.id)
         assert completed.status == "completed" and completed.result is not None
-        assert completed.result.failed_count == 1
-        assert "Fabric assessment does not support source" in completed.result.failures[0]
+        # Non-Fabric sources are routed conservatively to manual rework, not failed.
+        assert completed.result.failed_count == 0
+        assert completed.result.assessments[0].recommended_target == "Manual rework"
         neutral = service.get_neutral_assessment(run.id)
         assert neutral.assessments == expected.assessments
         evaluations = service.evaluate_target(run.id, "databricks", targets)
         assert evaluations[0].evaluation.recommended_target == "Manual review"
         assert service.get_target_evaluations(run.id, "databricks") == evaluations
-        with pytest.raises(ValueError, match="Fabric generation does not support source"):
+        with pytest.raises(ValueError, match="not Fabric code generation"):
             service.generate(run.id, "dataflow")
 
 
 @pytest.mark.parametrize("nested", [False, True])
-def test_synthetic_ssis_plugin_supports_archive_neutral_run(
-    tmp_path: Path, nested: bool
-) -> None:
+def test_synthetic_ssis_plugin_supports_archive_neutral_run(tmp_path: Path, nested: bool) -> None:
     fixture = (
         Path(__file__).parents[1]
         / "examples"
@@ -438,7 +438,9 @@ def test_plugin_archive_upload_supports_neutral_assessment_api(
         archive.writestr("package.dtsx", fixture.read_bytes())
     with RunService(tmp_path / "state", source_registry=_synthetic_ssis_registry()) as service:
         monkeypatch.setattr(app.state, "run_service", service, raising=False)
-        with TestClient(app, base_url="http://127.0.0.1") as client:
+        with TestClient(
+            app, base_url="http://127.0.0.1", headers={"x-accelerator-token": app.state.csrf_token}
+        ) as client:
             response = client.post(
                 "/api/snapshots/upload",
                 data={"mode": "zip"},
@@ -455,7 +457,8 @@ def test_plugin_archive_upload_supports_neutral_assessment_api(
                     break
                 time.sleep(0.03)
             assert result["status"] == "completed"
-            assert result["result"]["failed_count"] == 1
+            assert result["result"]["failed_count"] == 0
+            assert result["result"]["assessments"][0]["recommended_target"] == "Manual rework"
             neutral = client.get(f"/api/runs/{identity}/neutral-assessment")
             assert neutral.status_code == 200
             assert neutral.json()["assessments"][0]["unknown_components"] == [
@@ -696,3 +699,78 @@ def test_synthetic_ssis_plugin_enforces_executable_limit(tmp_path: Path) -> None
     with pytest.raises(ValueError, match="exceeds the executable limit"):
         registry.parse(source, detected.match)
 
+
+class _EntryPoint:
+    dist = None
+
+    def __init__(self, name: str, factory: object) -> None:
+        self.name = name
+        self.value = f"{name}:factory"
+        self._factory = factory
+
+    def load(self) -> object:
+        if isinstance(self._factory, Exception):
+            raise self._factory
+        return self._factory
+
+
+def test_with_builtin_adapters_preserves_plugin_origins_and_results(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from etl_migration_core.sources.defaults import with_builtin_adapters
+
+    plugin = FakeAdapter("external-ssis", "ssis", "SSIS", 100, b"ssis")
+    monkeypatch.setattr(
+        "etl_migration_core.sources.registry.entry_points",
+        lambda group: [_EntryPoint("broken", RuntimeError("boom")), _EntryPoint("ssis", plugin)],
+    )
+    registry = SourceAdapterRegistry()
+    registry.load_entry_points(on_error="record")
+
+    merged = with_builtin_adapters(registry)
+
+    assert merged.origin_of("external-ssis") == "plugin:ssis"
+    assert merged.origin_of("alteryx") == "builtin"
+    assert [(item.name, item.status) for item in merged.plugin_results] == [
+        ("broken", "failed"),
+        ("ssis", "loaded"),
+    ]
+    builtins = create_default_registry(load_entry_points=False)
+    assert with_builtin_adapters(builtins) is builtins
+
+
+def test_with_builtin_adapters_rejects_shadowing_a_builtin_identity() -> None:
+    from etl_migration_core.sources.defaults import with_builtin_adapters
+
+    impostor = FakeAdapter("alteryx", SourcePlatform.ALTERYX, "Impostor", 100, b"x")
+    with pytest.raises(ValueError, match="cannot shadow the built-in adapter identity: alteryx"):
+        with_builtin_adapters(SourceAdapterRegistry((impostor,)))
+    with pytest.raises(ValueError, match="cannot shadow"):
+        DiscoveryService(source_registry=SourceAdapterRegistry((impostor,)))
+
+    builtin = create_default_registry(load_entry_points=False).get("alteryx")
+    assert builtin is not None
+    relabelled = SourceAdapterRegistry()
+    relabelled.register(builtin, origin="plugin:alteryx")
+    with pytest.raises(ValueError, match="cannot shadow"):
+        with_builtin_adapters(relabelled)
+
+
+@pytest.mark.parametrize("missing", ["probe", "parse"])
+def test_registry_rejects_adapter_without_required_methods(missing: str) -> None:
+    class PartialAdapter:
+        adapter_id = "partial"
+        platform = "ssis"
+        product = "SSIS"
+        adapter_version = "1.0"
+        parser_version = "1.0"
+        registry_version = "1.0"
+        rules_version = "1.0"
+
+    if missing != "probe":
+        PartialAdapter.probe = lambda self, path, display_path: None  # type: ignore[attr-defined]
+    if missing != "parse":
+        PartialAdapter.parse = lambda self, path, match: None  # type: ignore[attr-defined]
+
+    with pytest.raises(ValueError, match=rf"must implement {missing}\(\)"):
+        SourceAdapterRegistry((PartialAdapter(),))  # type: ignore[arg-type]

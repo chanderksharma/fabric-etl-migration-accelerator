@@ -41,7 +41,8 @@ def test_source_fixtures_contain_no_credential_fields() -> None:
     forbidden = ("password", "secret", "token", "accountkey")
 
     for path in FIXTURES.rglob("*"):
-        if not path.is_file():
+        # Characterization vectors describe auth behaviour (e.g. bearer tokens), not source data.
+        if not path.is_file() or "characterization" in path.relative_to(FIXTURES).parts:
             continue
         content = path.read_text(encoding="utf-8").casefold()
         assert not any(marker in content for marker in forbidden), path

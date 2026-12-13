@@ -58,6 +58,7 @@ def _identity(element: Element) -> tuple[str, str]:
 class SyntheticSsisAdapter:
     """Extract synthetic package and task identities without interpreting semantics."""
 
+    spi_version = "1.0.0"
     adapter_id = "synthetic-ssis"
     supported_extensions = (".dtsx",)
     platform = "ssis"

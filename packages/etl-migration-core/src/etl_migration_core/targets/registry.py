@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Collection, Iterable, Sequence
+from contextlib import AbstractContextManager
 from importlib.metadata import entry_points
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
 from etl_migration_core.contracts.ir import EtlAsset, EtlPackage, is_ir_compatible
+from etl_migration_core.contracts.manifest import ExtensionManifest
 from etl_migration_core.contracts.spi import (
-    AlteryxPathTargetEvaluator,
     TargetArtifact,
     TargetCapacityProvider,
     TargetCapacityResult,
@@ -30,10 +30,17 @@ from etl_migration_core.contracts.spi import (
 )
 from etl_migration_core.plugins import (
     EntryPointProvenance,
+    ExtensionFaultError,
     PluginErrorMode,
     PluginLoadResult,
+    Registration,
+    RegistryFrozenError,
     fault_detail,
+    guard_extension,
+    load_extensions,
+    manifest_for,
     require_compatible_spi,
+    require_protocol,
 )
 
 TARGET_ENTRY_POINT_GROUP = "etl_migration.targets"
@@ -44,8 +51,39 @@ class UnknownTargetPlatformError(KeyError):
     """Raised when a requested target platform ID is not registered."""
 
 
-class TargetProviderFaultError(ValueError):
+class TargetProviderFaultError(ExtensionFaultError):
     """A target provider raised an unexpected exception instead of a documented error."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        platform_id: str = "",
+        stage: str = "",
+        detail: str | None = None,
+    ) -> None:
+        super().__init__(
+            message,
+            kind="target",
+            extension_id=platform_id,
+            stage=stage,
+            detail=message if detail is None else detail,
+        )
+        self.platform_id = platform_id
+
+
+def target_provider_manifest(
+    provider: TargetPlatformProvider, provenance: EntryPointProvenance | None = None
+) -> ExtensionManifest:
+    """Describe a validated target provider and the capabilities it advertises."""
+    return manifest_for(
+        provider,
+        kind="target",
+        extension_id=provider.platform_id.strip().casefold(),
+        provider_version=provider.provider_version,
+        capabilities=tuple(provider.capabilities),
+        provenance=provenance,
+    )
 
 
 class TargetProviderFault(BaseModel):
@@ -66,18 +104,21 @@ class TargetCatalog(BaseModel):
     faults: tuple[TargetProviderFault, ...] = ()
 
 
-@contextmanager
-def _guard(provider: TargetPlatformProvider, action: str) -> Iterator[None]:
+def _guard(provider: TargetPlatformProvider, action: str) -> AbstractContextManager[None]:
     """Contain unexpected provider exceptions; ValueError and capability errors pass through."""
-    try:
-        yield
-    except (ValueError, OSError, UnsupportedTargetCapabilityError):
-        raise
-    except Exception as error:
-        raise TargetProviderFaultError(
-            f"Target provider '{provider.platform_id}' faulted during {action}: "
-            f"{fault_detail(error)}"
-        ) from error
+
+    def to_fault(error: Exception) -> TargetProviderFaultError:
+        detail = fault_detail(error)
+        return TargetProviderFaultError(
+            f"Target provider '{provider.platform_id}' faulted during {action}: {detail}",
+            platform_id=str(provider.platform_id),
+            stage=action,
+            detail=detail,
+        )
+
+    return guard_extension(
+        to_fault, passthrough=(ValueError, OSError, UnsupportedTargetCapabilityError)
+    )
 
 
 def _advertised_target_kinds(provider: TargetPlatformProvider) -> tuple[str, ...]:
@@ -112,13 +153,38 @@ class TargetPlatformRegistry:
         self._providers: dict[str, TargetPlatformProvider] = {}
         self._origins: dict[str, str] = {}
         self._plugin_results: list[PluginLoadResult] = []
+        self._frozen = False
         for provider in providers:
             self.register(provider)
+
+    @property
+    def frozen(self) -> bool:
+        """Return True once ``freeze`` was called; registration is then rejected."""
+        return self._frozen
+
+    def freeze(self) -> TargetPlatformRegistry:
+        """Reject later registrations so the loaded provider set cannot change."""
+        self._frozen = True
+        return self
 
     @property
     def providers(self) -> tuple[TargetPlatformProvider, ...]:
         """Return registered providers in deterministic platform_id order."""
         return tuple(self._providers[key] for key in sorted(self._providers))
+
+    @property
+    def manifests(self) -> tuple[ExtensionManifest, ...]:
+        """Describe every registered provider, with distribution provenance for plugins."""
+        loaded = {
+            result.provides: result.manifest
+            for result in self._plugin_results
+            if result.status == "loaded" and result.manifest is not None
+        }
+        manifests: list[ExtensionManifest] = []
+        for key in sorted(self._providers):
+            manifest = loaded.get(key) if self._origins[key] != BUILTIN_ORIGIN else None
+            manifests.append(manifest or target_provider_manifest(self._providers[key]))
+        return tuple(manifests)
 
     @property
     def plugin_results(self) -> tuple[PluginLoadResult, ...]:
@@ -137,7 +203,15 @@ class TargetPlatformRegistry:
         origin: str = BUILTIN_ORIGIN,
     ) -> None:
         """Register one unique target platform provider."""
-        require_compatible_spi(provider, f"target provider {type(provider).__name__}")
+        label = f"target provider {type(provider).__name__}"
+        if self._frozen:
+            raise RegistryFrozenError(f"cannot register {label}: the target registry is frozen")
+        require_compatible_spi(provider, label)
+        require_protocol(provider, TargetPlatformProvider, label)
+        if not isinstance(getattr(provider, "platform_id", None), str):
+            raise ValueError(
+                f"target provider {type(provider).__name__} must declare platform_id as a string"
+            )
         platform_id = provider.platform_id.strip().casefold()
         if not platform_id:
             raise ValueError("target platform_id is required")
@@ -157,43 +231,51 @@ class TargetPlatformRegistry:
         *,
         allowlist: Collection[str] | None = None,
         on_error: PluginErrorMode = "raise",
+        mode: str | None = None,
+        freeze: bool = False,
     ) -> int:
         """Discover installed target provider plugins via importlib.metadata.
 
         ``on_error="record"`` isolates a broken plugin: it is reported in
         ``plugin_results`` and every other provider still loads. ``allowlist`` limits
-        loading to the named entry points.
+        loading to matching entry points (see ``PluginTrustPolicy``); ``mode`` overrides
+        the ``ACCELERATOR_MODE`` trust mode. ``freeze=True`` freezes the registry afterwards.
+        A plugin replaces a roadmap placeholder; a plugin identical to an implemented
+        built-in is accepted without re-registering it.
         """
-        loaded = 0
+        if self._frozen:
+            raise RegistryFrozenError("cannot load entry points: the target registry is frozen")
         discovered: set[str] = set()
-        for ep in sorted(entry_points(group=group), key=lambda item: item.name):
-            provenance = EntryPointProvenance.of(ep, group)
-            if allowlist is not None and ep.name not in allowlist:
-                self._plugin_results.append(provenance.skipped("not in the plugin allowlist"))
-                continue
-            try:
-                factory = ep.load()
-                provider = factory() if callable(factory) else factory
-                key = provider.platform_id.strip().casefold()
-                if key in discovered:
-                    raise ValueError(f"duplicate target platform entry point: {key}")
-                existing = self._providers.get(key)
-                if existing is not None and existing.implemented:
-                    if type(existing) is type(provider) and existing.info() == provider.info():
-                        discovered.add(key)
-                        self._plugin_results.append(provenance.loaded(key))
-                        continue
-                    raise ValueError(f"duplicate target platform provider: {key}")
-                self.register(provider, replace_placeholder=True, origin=f"plugin:{ep.name}")
-                discovered.add(key)
-            except Exception as error:
-                if on_error == "raise":
-                    raise
-                self._plugin_results.append(provenance.failed(error))
-                continue
-            self._plugin_results.append(provenance.loaded(key))
-            loaded += 1
-        return loaded
+
+        def register(provider: TargetPlatformProvider, origin: str) -> Registration:
+            key = provider.platform_id.strip().casefold()
+            if key in discovered:
+                raise ValueError(f"duplicate target platform entry point: {key}")
+            existing = self._providers.get(key)
+            if existing is not None and existing.implemented:
+                if type(existing) is type(provider) and existing.info() == provider.info():
+                    discovered.add(key)
+                    return Registration(key, counted=False)
+                raise ValueError(f"duplicate target platform provider: {key}")
+            self.register(provider, replace_placeholder=True, origin=origin)
+            discovered.add(key)
+            return Registration(key)
+
+        report = load_extensions(
+            group,
+            "target",
+            TargetPlatformProvider,
+            register=register,
+            describe=target_provider_manifest,
+            allowlist=allowlist,
+            mode=mode,
+            on_error=on_error,
+            entry_points=entry_points,
+        )
+        self._plugin_results.extend(report.results)
+        if freeze:
+            self.freeze()
+        return report.loaded
 
     def get(self, platform_id: str) -> TargetPlatformProvider:
         """Return a registered provider regardless of implementation status."""
@@ -274,24 +356,30 @@ class TargetPlatformRegistry:
 
         Alteryx generation still reads the legacy workflow graph rather than canonical IR,
         so a provider that confirms Alteryx routes does so from the staged file. Providers
-        without the optional protocol fail closed here and can use ``evaluate_asset``.
+        whose evaluator has no ``evaluate_alteryx_path`` method (the Fabric-owned
+        ``etl_target_fabric.protocols.AlteryxPathTargetEvaluator``) fail closed here and can
+        use ``evaluate_asset``. The check is structural so the neutral core does not depend
+        on a target package.
         """
         provider = self.require_implemented(platform_id, capability="evaluate")
         with _guard(provider, "evaluation"):
             evaluator = provider.evaluator()
-            if not isinstance(evaluator, AlteryxPathTargetEvaluator):
+            evaluate_path = getattr(evaluator, "evaluate_alteryx_path", None)
+            if not callable(evaluate_path):
                 raise UnsupportedTargetCapabilityError(
                     provider.platform_id,
                     f"Target platform '{provider.platform_id}' does not evaluate "
                     "staged Alteryx workflow paths.",
                 )
-            evaluation = evaluator.evaluate_alteryx_path(
+            evaluation = evaluate_path(
                 path,
                 unsupported_tools=unsupported_tools,
                 default_target=default_target,
                 default_components=default_components,
                 default_reason=default_reason,
             )
+        if not isinstance(evaluation, TargetEvaluation):
+            raise ValueError("Target evaluator returned an invalid evaluation")
         if evaluation.platform_id.strip().casefold() != provider.platform_id.strip().casefold():
             raise ValueError("Target evaluator returned a different platform identity")
         return evaluation

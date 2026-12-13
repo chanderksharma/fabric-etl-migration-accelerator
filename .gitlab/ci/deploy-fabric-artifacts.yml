@@ -1,0 +1,51 @@
+# Deploy generated Fabric artifacts to the Development workspace.
+# Dispatched by the accelerator API (FABRIC_OPERATION=Deploy) or started manually.
+deploy_fabric_artifacts:
+  extends: .fabric_job
+  stage: deploy
+  timeout: 30m
+  resource_group: fabric-deploy-$FABRIC_WORKSPACE_ID
+  environment:
+    name: dev
+  rules:
+    - if: '$FABRIC_OPERATION == "Deploy"'
+  script:
+    - |
+      $ErrorActionPreference = 'Stop'
+      if (-not [string]::IsNullOrWhiteSpace($env:FABRIC_EXPECTED_COMMIT)) {
+        ./scripts/Assert-DeploymentRevision.ps1 -ExpectedCommit $env:FABRIC_EXPECTED_COMMIT -SourceCommit $env:CI_COMMIT_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Deployment revision verification failed' }
+      }
+      if (-not [string]::IsNullOrWhiteSpace($env:FABRIC_PUBLICATION_MANIFEST_SHA256)) {
+        if ([string]::IsNullOrWhiteSpace($env:FABRIC_EXPECTED_COMMIT)) {
+          throw 'Publication verification requires an expected commit'
+        }
+        ./scripts/Assert-DeploymentPublication.ps1 -ArtifactRoot $env:ARTIFACT_ROOT -ExpectedManifestSha256 $env:FABRIC_PUBLICATION_MANIFEST_SHA256
+        if ($LASTEXITCODE -ne 0) { throw 'Deployment publication verification failed' }
+      }
+    - |
+      $ErrorActionPreference = 'Stop'
+      if ([string]::IsNullOrWhiteSpace($env:FABRIC_WORKSPACE_ID)) {
+        throw 'FABRIC_WORKSPACE_ID is required'
+      }
+      if ($env:TARGET -notin @('Both', 'Bundle', 'Dataflow', 'Notebook', 'DataPipeline')) {
+        throw "unsupported TARGET: $env:TARGET"
+      }
+      if ($env:CONFLICT_BEHAVIOR -notin @('Fail', 'Skip', 'Update')) {
+        throw "unsupported CONFLICT_BEHAVIOR: $env:CONFLICT_BEHAVIOR"
+      }
+      if ($env:DRY_RUN -notin @('true', 'false')) {
+        throw 'DRY_RUN must be true or false'
+      }
+      $Parameters = @{
+        WorkspaceId = $env:FABRIC_WORKSPACE_ID
+        ArtifactRoot = $env:ARTIFACT_ROOT
+        Target = $env:TARGET
+        WorkflowFilter = $env:WORKFLOW_FILTER
+        ConflictBehavior = $env:CONFLICT_BEHAVIOR
+      }
+      if ($env:DRY_RUN -eq 'true') {
+        $Parameters.DryRun = $true
+      }
+      ./scripts/Deploy-FabricArtifacts.ps1 @Parameters
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

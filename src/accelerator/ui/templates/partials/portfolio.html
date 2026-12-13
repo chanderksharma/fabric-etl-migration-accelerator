@@ -1,7 +1,7 @@
 {% if oob_runs is defined %}
 <select id="active-run-select" class="run-select" name="run_id" hx-swap-oob="true"
   hx-get="/ui/portfolio" hx-target="#stage" hx-swap="innerHTML" hx-trigger="change"
-  onchange="setActiveNav('portfolio')">
+  data-change-action="set-nav" data-action-arg="portfolio">
   <option value="">— Select completed run —</option>
   {% for r in oob_runs %}
   <option value="{{ r.id }}" {% if run and r.id == run.id %}selected{% endif %}>
@@ -15,7 +15,7 @@
 <select id="active-domain-select" class="run-select" name="business_domain"
   hx-swap-oob="true" hx-get="/ui/portfolio" hx-include="#active-run-select"
   hx-target="#stage" hx-swap="innerHTML" hx-trigger="change"
-  onchange="setActiveNav('portfolio')">
+  data-change-action="set-nav" data-action-arg="portfolio">
   <option value="">All domains</option>
   {% for domain in oob_domains %}
   <option value="{{ domain }}" {% if domain == active_business_domain %}selected{% endif %}>{{ domain }}</option>
@@ -44,7 +44,7 @@
     {% if generation_supported %}
     <button type="button" class="btn btn-primary btn-sm"
       hx-get="/ui/deployment?run_id={{ run.id }}" hx-target="#stage" hx-swap="innerHTML"
-      onclick="setActiveNav('deployment')">
+      data-action="set-nav" data-action-arg="deployment">
       Open Fabric Deployment
     </button>
     {% endif %}
@@ -59,7 +59,7 @@
     <div style="margin-top: 10px;">
       <button type="button" class="btn btn-primary"
         hx-get="/ui/intake" hx-target="#stage" hx-swap="innerHTML"
-        onclick="setActiveNav('intake')">
+        data-action="set-nav" data-action-arg="intake">
         Start New Assessment
       </button>
     </div>
@@ -87,7 +87,7 @@
   </div>
   <button type="button" class="btn btn-sm"
     hx-get="/ui/deployment?run_id={{ run.id }}" hx-target="#stage" hx-swap="innerHTML"
-    onclick="setActiveNav('deployment')">
+    data-action="set-nav" data-action-arg="deployment">
     Confirm Fabric Fit
   </button>
 </div>
@@ -162,7 +162,7 @@
       <div>
         <button type="button" class="btn btn-sm" style="margin-top:6px;"
           hx-get="/ui/capacity?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
-          onclick="setActiveNav('capacity')">
+          data-action="set-nav" data-action-arg="capacity">
           Capacity Planning →
         </button>
       </div>
@@ -184,7 +184,7 @@
     <div style="margin-top: 12px;">
       <button type="button" class="btn btn-sm"
         hx-get="/ui/plan?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
-        onclick="setActiveNav('plan')">
+        data-action="set-nav" data-action-arg="plan">
         Review Migration Plan &amp; Exit Gates →
       </button>
     </div>
@@ -322,7 +322,7 @@
         </div>
         <button type="button" class="btn btn-sm"
           hx-get="/ui/workflows?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
-          onclick="setActiveNav('workflows')">
+          data-action="set-nav" data-action-arg="workflows">
           Review
         </button>
       </div>
@@ -331,7 +331,7 @@
         {% if technical_details_supported %}
         <button type="button" class="btn btn-sm"
           hx-get="/ui/technical?run_id={{ run.id }}&register=findings" hx-target="#stage" hx-swap="innerHTML"
-          onclick="setActiveNav('technical')">
+          data-action="set-nav" data-action-arg="technical">
           Evidence
         </button>
         {% endif %}
@@ -360,7 +360,7 @@
     <div style="margin-top: 12px;">
       <button type="button" class="btn btn-sm"
         hx-get="/ui/plan?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
-        onclick="setActiveNav('plan')">
+        data-action="set-nav" data-action-arg="plan">
         Open Full Migration Plan →
       </button>
     </div>
@@ -389,7 +389,7 @@
     </div>
     <button type="button" class="btn btn-sm"
       hx-get="/ui/capacity?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
-      onclick="setActiveNav('capacity')">
+      data-action="set-nav" data-action-arg="capacity">
       Review Capacity Evidence →
     </button>
   </div>
@@ -414,7 +414,7 @@
     </div>
     <button type="button" class="btn btn-sm"
       hx-get="/ui/capacity?run_id={{ run.id }}" hx-include="#active-domain-select" hx-target="#stage" hx-swap="innerHTML"
-      onclick="setActiveNav('capacity')">
+      data-action="set-nav" data-action-arg="capacity">
       Edit Capacity Inputs →
     </button>
   </div>

@@ -1,13 +1,14 @@
 """Desktop host startup and storage contracts."""
 
 import os
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from accelerator.desktop.window import desktop_paths
+from accelerator.desktop.window import create_loopback_listener, desktop_paths
 
 ROOT = Path(__file__).parents[1]
 
@@ -65,6 +66,23 @@ def test_desktop_paths_uses_builtin_ui_when_override_is_unavailable(
     monkeypatch.chdir(tmp_path)
 
     assert desktop_paths().web_root is None
+
+
+def test_loopback_listener_cannot_be_shared_by_another_process() -> None:
+    listener = create_loopback_listener()
+    try:
+        assert listener.getsockname()[0] == "127.0.0.1"
+        reuse = listener.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR)
+        if sys.platform == "win32":
+            assert reuse == 0
+            exclusive = listener.getsockopt(
+                socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE
+            )
+            assert exclusive != 0
+        else:
+            assert reuse != 0
+    finally:
+        listener.close()
 
 
 def test_packaged_entry_smoke_starts_builtin_authenticated_ui_and_exits(

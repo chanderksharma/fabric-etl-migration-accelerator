@@ -50,6 +50,10 @@ secrets:
     description: HMAC key for expiring deployment confirmations
   - name: DEPLOYMENT_OPERATOR_IDS
     description: Comma-separated Fabric App caller IDs authorized to dispatch deployments
+  - name: ASSESSMENT_OPERATOR_IDS
+    description: Comma-separated Fabric App caller IDs authorized to upload workflows and start or cancel assessments
+  - name: ASSESSMENT_JOB_HANDLE_KEY
+    description: Optional HMAC key (32+ bytes) for caller-bound assessment job handles; derived from DEPLOYMENT_CONFIRMATION_KEY when unset
   - name: GITHUB_TOKEN
     description: GitHub token with Actions workflow dispatch access
   - name: GITHUB_ALLOWED_REPOSITORIES

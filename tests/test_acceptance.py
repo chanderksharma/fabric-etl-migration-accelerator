@@ -461,15 +461,32 @@ def test_fabric_scripts_support_consistent_browser_login() -> None:
     )
 
 
+def test_fabric_scripts_use_only_the_shared_transport() -> None:
+    for name in (
+        "Deploy-FabricWorkspace.ps1",
+        "Deploy-FabricApp.ps1",
+        "Deploy-FabricArtifacts.ps1",
+        "Invoke-FabricAlm.ps1",
+        "New-FabricDeploymentPipeline.ps1",
+        "FabricDeployment.psm1",
+    ):
+        content = (ROOT / "scripts" / name).read_text(encoding="utf-8")
+        assert "Invoke-WebRequest" not in content, name
+        assert "Invoke-RestMethod" not in content, name
+
+
 def test_local_launcher_refreshes_same_version_dependencies() -> None:
     script = (ROOT / "scripts" / "Start-LocalApp.ps1").read_text(
         encoding="utf-8"
     )
-    install = script.index("& $VenvPython -m pip install --find-links")
-    reinstall = script.index(
-        "& $VenvPython -m pip install --no-deps --force-reinstall"
+    local_install = script.index(
+        "& $VenvPython -m pip install --no-index --find-links $DistRoot --no-deps"
     )
-    assert "--force-reinstall" in script[install:reinstall]
+    dependency_install = script.index(
+        "& $VenvPython -m pip install --find-links $DistRoot --upgrade $AcceleratorWheel"
+    )
+    assert local_install < dependency_install
+    assert "--force-reinstall @ResolvedWheels" in script[local_install:dependency_install]
     assert "pip wheel --no-cache-dir --no-deps" in script
 
 
@@ -533,7 +550,8 @@ def test_deployment_script_uses_saved_queries_and_respects_binding_readiness() -
     assert "loaded_queries" in script
     assert "RuntimeReady" in script
     assert "BindingsRequired" in script
-    assert "-SkipHttpErrorCheck" in script
+    assert "-OutFile $OutputPath" in script
+    assert "Invoke-WebRequest" not in script
     assert "-QueryName $Candidate.DisplayName" not in script
     assert "pipeline-create-item.json" in script
     assert "{{DATAFLOW_ITEM_ID}}" in script

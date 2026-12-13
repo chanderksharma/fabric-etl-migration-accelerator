@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+import threading
 from collections.abc import Collection
 
 from pydantic import BaseModel, ConfigDict
 
 from etl_migration_core.contracts.ir import SourcePlatform
+from etl_migration_core.contracts.manifest import ExtensionManifest
 from etl_migration_core.contracts.spi import (
     Diagnostic,
     PricingProviderInfo,
@@ -26,6 +29,18 @@ from etl_migration_core.sources.registry import SourceAdapterRegistry
 from etl_migration_core.targets.registry import TargetCatalog, TargetPlatformRegistry
 
 _MAX_MESSAGE_CHARS = 2000
+logger = logging.getLogger(__name__)
+# Each failed or faulted plugin is logged once per process, not on every catalog request.
+_LOGGED_FAILURES: set[str] = set()
+_LOGGED_FAILURES_LOCK = threading.Lock()
+
+
+def _log_once(key: str, message: str, *args: object) -> None:
+    with _LOGGED_FAILURES_LOCK:
+        if key in _LOGGED_FAILURES:
+            return
+        _LOGGED_FAILURES.add(key)
+    logger.warning(message, *args)
 
 
 class SourceDescriptor(BaseModel):
@@ -143,14 +158,25 @@ class PluginHost:
         )
 
     def pricing(self) -> tuple[PricingDescriptor, ...]:
-        """Describe every registered pricing provider in stable provider order."""
-        return tuple(
-            PricingDescriptor(
-                **provider.info().model_dump(),
-                origin=self._pricing.origin_of(provider.provider_id),
+        """Describe every healthy pricing provider in stable provider order.
+
+        A provider whose ``info()`` faults is skipped and reported in ``diagnostics``.
+        """
+        descriptors: list[PricingDescriptor] = []
+        for provider in self._pricing.providers:
+            info = self._pricing.info_of(provider)
+            if info is None:
+                continue
+            descriptors.append(
+                PricingDescriptor(
+                    **info.model_dump(), origin=self._pricing.origin_of(info.provider_id)
+                )
             )
-            for provider in self._pricing.providers
-        )
+        return tuple(descriptors)
+
+    def manifests(self) -> tuple[ExtensionManifest, ...]:
+        """Manifests of every registered source adapter, target provider, and pricing provider."""
+        return (*self._sources.manifests, *self._targets.manifests, *self._pricing.manifests)
 
     def plugin_results(self) -> tuple[PluginLoadResult, ...]:
         """Per-entry-point outcomes from all plugin registries."""
@@ -166,6 +192,12 @@ class PluginHost:
         for result in self.plugin_results():
             subject = f"{result.group}/{result.name}"
             if result.status == "failed":
+                _log_once(
+                    f"plugin:{subject}",
+                    "Plugin %s failed to load: %s",
+                    subject,
+                    (result.detail or "failed to load")[:_MAX_MESSAGE_CHARS],
+                )
                 findings.append(
                     Diagnostic(
                         code="PLUGIN_LOAD_FAILED",
@@ -189,6 +221,19 @@ class PluginHost:
                         message=f"{subject} was not loaded: {result.detail}"[:_MAX_MESSAGE_CHARS],
                     )
                 )
+            findings.extend(
+                Diagnostic(
+                    code="PLUGIN_COMPATIBILITY_WARNING",
+                    severity="warning",
+                    stage="plugin",
+                    message=f"{subject}: {warning}"[:_MAX_MESSAGE_CHARS],
+                    remediation=(
+                        "Ask the plugin author to declare spi_version; server mode rejects "
+                        "non-built-in plugins without it."
+                    ),
+                )
+                for warning in result.warnings
+            )
         findings.extend(
             Diagnostic(
                 code="TARGET_PROVIDER_INVALID",
@@ -199,16 +244,40 @@ class PluginHost:
             )
             for fault in self.target_catalog().faults
         )
+        for pricing_fault in self._pricing.faults:
+            _log_once(
+                f"pricing:{pricing_fault.provider_id}:{pricing_fault.stage}",
+                "Pricing provider %s faulted during %s: %s",
+                pricing_fault.provider_id,
+                pricing_fault.stage,
+                pricing_fault.detail[:_MAX_MESSAGE_CHARS],
+            )
+            findings.append(
+                Diagnostic(
+                    code="PRICING_PROVIDER_FAULT",
+                    severity="error",
+                    stage="plugin",
+                    message=(
+                        f"{pricing_fault.provider_id} faulted during {pricing_fault.stage}: "
+                        f"{pricing_fault.detail}"
+                    )[:_MAX_MESSAGE_CHARS],
+                    remediation=(
+                        "Fix or uninstall the pricing plugin; it is skipped and pricing falls "
+                        "back to the next organization provider or Azure Retail list rates."
+                    ),
+                )
+            )
         return tuple(findings)
 
     def catalog(self) -> PluginCatalog:
         """Return one consistent snapshot of sources, targets, pricing, and findings."""
         results = self.plugin_results()
+        pricing = self.pricing()
         return PluginCatalog(
             allowlist=self._allowlist,
             sources=self.sources(),
             targets=self.targets(),
-            pricing=self.pricing(),
+            pricing=pricing,
             plugins=results,
             diagnostics=self.diagnostics(),
             failed_count=sum(result.status == "failed" for result in results),

@@ -75,6 +75,13 @@ are organized inside the `FEMA` workspace folder.
    `IsLatestCompletedRun = true` on the new run, and triggers a Direct Lake
    framing refresh on `ETL Migration Assessment Model`.
 
+Uploading, importing, and starting or cancelling a run require your Fabric App
+caller ID to be listed in the `ASSESSMENT_OPERATOR_IDS` app secret; ask an
+administrator to add the caller ID shown on the deployment page. A run can be
+monitored and cancelled only by the user who started it, and each user can start
+at most 10 runs per 10 minutes. A deployment confirmation dispatches once;
+preview again to dispatch again.
+
 SharePoint import in the Fabric App uses application authentication, not the
 local Azure CLI browser flow. Grant the Fabric App item identity Microsoft
 Graph `Sites.Selected` application permission and a read grant on each allowed
@@ -435,5 +442,6 @@ types force Wave 4.
 
 * Keep customer workflows, tenant GUIDs, credentials, and personal paths out of source control and issue trackers.
 * Bind `tool serve` strictly to `127.0.0.1`; remote exposure is blocked by host and CSRF origin checks.
+* A shared deployment must run in `server` mode with Entra ID sign-in. Each request then carries your identity and app role: **Reader** views runs and downloads results, **Operator** also uploads, starts, cancels, generates, publishes, and dispatches, and **Admin** also manages feature flags, organization pricing, and the audit log. You see only the runs you created; administrators see every run in the tenant, including runs from before the upgrade. Another user's run answers `404 Run not found`. See [Server identity and authorization](installation.md#server-identity-and-authorization).
 * Replace all unresolved `source_paths`, connection bindings, and `transform_bindings` placeholders before promoting generated items beyond Development.
 * Review [Troubleshooting](troubleshooting.md) if Power BI Direct Lake refreshes lag, notebook schemas need initialization, or workspace deployment encounters permission errors.

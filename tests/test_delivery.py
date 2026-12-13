@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -23,7 +24,8 @@ from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from accelerator.cli.app import app as cli
-from accelerator.runtime.runs import RunService, SnapshotPreview, _spreadsheet_safe_csv
+from accelerator.runtime.exports import spreadsheet_safe_csv as _spreadsheet_safe_csv
+from accelerator.runtime.runs import RunService, SnapshotPreview
 from accelerator.server.api import app
 from etl_migration_core.contracts.spi import TargetCapacityResult
 from etl_migration_core.intake.discovery import DiscoveryService, InputRejectedError
@@ -129,7 +131,11 @@ def test_cli_assess_returns_actual_assessments(tmp_path: Path) -> None:
 
 
 def test_zip_upload_can_be_confirmed() -> None:
-    response = TestClient(app, base_url="http://localhost").post(
+    response = TestClient(
+        app,
+        base_url="http://localhost",
+        headers={"x-accelerator-token": app.state.csrf_token},
+    ).post(
         "/api/assessment/upload",
         data={"mode": "zip"},
         files=[
@@ -390,12 +396,174 @@ def test_dry_run_cannot_approve_unvalidated_candidates(tmp_path: Path) -> None:
     assert approved.warnings
 
 
+def test_dry_run_plans_update_for_existing_items_with_compensation(tmp_path: Path) -> None:
+    from etl_migration_core.contracts.spi import TargetArtifact
+    from etl_target_fabric.compilers.alteryx import generate_candidate
+    from etl_target_fabric.delivery.artifact_writer import fabric_item_identity
+    from etl_target_fabric.delivery.deployer import (
+        FABRIC_PROVIDER_VERSION,
+        ExistingFabricItem,
+        dry_run,
+        plan_target_dry_run,
+    )
+
+    source = tmp_path / "orders.yxmd"
+    source.write_bytes(WORKFLOW)
+    notebook = generate_candidate(source, "notebook").model_copy(update={"deployable": True})
+    dataflow = generate_candidate(source, "dataflow").model_copy(update={"deployable": True})
+
+    fresh = dry_run([notebook, dataflow], approved_workspace="dev", requested_workspace="dev")
+    assert fresh.planned_mutations == [
+        f"Create notebook item for {notebook.workflow}",
+        f"Create dataflow item for {dataflow.workflow}",
+    ]
+    assert len(fresh.compensation) == 2
+    assert all(note.startswith("Delete the ") for note in fresh.compensation)
+
+    existing = [
+        ExistingFabricItem(item_id="nb-1", item_type="Notebook", display_name="ORDERS"),
+        ExistingFabricItem(
+            item_id="df-1",
+            item_type="Dataflow",
+            logical_id=fabric_item_identity(dataflow).logical_id,
+        ),
+        ExistingFabricItem(item_id="pl-1", item_type="DataPipeline", display_name="orders"),
+    ]
+    planned = dry_run(
+        [notebook, dataflow],
+        approved_workspace="dev",
+        requested_workspace="dev",
+        existing_items=existing,
+    )
+    assert planned.planned_mutations == [
+        f"Update notebook item nb-1 for {notebook.workflow}",
+        f"Update dataflow item df-1 for {dataflow.workflow}",
+    ]
+    assert all(note.startswith("Restore the exported definition") for note in planned.compensation)
+    assert any("overwritten" in warning for warning in planned.warnings)
+
+    artifact = TargetArtifact(
+        workflow="orders.yxmd",
+        target_kind="notebook",
+        validation_state="generated_unvalidated",
+        translation_mode="native",
+        deployable=True,
+    )
+    target_plan = plan_target_dry_run(
+        [artifact],
+        approved_destination="dev",
+        requested_destination="dev",
+        existing_items=existing,
+    )
+    assert target_plan.provider_version == FABRIC_PROVIDER_VERSION
+    assert target_plan.planned_mutations == ("Update notebook item nb-1 for orders.yxmd",)
+
+
+def test_m_query_identifier_escapes_control_characters() -> None:
+    from etl_target_fabric.compilers.m_literals import m_text_is_well_formed
+    from etl_target_fabric.delivery.artifact_writer import _m_identifier
+
+    identifier = _m_identifier('a\tb\r\n#"c')
+    assert identifier == '"a#(0009)b#(cr)#(lf)#(#)""c"'
+    assert m_text_is_well_formed(f"section Section1;\nshared #{identifier} = 1;\n")
+
+
+def test_malformed_dataflow_mashup_fails_closed_in_writer(tmp_path: Path) -> None:
+    from etl_target_fabric.compilers.alteryx import generate_candidate
+
+    source = tmp_path / "orders.yxmd"
+    source.write_bytes(WORKFLOW)
+    candidate = generate_candidate(source, "dataflow").model_copy(
+        update={
+            "validation_state": "generated_unvalidated",
+            "deployable": True,
+            "definition_ready": True,
+            "definition_queries": [],
+            "code": 'let Source = "unterminated in Source',
+        }
+    )
+    result = write_candidates(
+        run_id="0" * 32,
+        target="dataflow",
+        artifact_root=tmp_path / "out",
+        generate_fn=lambda _target: [candidate],
+        assessments=[],
+        write_plan=False,
+    )
+    written = result.candidates[0]
+    folder = result.root / (written.artifact_path or "")
+    assert written.validation_state == "scaffold"
+    assert not written.deployable
+    assert "Generated Dataflow mashup is not well-formed Power Query M" in written.diagnostics
+    assert not (folder / "dataflow-mashup.pq").exists()
+    assert (folder / "dataflow-diagnostics.json").is_file()
+
+
+def test_notebook_markdown_escapes_untrusted_names(tmp_path: Path) -> None:
+    from etl_target_fabric.compilers.alteryx import generate_candidate
+    from etl_target_fabric.delivery.notebook_encoder import build_notebook_cells
+
+    source = tmp_path / "orders.yxmd"
+    source.write_bytes(WORKFLOW)
+    candidate = generate_candidate(source, "notebook").model_copy(
+        update={"workflow": "x`y\n\n# Injected <script>alert(1)</script>.yxmd"}
+    )
+    cells = build_notebook_cells(candidate, "<img src=x onerror=alert(1)>\n# [a](javascript:x)")
+    header = cells[0]["source"]
+    assert isinstance(header, list)
+    assert header[0] == "# \\<img src=x onerror=alert(1)\\> \\# \\[a\\](javascript:x)\n"
+    assert header[2].startswith(
+        "Generated from `` x`y # Injected <script>alert(1)</script>.yxmd `` by"
+    )
+    assert not any(line.startswith("# Injected") for line in header)
+
+    plain = build_notebook_cells(
+        candidate.model_copy(update={"workflow": "alteryx-workflows/01_low_clean.yxmd"}),
+        "01_low_clean",
+    )[0]["source"]
+    assert isinstance(plain, list)
+    assert plain[0] == "# 01_low_clean\n"
+    assert plain[2].startswith("Generated from `alteryx-workflows/01_low_clean.yxmd` by")
+
+
+def test_selected_targets_share_disambiguated_folders(tmp_path: Path) -> None:
+    from etl_target_fabric.compilers.alteryx import generate_candidate
+    from etl_target_fabric.delivery.artifact_writer import write_selected_candidates
+
+    first = tmp_path / "a b.yxmd"
+    second = tmp_path / "a@b.yxmd"
+    first.write_bytes(WORKFLOW)
+    second.write_bytes(WORKFLOW.replace(b"orders.csv", b"other.csv"))
+
+    def generate(target: Target) -> list[Candidate]:
+        return [
+            generate_candidate(path, target).model_copy(update={"workflow": path.name})
+            for path in (first, second)
+        ]
+
+    result = write_selected_candidates(
+        run_id="0" * 32,
+        artifact_root=tmp_path / "out",
+        targets_by_workflow={"a b.yxmd": ["notebook"], "a@b.yxmd": ["dataflow"]},
+        generate_fn=generate,
+        assessments=[],
+        write_plan=False,
+    )
+    folders = {candidate.workflow: candidate.artifact_path for candidate in result.candidates}
+    assert len(set(folders.values())) == 2
+    assert all(re.fullmatch(r"a-b-[0-9a-f]{8}", folder or "") for folder in folders.values())
+
+
 @pytest.fixture
 def local_client(tmp_path: Path) -> Iterator[TestClient]:
     previous = getattr(app.state, "run_service", None)
     app.state.run_service = RunService(tmp_path / "api-state")
     try:
-        with TestClient(app, base_url="http://localhost") as client:
+        with TestClient(
+            app,
+            base_url="http://localhost",
+            headers={"x-accelerator-token": app.state.csrf_token},
+        ) as client:
             yield client
     finally:
         if previous is None:
@@ -962,7 +1130,15 @@ def test_browser_origin_host_and_token_are_enforced(local_client: TestClient) ->
     )
     assert (
         local_client.post(
-            "/api/snapshots/local", json={"path": "."}, headers={"origin": "http://localhost"}
+            "/api/snapshots/local",
+            json={"path": "."},
+            headers={"origin": "http://localhost", "x-accelerator-token": ""},
+        ).status_code
+        == 403
+    )
+    assert (
+        local_client.post(
+            "/api/snapshots/local", json={"path": "."}, headers={"x-accelerator-token": ""}
         ).status_code
         == 403
     )
@@ -1011,8 +1187,8 @@ def test_jobs_recover_expired_leases_and_cache_results(tmp_path: Path) -> None:
     service = RunService(tmp_path / "state")
     snapshot = service.preview(source).snapshot_id
     first = service.create_run(snapshot)
-    assert service._claim(first.id) == 1
-    assert service._claim(first.id) is None
+    assert service._queue.claim(first.id) == 1
+    assert service._queue.claim(first.id) is None
     with closing(sqlite3.connect(service.database)) as connection, connection:
         connection.execute("UPDATE runs SET lease=0 WHERE id=?", (first.id,))
     reopened = RunService(tmp_path / "state")
@@ -1138,7 +1314,18 @@ def test_core_has_no_ai_network_or_legacy_imports() -> None:
             / "delivery"
             / "deployer.py"
         ),
-        repo_root / "src" / "accelerator" / "runtime" / "runs.py",
+        *(
+            repo_root / "src" / "accelerator" / "runtime" / name
+            for name in (
+                "runs.py",
+                "repository.py",
+                "run_reader.py",
+                "run_queue.py",
+                "assessment_service.py",
+                "generation_service.py",
+                "artifact_service.py",
+            )
+        ),
     ]
     for path in targets:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -1253,8 +1440,11 @@ def test_candidate_package_preserves_scaffold_diagnostics(tmp_path: Path) -> Non
 def test_concurrent_candidate_packages_isolate_same_workflow_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import accelerator.runtime.runs as runs_module
-    from etl_target_fabric.delivery.artifact_writer import build_candidate_package
+    import accelerator.runtime.artifact_service as runs_module
+    from etl_target_fabric.delivery.artifact_writer import (
+        ArtifactWriteResult,
+        build_candidate_package,
+    )
 
     source = tmp_path / "orders.yxmd"
     source.write_bytes(WORKFLOW)
@@ -1271,7 +1461,7 @@ def test_concurrent_candidate_packages_isolate_same_workflow_path(
         second_finished = Event()
         original_build = build_candidate_package
 
-        def delayed_build(persisted: runs_module.ArtifactWriteResult, target: Target) -> bytes:
+        def delayed_build(persisted: ArtifactWriteResult, target: Target) -> bytes:
             if persisted.candidates[0].source_sha256 == first_hash:
                 entered.set()
                 if not second_finished.wait(timeout=15):
@@ -1344,7 +1534,9 @@ def test_workflow_bundle_generates_each_target_once(
             calls.append(target)
             return generate_candidate(path, target, **kwargs)
 
-        monkeypatch.setattr("accelerator.runtime.runs.generate_candidate", count_generate)
+        monkeypatch.setattr(
+            "accelerator.runtime.generation_service.generate_candidate", count_generate
+        )
         service.workflow_package(run.id, "orders.yxmd")
 
     assert sorted(calls) == ["dataflow", "notebook", "pipeline"]
@@ -1457,7 +1649,7 @@ def test_stale_worker_cannot_commit_results(
     source.write_bytes(WORKFLOW)
     service = RunService(tmp_path / "state")
     run = service.create_run(service.preview(source).snapshot_id)
-    original = service._assess_item
+    original = service._assessments.assess_item
 
     def fence_worker(
         item: WorkflowCandidateResponse,
@@ -1466,7 +1658,7 @@ def test_stale_worker_cannot_commit_results(
             connection.execute("UPDATE runs SET epoch=epoch+1 WHERE id=?", (run.id,))
         return original(item)
 
-    monkeypatch.setattr(service, "_assess_item", fence_worker)
+    monkeypatch.setattr(service._assessments, "assess_item", fence_worker)
     service.execute(run.id)
     current = service.get_run(run.id)
     assert current.processed == 0
@@ -1502,7 +1694,9 @@ def test_neutral_failure_is_reported_independently(
     with RunService(tmp_path / "state") as service:
         run = service.create_run(service.preview(source).snapshot_id)
         monkeypatch.setattr(
-            service, "_assess_neutral_item", lambda _item: ([], "Synthetic neutral failure")
+            service._assessments,
+            "assess_neutral_item",
+            lambda _item: ([], "Synthetic neutral failure"),
         )
         service.execute(run.id)
         assert service.get_run(run.id).status == "completed"
@@ -1646,14 +1840,14 @@ def test_waiting_batch_renews_its_fenced_lease(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import accelerator.runtime.runs as runs
+    import accelerator.runtime.run_queue as runs
 
     source = tmp_path / "orders.yxmd"
     source.write_bytes(WORKFLOW)
     service = RunService(tmp_path / "state")
     run = service.create_run(service.preview(source).snapshot_id)
     entered, release = Event(), Event()
-    original = service._assess_item
+    original = service._assessments.assess_item
 
     def blocked(
         item: WorkflowCandidateResponse,
@@ -1673,7 +1867,7 @@ def test_waiting_batch_renews_its_fenced_lease(
         assert timeout == 5
         return wait(pending, timeout=0.01, return_when=return_when)
 
-    monkeypatch.setattr(service, "_assess_item", blocked)
+    monkeypatch.setattr(service._assessments, "assess_item", blocked)
     monkeypatch.setattr(runs, "wait", fast_wait)
     worker = Thread(target=service.execute, args=(run.id,))
     worker.start()
@@ -1712,7 +1906,7 @@ def test_scheduler_starts_next_workflow_before_slow_first_finishes(
     with RunService(tmp_path / "state") as service:
         run = service.create_run(service.preview(source).snapshot_id)
         first_entered, release_first, fifth_entered = Event(), Event(), Event()
-        original = service._assess_item_with_neutral
+        original = service._assessments.assess_item_with_neutral
 
         def delayed(
             item: WorkflowCandidateResponse,
@@ -1732,7 +1926,7 @@ def test_scheduler_starts_next_workflow_before_slow_first_finishes(
                 fifth_entered.set()
             return original(item)
 
-        monkeypatch.setattr(service, "_assess_item_with_neutral", delayed)
+        monkeypatch.setattr(service._assessments, "assess_item_with_neutral", delayed)
         worker = Thread(target=service.execute, args=(run.id,))
         worker.start()
         try:
@@ -1766,7 +1960,7 @@ def test_scheduler_stops_submitting_after_cancellation(
         run = service.create_run(service.preview(source).snapshot_id)
         entered = [Event() for _ in range(5)]
         release = Event()
-        original = service._assess_item_with_neutral
+        original = service._assessments.assess_item_with_neutral
 
         def delayed(
             item: WorkflowCandidateResponse,
@@ -1784,7 +1978,7 @@ def test_scheduler_stops_submitting_after_cancellation(
                 raise TimeoutError("Workflow was not released")
             return original(item)
 
-        monkeypatch.setattr(service, "_assess_item_with_neutral", delayed)
+        monkeypatch.setattr(service._assessments, "assess_item_with_neutral", delayed)
         worker = Thread(target=service.execute, args=(run.id,))
         worker.start()
         try:
@@ -1807,7 +2001,7 @@ def test_scheduler_does_not_submit_after_cancellation_during_snapshot(
     source.write_bytes(WORKFLOW)
     with RunService(tmp_path / "state") as service:
         run = service.create_run(service.preview(source).snapshot_id)
-        original_snapshot = service._snapshot
+        original_snapshot = service._reader.snapshot
         entered = Event()
 
         def cancel_during_snapshot(snapshot_id: str) -> SnapshotPreview:
@@ -1827,8 +2021,8 @@ def test_scheduler_does_not_submit_after_cancellation_during_snapshot(
             entered.set()
             return [], None, 0, [], None
 
-        monkeypatch.setattr(service, "_snapshot", cancel_during_snapshot)
-        monkeypatch.setattr(service, "_assess_item_with_neutral", record_entry)
+        monkeypatch.setattr(service._reader, "snapshot", cancel_during_snapshot)
+        monkeypatch.setattr(service._assessments, "assess_item_with_neutral", record_entry)
         service.execute(run.id)
         assert service.get_run(run.id).status == "cancelled"
         assert not entered.is_set()
@@ -1988,7 +2182,7 @@ def test_generated_artifacts_are_persisted_under_project_folder(tmp_path: Path) 
         service.write_artifacts("../outside", "notebook")
 
 
-def test_artifact_path_collision_is_rejected_before_publication(tmp_path: Path) -> None:
+def test_artifact_path_collision_is_disambiguated_with_stable_suffix(tmp_path: Path) -> None:
     source = tmp_path / "source"
     source.mkdir()
     (source / "a b.yxmd").write_bytes(WORKFLOW)
@@ -2001,12 +2195,20 @@ def test_artifact_path_collision_is_rejected_before_publication(tmp_path: Path) 
     with RunService(tmp_path / "state", artifact_root=artifact_root) as service:
         run = service.create_run(service.preview(source).snapshot_id)
         service.execute(run.id)
-        with pytest.raises(ValueError, match="output path collides"):
-            service.write_artifacts(run.id, "notebook")
+        first = service.write_artifacts(run.id, "notebook")
+        second = service.write_artifacts(run.id, "notebook")
 
+    paths = {candidate.workflow: candidate.artifact_path for candidate in first.candidates}
+    assert {candidate.artifact_path for candidate in second.candidates} == set(paths.values())
+    assert len(set(paths.values())) == 2
+    for workflow, artifact_path in paths.items():
+        assert artifact_path is not None
+        assert re.fullmatch(r"a-b-[0-9a-f]{8}", artifact_path), workflow
+        manifest = json.loads(
+            (artifact_root / artifact_path / "notebook-manifest.json").read_text(encoding="utf-8")
+        )
+        assert manifest["workflow"] == workflow
     assert marker.read_text(encoding="utf-8") == "existing"
-    assert list(artifact_root.iterdir()) == [folder]
-    assert list(folder.iterdir()) == [marker]
 
 
 def test_artifact_path_collision_is_case_insensitive(tmp_path: Path) -> None:
@@ -2018,18 +2220,39 @@ def test_artifact_path_collision_is_case_insensitive(tmp_path: Path) -> None:
         candidate = service.generate(run.id, "notebook")[0]
         candidates = [
             candidate,
-            candidate.model_copy(update={"workflow": "SOURCE.yxmd"}),
+            candidate.model_copy(update={"workflow": "SOURCE.yxmd", "source_sha256": "f" * 64}),
         ]
         artifact_root = tmp_path / "output"
+        result = write_candidates(
+            run_id=run.id,
+            target="notebook",
+            artifact_root=artifact_root,
+            generate_fn=lambda _target: candidates,
+            assessments=[],
+        )
+        folders = [item.artifact_path or "" for item in result.candidates]
+        assert len({folder.casefold() for folder in folders}) == 2
+        assert all(re.fullmatch(r"(?i)source-[0-9a-f]{8}", folder) for folder in folders)
+
+        alone = write_candidates(
+            run_id=run.id,
+            target="notebook",
+            artifact_root=tmp_path / "alone",
+            generate_fn=lambda _target: candidates[:1],
+            assessments=[],
+        )
+        assert alone.candidates[0].artifact_path == "source"
+
+        duplicate = [candidate, candidate]
         with pytest.raises(ValueError, match="output path collides"):
             write_candidates(
                 run_id=run.id,
                 target="notebook",
-                artifact_root=artifact_root,
-                generate_fn=lambda _target: candidates,
+                artifact_root=tmp_path / "duplicate",
+                generate_fn=lambda _target: duplicate,
                 assessments=[],
             )
-        assert not artifact_root.exists()
+        assert not (tmp_path / "duplicate").exists()
 
 
 def test_target_planning_failure_does_not_publish_partial_artifacts(tmp_path: Path) -> None:
@@ -2104,7 +2327,7 @@ def test_failed_publication_leaves_no_visible_artifacts(
         def fail(*args: object, **kwargs: object) -> None:
             raise ValueError("Synthetic compilation failure")
 
-        monkeypatch.setattr(service, "_write_artifacts", fail)
+        monkeypatch.setattr(service._artifacts, "_write_artifacts", fail)
         with pytest.raises(ValueError, match="Synthetic compilation failure"):
             service.publish_artifacts(run.id)
         directory = service.root / "publications" / run.id

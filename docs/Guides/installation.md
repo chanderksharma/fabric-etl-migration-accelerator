@@ -241,9 +241,35 @@ app feature requires broader access.
 
    The functions compare the host-validated caller identity with this list
    before signing a deployment preview and again before dispatch. An unset or
-   empty list denies every deployment.
+   empty list denies every deployment. Each confirmation dispatches at most
+   once: its token ID is recorded as an empty file under
+   `Files/app-state/deployment-confirmations/` in the assessment Lakehouse
+   (created with `If-None-Match: *`), so a replayed confirmation is refused
+   even on another function instance. Dispatch therefore also needs
+   `FABRIC_LAKEHOUSE_ID`.
 
-6. To enable GitHub Actions deployment, configure a token and a comma-separated
+6. Configure the comma-separated list of caller IDs allowed to upload or
+   import workflows and to start or cancel assessment and Fabric-fit notebook
+   runs (the deployment page shows your caller ID):
+
+   ```powershell
+   npx rayfin secret set ASSESSMENT_OPERATOR_IDS
+   ```
+
+   An unset or empty list denies every upload, SharePoint import, start, and
+   cancel. `Deploy-FabricApp.ps1 -AssessmentOperatorIds` sets this secret for
+   you (see [Deploy the Fabric App](#deploy-the-fabric-app)).
+
+   Start functions return an opaque, caller-bound job handle (valid for 24
+   hours) instead of the bare notebook job ID; status and cancel accept only
+   that handle from the same caller. Handles are signed with
+   `ASSESSMENT_JOB_HANDLE_KEY` (at least 32 bytes) when set, otherwise with a
+   key derived from `DEPLOYMENT_CONFIRMATION_KEY`, so one of the two must be
+   configured. Each caller can start at most 10 runs per 10 minutes. The limit
+   is best effort: it is kept in each function instance's memory, so it resets
+   on restart and is not shared across scaled-out instances.
+
+7. To enable GitHub Actions deployment, configure a token and a comma-separated
    repository allow-list:
 
    ```powershell
@@ -255,7 +281,7 @@ app feature requires broader access.
    read repository metadata and dispatch
    `.github/workflows/deploy-fabric-artifacts.yml`.
 
-7. To enable GitLab CI deployment, configure a token and a comma-separated
+8. To enable GitLab CI deployment, configure a token and a comma-separated
    project allow-list:
 
    ```powershell
@@ -362,6 +388,32 @@ static host and User Data Functions, configures item IDs as secrets, and moves
 the AppBackend into the selected folder. Run `npx rayfin login` before a live
 deployment. Use `-DryRun` to validate inputs without calling Fabric or Rayfin.
 
+The script also sets the caller allow-lists and signing keys as app secrets
+through `npx rayfin secret set --stdin`, and stops if any secret fails to save:
+
+| Parameter | App secret | Behavior |
+| --- | --- | --- |
+| `-DeploymentOperatorIds` | `DEPLOYMENT_OPERATOR_IDS` | Comma-separated caller IDs allowed to preview and dispatch CI deployments. |
+| `-AssessmentOperatorIds` | `ASSESSMENT_OPERATOR_IDS` | Comma-separated caller IDs allowed to upload or import workflows and to start or cancel assessment and Fabric-fit runs. The script warns when it is omitted. |
+| `-AssessmentJobHandleKey` | `ASSESSMENT_JOB_HANDLE_KEY` | Secure string of at least 32 bytes that signs assessment job handles. Defaults to the `ASSESSMENT_JOB_HANDLE_KEY` environment variable. A shorter key stops the script before it calls Fabric. Without either, the app derives the key from `DEPLOYMENT_CONFIRMATION_KEY`. |
+
+An omitted parameter leaves the existing secret unchanged. Both allow-lists
+fail closed, so set them on the first deployment. The deployment page shows each
+user's caller ID. A secure string cannot pass through `pwsh -File`, so run the
+script in the current PowerShell 7 session to supply `-AssessmentJobHandleKey`:
+
+```powershell
+.\scripts\Deploy-FabricApp.ps1 `
+  -WorkspaceName "<workspace-name>" `
+  -UseBrowserLogin `
+  -AssessmentOperatorIds "<caller-id-1>,<caller-id-2>" `
+  -DeploymentOperatorIds "<caller-id-1>" `
+  -AssessmentJobHandleKey (Read-Host -AsSecureString 'Job handle key')
+```
+
+`DEPLOYMENT_CONFIRMATION_KEY` comes from the environment variable of the same
+name, or a random 32-byte key is generated on each run.
+
 ### Generate a Power BI Desktop project
 
 Generate a native local semantic model and report that use DirectQuery to the
@@ -437,6 +489,19 @@ python -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements-editable.txt -e ".[dev]"
 ```
+
+For a reproducible environment that matches CI, install the hash-locked
+third-party dependencies first and the workspace packages without dependency
+resolution:
+
+```powershell
+python -m pip install --require-hashes --no-deps -r requirements/dev.txt
+python -m pip install --no-deps -r requirements-editable.txt
+python -m pip check
+```
+
+See [Manage dependencies](developer-contribution-guide.md#manage-dependencies)
+to regenerate the lock files.
 
 ### Start the integrated UI and API server
 
@@ -532,6 +597,9 @@ gh auth login
 )
 ```
 
+`GITHUB_ALLOWED_REPOSITORIES` is mandatory in `gh-cli` mode; dispatch is
+refused when it is empty.
+
 Set `FABRIC_WORKSPACE_ID` or `ACCELERATOR_DEV_WORKSPACE` as a Windows user
 environment variable when dispatching Development deployment. Fabric execution
 credentials remain in protected GitHub environments.
@@ -547,12 +615,18 @@ not a multi-user hosted service.
 
 ## Option 4: Container Runtime (Server Mode and Local Loopback)
 
-Build and run the multi-stage Python container image (`python:3.12-slim` wheel builder + `python:3.12-slim` runtime, zero Node.js stages). The container runs as non-root `USER accelerator`, defines a `HEALTHCHECK` against `/health`, and defaults to hardened `server` mode (`ACCELERATOR_MODE=server`, `ACCELERATOR_ALLOW_LOCAL_FILESYSTEM=false`):
+Build and run the multi-stage Python container image (`python:3.12-slim` wheel builder + `python:3.12-slim` runtime, both pinned by digest, zero Node.js stages). The runtime stage installs third-party packages from the hash-locked `requirements/runtime.txt` and the workspace wheels with `--no-deps`, so the build fails until that lock file exists. The container runs as non-root `USER accelerator`, defines a `HEALTHCHECK` against `/health`, and defaults to hardened `server` mode (`ACCELERATOR_MODE=server`, `ACCELERATOR_ALLOW_LOCAL_FILESYSTEM=false`):
 
 ```powershell
 docker build -t fabric-etl-accelerator:1.0.0 .
 
-# Hardened server mode (requires Authorization: Bearer <token> on /api/*; local filesystem disabled)
+# Hardened server mode with Microsoft Entra ID sign-in (per-user identity and run ownership)
+docker run --rm -p 127.0.0.1:8050:8050 -v fabric-etl-state:/data `
+  -e ACCELERATOR_OIDC_ISSUER="https://login.microsoftonline.com/<tenant-id>/v2.0" `
+  -e ACCELERATOR_OIDC_AUDIENCE="api://<accelerator-app-client-id>" `
+  fabric-etl-accelerator:1.0.0
+
+# Hardened server mode with one shared token (break-glass administrator; no per-user identity)
 docker run --rm -p 127.0.0.1:8050:8050 -v fabric-etl-state:/data `
   -e ACCELERATOR_API_TOKEN="<strong-random-token>" `
   fabric-etl-accelerator:1.0.0
@@ -563,8 +637,80 @@ docker run --rm -p 127.0.0.1:8050:8050 -v fabric-etl-state:/data `
   fabric-etl-accelerator:1.0.0
 ```
 
-> **Security Note:** In `server` mode, `/api/*` fails closed (`503`) if `ACCELERATOR_API_TOKEN` is unset, and `/api/intake/preview`, `/api/snapshots/local`, and `/api/snapshots/browse-folder` return `403`. Set `ACCELERATOR_ALLOWED_HOSTS` when accessing the container via a non-localhost hostname (exact hosts or `*.domain` wildcards). `/health`, `/livez`, and `/readyz` stay reachable without a Bearer token for container orchestration probes.
+> **Security Note:** In `server` mode, every route except `/health`, `/livez`, `/readyz`, the API documentation, and static assets requires `Authorization: Bearer <token>` and fails closed (`503`) when neither OIDC nor `ACCELERATOR_API_TOKEN` is configured. `/api/intake/preview`, `/api/snapshots/local`, and `/api/snapshots/browse-folder` return `403`. Set `ACCELERATOR_ALLOWED_HOSTS` when accessing the container via a non-localhost hostname (exact hosts or `*.domain` wildcards). See [Server identity and authorization](#server-identity-and-authorization).
 
+### Server identity and authorization
+
+`server` mode authenticates each caller with an OpenID Connect access token from
+Microsoft Entra ID (or any OIDC provider) and authorizes it by app role. `local`
+and `desktop` modes are unchanged: their single user holds every role and sees
+every run.
+
+**1. Register the API in Entra ID.** Create an app registration for the
+accelerator (for example `Fabric ETL Accelerator API`). Under **Expose an API**,
+set the Application ID URI (for example `api://<client-id>`). Under **App
+roles**, create three roles with *Allowed member types* set to *Users/Groups*
+(and *Applications* for automation clients):
+
+| App role value | Accelerator role | Grants |
+| --- | --- | --- |
+| `Accelerator.Reader` | reader | `GET` on runs, results, capacity, evidence, publications, and exports; the UI pages; catalog metadata; `/metrics` |
+| `Accelerator.Operator` | operator | Reader, plus intake uploads and previews, snapshots, creating and cancelling runs, capacity edits, generation jobs, target evaluation, publication, dry runs, and GitHub/GitLab deployment dispatch |
+| `Accelerator.Admin` | admin | Operator, plus `/api/admin/*` (organization pricing, audit log), `/ui/admin/*` (feature flags and pricing), and every run in the tenant |
+
+Assign users or groups to the roles under **Enterprise applications** →
+*the app* → **Users and groups**. Roles are hierarchical; a caller with no
+recognized role is authenticated but receives `403` everywhere. Clients request
+a token for the scope `api://<client-id>/.default` (or a delegated scope you
+expose) and send it as `Authorization: Bearer <token>`. Request v2 access tokens
+by setting `"accessTokenAcceptedVersion": 2` in the app manifest so `iss`
+matches the v2 issuer below.
+
+**2. Configure the accelerator.**
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ACCELERATOR_OIDC_ISSUER` | unset | Exact `iss` value, `https://` only. Entra: `https://login.microsoftonline.com/<tenant-id>/v2.0`. Must be set together with the audience. |
+| `ACCELERATOR_OIDC_AUDIENCE` | unset | Accepted `aud` values, comma-separated (for example `api://<client-id>,<client-id>`). |
+| `ACCELERATOR_OIDC_JWKS_URL` | derived | Signing-key endpoint. Derived for Entra issuers (`https://login.microsoftonline.com/<tenant-id>/discovery/v2.0/keys`), otherwise read from `<issuer>/.well-known/openid-configuration`. Keys are cached for an hour and fetched with a 5-second timeout. |
+| `ACCELERATOR_OIDC_ROLE_CLAIM` | `roles` | Claim holding the role values; a list or space-separated string. Dots read nested claims, for example `realm_access.roles`. |
+| `ACCELERATOR_OIDC_ALLOWED_ALGS` | `RS256` | Accepted signature algorithms (asymmetric `RS*`, `PS*`, `ES*` only). |
+| `ACCELERATOR_OIDC_READER_ROLE` / `_OPERATOR_ROLE` / `_ADMIN_ROLE` | `Accelerator.Reader` / `Accelerator.Operator` / `Accelerator.Admin` | Role values that map to each accelerator role. |
+| `ACCELERATOR_ALLOW_STATIC_TOKEN` | `true` without OIDC, `false` with OIDC | Accept `ACCELERATOR_API_TOKEN` as a break-glass administrator. |
+
+Tokens must carry a valid signature, `iss`, `aud`, and `exp` (`nbf` is honored;
+60 seconds of clock skew are allowed) and an `oid` or `sub` claim. The caller's
+identity is `oid` (falling back to `sub`) and the tenant is `tid`. Invalid tokens
+return `401`; an unreachable key endpoint returns `503`; a missing role returns
+`403` with a generic message. The caller's identity is written to the audit log
+(`actor`) and bound to structured logs as `user`.
+
+**Break-glass token.** `ACCELERATOR_API_TOKEN` keeps working as before while OIDC
+is unconfigured. It authenticates a single administrator identity
+(`server-token` in the audit log) that sees every run, and the server logs a
+warning at startup. Once OIDC is configured, the token is refused unless
+`ACCELERATOR_ALLOW_STATIC_TOKEN=true`; enable it only for recovery.
+
+**3. Run ownership.** Each run records the creating caller's identity and tenant.
+In `server` mode, readers and operators see and act only on their own runs;
+administrators see every run in their tenant. Another caller's run returns
+`404`, exactly like a missing run. Generation jobs, publications, capacity, and
+exports follow their run. Snapshots are content-addressed and not owned.
+
+**4. Migrating existing runs.** Schema 15 adds `runs.owner_subject` and
+`runs.tenant_id`. Runs created before the upgrade are marked `legacy` with no
+tenant. Runs without a tenant (legacy runs, and runs created in `local` or
+`desktop` mode or with the break-glass token) are visible only to
+administrators in `server` mode. Leave them for
+administrators, let retention remove them, or assign one to its owner with the
+service stopped:
+
+```sql
+UPDATE runs SET owner_subject = '<user-object-id>', tenant_id = '<tenant-id>'
+WHERE id = '<run-id>';
+```
+
+> **Request forgery protection:** Every `POST`, `PUT`, `PATCH`, and `DELETE` request to `/api/*` or `/ui/*` must send the `x-accelerator-token` header with the value returned by `GET /api/session`. Scripted clients that authenticate with the server-mode `Authorization: Bearer` token or the desktop `x-accelerator-desktop-token` header, and send no `Origin` header, are exempt. Responses carry a strict `Content-Security-Policy` (no inline script), `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`. Unexpected server errors return a generic message with the request ID; correlate it with the server log.
 ## Option 5: Development Container
 
 Open the repository in a development container to use the supported
@@ -593,17 +739,30 @@ override the variables.
 | `ACCELERATOR_LOG_LEVEL` | `INFO` | Level for the `accelerator` and `etl_*` loggers. Logs go to standard error, including run stage timings. |
 | `ACCELERATOR_LOG_FORMAT` | `text` | Log output format: `text` or single-line structured `json` (including bound `request_id` and `run_id` correlation fields). |
 | `ACCELERATOR_WORKER_CONCURRENCY` | `2` | Number of background worker threads (`1`–`16`) for queued assessment runs and generation jobs. |
-| `ACCELERATOR_MODE` | `local` (`server` in Docker) | Runtime security posture: `local`, `desktop`, or `server`. In `server` mode, `/api/*` requires Bearer authentication and local filesystem routes are disabled by default. |
+| `ACCELERATOR_MODE` | `local` (`server` in Docker) | Runtime security posture: `local`, `desktop`, or `server`. In `server` mode, every non-public route requires Bearer authentication and an app role, runs are owned by their creator, and local filesystem routes are disabled by default. |
 | `ACCELERATOR_ALLOWED_HOSTS` | `127.0.0.1,localhost` | Comma-separated allowed HTTP `Host` values (supports exact hosts and `*.domain` wildcards). |
 | `ACCELERATOR_ALLOW_LOCAL_FILESYSTEM` | `true` (`false` in `server` mode) | Controls whether `/api/intake/preview`, `/api/snapshots/local`, and `/api/snapshots/browse-folder` are enabled. |
-| `ACCELERATOR_API_TOKEN` | unset | Bearer token required on `/api/*` in `server` mode (`Authorization: Bearer <token>`). Fails closed (`503`) if unset in `server` mode. |
+| `ACCELERATOR_API_TOKEN` | unset | Break-glass administrator Bearer token in `server` mode (`Authorization: Bearer <token>`), accepted while `ACCELERATOR_ALLOW_STATIC_TOKEN` is true. `server` mode fails closed (`503`) when neither this nor OIDC is configured. |
+| `ACCELERATOR_OIDC_*`, `ACCELERATOR_ALLOW_STATIC_TOKEN` | unset | Per-user OIDC sign-in for `server` mode; see [Server identity and authorization](#server-identity-and-authorization). |
+| `ACCELERATOR_ITEM_TIMEOUT_SECONDS` | `120` | Time limit for assessing one workflow. A workflow over the limit is recorded as a failure (`timed out after N seconds`) and the run continues. `0` disables the limit. |
+| `ACCELERATOR_RUN_TIMEOUT_SECONDS` | `3600` | Time limit for one assessment run or generation job. Over the limit, the run stops scheduling workflows, releases its lease, and ends `failed` without waiting for workflows still in progress. `0` disables the limit. |
+| `ACCELERATOR_MAX_PARALLEL_ITEMS` | `4` | Workflows (`1`–`64`) assessed, evaluated, or previewed at once across all runs and requests. The pool is shared, so concurrent runs do not multiply parse threads. |
+| `ACCELERATOR_MAX_QUEUED` | `100` | Queued plus running runs and generation jobs allowed at once. Further `POST /api/runs` and `POST /api/runs/{id}/jobs` requests get `429` with `Retry-After`. |
+| `ACCELERATOR_MIN_FREE_BYTES` | `1073741824` (1 GiB) | Free-space floor checked before staging uploads, staging a snapshot, and publishing. Below it the API returns `507`. `0` disables the check. |
+| `ACCELERATOR_GC_INTERVAL_HOURS` | `24` | The API applies the retention policy at startup and then on this interval. `0` disables automatic retention; `tool gc` still works. |
+| `ACCELERATOR_RETENTION_DAYS` | `30` | Age after which automatic retention deletes finished runs, unreferenced snapshots, their publications, and cold cache rows. |
+| `ACCELERATOR_METRICS` | `false` | When `true`, `GET /metrics` serves in-process counters, a duration histogram, and queue depth in Prometheus text format (Bearer-protected in `server` mode). Otherwise it returns `404`. |
 | `SHAREPOINT_CLIENT_ID` | unset | Application ID of an Entra public client configured with SharePoint delegated `AllSites.Read` and the `http://localhost` redirect. Enables local and desktop SharePoint browser sign-in without a client secret. |
 
 ### Local state and retention
 
-The run database (`runs.db`, SQLite WAL, schema version 8) is migrated in place when the
+The run database (`runs.db`, SQLite WAL, schema version 15) is migrated in place when the
 application starts. Schema 7 appends `generation_jobs` and schema 8 appends
-`runs.assessment_basis`. A database written by a newer
+`runs.assessment_basis`. Schema 13 allows one queued or running generation job per run and
+target (older duplicates are cancelled), schema 14 appends the append-only
+`audit_events` table, and schema 15 appends `runs.owner_subject` and `runs.tenant_id`
+(existing runs become `legacy`; see
+[Server identity and authorization](#server-identity-and-authorization)). A database written by a newer
 release is rejected rather than downgraded. Parsed IR, assessment caches, snapshots,
 publications, and generation jobs grow with every run, so apply the retention policy
 periodically with the portal stopped:
@@ -614,8 +773,10 @@ tool gc --max-age-days 30 --max-cache-mib 512
 ```
 
 `tool gc` removes finished runs and unreferenced snapshots older than the age limit,
-their local publications and generation jobs, and the coldest cache entries until the
-cache fits the size limit. Queued and running assessment runs are always kept. A
+their local publications and generation jobs, the coldest cache entries until the
+cache fits the size limit, and scratch directories older than a day that a crashed
+process left in the state directory. The API applies the same policy at startup and every
+`ACCELERATOR_GC_INTERVAL_HOURS`. Audit events are never removed. Queued and running assessment runs are always kept. A
 finished run is also kept while one of its generation jobs is queued or running.
 The snapshots those runs use are kept with them. Each
 completed run records stage timings (`verify_ms`, `assess_ms`, `persist_ms`,

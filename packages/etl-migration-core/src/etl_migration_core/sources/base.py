@@ -29,6 +29,7 @@ class SourceMatch(BaseModel):
     product_version: str | None = Field(default=None, max_length=128)
 
 
+@runtime_checkable
 class SourceAdapter(Protocol):
     """Source adapter interface used by discovery and run orchestration."""
 

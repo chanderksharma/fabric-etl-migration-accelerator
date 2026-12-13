@@ -1,6 +1,7 @@
 """Isolation and capacity contracts for the Databricks source plugin."""
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -15,6 +16,7 @@ from etl_migration_core.sources.defaults import create_default_registry
 from etl_source_databricks import adapter as databricks_adapter
 from etl_source_databricks.adapter import DatabricksWorkbookAdapter
 from etl_source_databricks.capacity import _modeled_interval, _Run, _timeline_metrics
+from etl_source_databricks.capacity import estimate_capacity as estimate_databricks_capacity
 
 
 def _rewrite_workbook(path: Path, replacements: dict[str, dict[str, str]]) -> None:
@@ -465,6 +467,11 @@ def test_databricks_capacity_matches_observed_overlap_model(
         "Balance": "F8",
         "Peak": "F8",
     }
+    # ADR-003: required CUs are burst-adjusted base CUs (vCores / 6 above 20 vCores), not
+    # raw Spark CUs; the raw peak (16 CUs = 32 vCores) moves to peak_spark_cus.
+    assert estimate.summary_metrics["peak_spark_cus"] == 16
+    assert estimate.summary_metrics["optimized_required_cus"] == pytest.approx(24 / 6)
+    assert estimate.summary_metrics["peak_required_cus"] == pytest.approx(32 / 6)
     assert isinstance(adapter, SourceDomainCapacityAdapter)
     sales = adapter.estimate_source_capacity_for_domain(package, "Sales", {})
     finance = adapter.estimate_source_capacity_for_domain(package, "Finance", {})
@@ -1281,7 +1288,12 @@ def test_databricks_capacity_honors_assumptions_controls_and_exceeds_f8192(
     assert sm_base["peak_sku"] == "F64"
     assert sm_base["observed_scheduled_hours"] == pytest.approx(24.0)
 
-    # 2. Workload exceeding F8192 reports EXCEEDS F8192 while preserving Databricks costs
+    # Required units are base CUs: 44 raw Spark CUs + 10 non-Spark CUs (ADR-003).
+    assert sm_base["peak_spark_cus"] == pytest.approx(44.0)
+    assert sm_base["peak_required_cus"] == pytest.approx(54.0)
+
+    # 2. Workload exceeding F8192 reports the catalog's unified overflow label (ADR-003)
+    # while preserving Databricks costs
     mut_big = package.model_copy(
         update={
             "metadata": {
@@ -1295,8 +1307,8 @@ def test_databricks_capacity_honors_assumptions_controls_and_exceeds_f8192(
     )
     res_big = adapter.estimate_source_capacity(mut_big)
     sm_big = res_big.summary_metrics
-    assert sm_big["recommended_sku"] == "EXCEEDS F8192"
-    assert sm_big["peak_sku"] == "EXCEEDS F8192"
+    assert sm_big["recommended_sku"] == "Multiple capacities (>F8192)"
+    assert sm_big["peak_sku"] == "Multiple capacities (>F8192)"
     assert sm_big["exceeds_max_sku"] == "true"
     assert "fabric_payg_cost_observed" not in sm_big
     assert sm_big["source_total_payg_cost_observed"] == pytest.approx(3.0)
@@ -1614,5 +1626,42 @@ def test_databricks_capacity_applies_assumptions_dbu_and_vm_discounts_from_list_
     assert list_metrics["source_vm_payg_cost_observed"] == pytest.approx(2 * 0.25)
 
 
+def test_databricks_builtin_pricing_reports_freshness_and_missing_reservations(
+    tmp_path: Path,
+    databricks_workbook_factory: Callable[..., Path],
+) -> None:
+    workbook = databricks_workbook_factory(
+        tmp_path / "no-ri.xlsx",
+        [
+            {
+                "job_name": "orders",
+                "start_time": 46000,
+                "end_time": 46000 + 1 / 24,
+                "dbus": 10,
+                "cost_usd": 3,
+                "driver_node_type": "Standard_F8s_v2",
+                "max_workers": 2,
+                "avg_workers": 1,
+            }
+        ],
+        include_ubs_pricing=False,
+    )
+    adapter = DatabricksWorkbookAdapter()
+    match = adapter.probe(workbook, workbook.name)
+    assert match is not None
+    package = adapter.parse(workbook, match)
 
+    fresh = estimate_databricks_capacity(package, now=datetime(2027, 1, 6, tzinfo=UTC))
+    stale = estimate_databricks_capacity(package, now=datetime(2027, 1, 7, tzinfo=UTC))
 
+    assert fresh.summary_metrics["pricing_captured_at"] == "2026-12-07"
+    assert fresh.summary_metrics["pricing_data_age_days"] == 30
+    assert "pricing_freshness_warning" not in fresh.summary_metrics
+    assert stale.summary_metrics["pricing_data_age_days"] == 31
+    assert "31 days old" in str(stale.summary_metrics["pricing_freshness_warning"])
+    # Standard_F8s_v2 has no reservation: the RI cost keeps using PAYG and is flagged.
+    assert fresh.summary_metrics["pricing_ri_unavailable_skus"] == "Standard_F8s_v2"
+    assert fresh.summary_metrics["source_vm_1y_cost_observed"] == pytest.approx(
+        fresh.summary_metrics["source_vm_payg_cost_observed"]
+    )
+    assert fresh.recommendations == stale.recommendations

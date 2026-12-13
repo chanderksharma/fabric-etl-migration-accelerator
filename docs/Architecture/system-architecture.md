@@ -18,7 +18,7 @@ The codebase is organized as a multi-package Python monorepo separating canonica
 
 | Package | PyPI distribution | Responsibilities |
 | :--- | :--- | :--- |
-| Core IR and SPI | `etl-migration-core` | Canonical `EtlPackage` IR (including Alteryx `parsed_config`), secure staging & archive safety (`intake/archive.py`, `intake/schemas.py`), built-in Azure Retail list pricing (`pricing/`), pluggable source discovery protocols (`SourceFileDiscoveryAdapter`, `SourceArchiveDiscoveryAdapter`, `SourceDirectoryDiscoveryAdapter`), built-in source adapters, `PricingProviderRegistry` (`etl_migration.pricing`), and complete `TargetPlatformRegistry` SPI (`evaluate`, `capacity`, `codegen`, `validate`, `dry_run`, `deploy`) with fail-closed placeholders for `databricks`, `synapse`, and `snowflake` |
+| Core IR and SPI | `etl-migration-core` | Canonical `EtlPackage` IR (including Alteryx `parsed_config`), secure staging & archive safety (`io/archive.py`, `io/limits.py`, `intake/schemas.py`), built-in Azure Retail list pricing (`pricing/`), pluggable source discovery protocols (`SourceFileDiscoveryAdapter`, `SourceArchiveDiscoveryAdapter`, `SourceDirectoryDiscoveryAdapter`), built-in source adapters, `PricingProviderRegistry` (`etl_migration.pricing`), and complete `TargetPlatformRegistry` SPI (`evaluate`, `capacity`, `codegen`, `validate`, `dry_run`, `deploy`) with fail-closed placeholders for `databricks`, `synapse`, and `snowflake` |
 | Portfolio Assessment | `etl-portfolio-assessment` | Target-neutral complexity, base effort, workload profile, per-file fault-isolated redacted evidence, and stateless `etl-assess` CLI |
 | Organization Pricing Plugin | `etl-pricing-org` | Optional commercial discount provider (`etl_migration.pricing` entry point, `org-pricing` extra) supplying organization Fabric CU-month and Databricks DBU/VM discount profiles over built-in Azure Retail list pricing when enabled |
 | Databricks Source Plugin | `etl-source-databricks` | Databricks Excel inventory parsing, invalid-row auto-exclusion (`ExcludedCapacityRow`), `RunSettings` overrides, 1,239+ official Azure VM SKU catalog (`vm_catalog.py`), public Azure Retail VM rate derivation (`azure_retail_pricing.py`), and observed-period Fabric Spark capacity sizing (`model v1.3.0`) |
@@ -181,11 +181,42 @@ Schema 7 appends `generation_jobs`, and schema 8 appends `runs.assessment_basis`
 Candidate JSON stays in the existing cache table. The schema-4 baseline is
 unchanged, so a database written by the last release still migrates forward.
 
-Plugin registration calls `require_compatible_spi`. A missing `spi_version`
-means `1.0.0`. A declaration that is not compatible with that host version,
-including `2.0.0`, fails registration and is reported as a plugin load failure.
-Built-in adapters and placeholders keep loading because they omit the
-attribute.
+Plugin registration calls `require_compatible_spi` (host SPI `1.1.0`). A
+declared `spi_version` must have the host's major version and a minor version
+no newer than the host's; anything else, including `2.0.0`, fails registration
+and is reported as a plugin load failure. A missing `spi_version` means
+`1.0.0`: built-ins and placeholders keep loading, and an entry-point plugin
+without it loads with a warning in local and desktop mode but is rejected in
+server mode unless it is first-party. See
+[ADR-002](ADR-002-plugin-contract-v2.md) for the trust policy.
+
+## Application module map
+
+The `accelerator` application package (`src/accelerator`) is split by layer. Lower
+layers never import higher ones.
+
+| Layer | Modules | Responsibility |
+| --- | --- | --- |
+| Runtime | `runtime/runs.py` (`RunService` facade), `repository`, `store`, `run_context`, `run_reader`, `run_queue`, `assessment_service`, `generation_service`, `artifact_service`, `capacity`, `pricing_config`, `feature_flag_service`, `exports`, `snapshots`, `targets`, `publications`, `audit`, `metrics`, `limits`, `principal` | Run store, work claims, assessment, generation, artifacts, capacity, and caller scope. `RunService` only delegates; each service shares one `RunContext`. |
+| Intake | `intake/uploads.py`, `intake/sharepoint.py` | Bounded browser-upload staging and SharePoint folder staging, shared by the API and the UI. |
+| UI | `ui/router.py` (`create_ui_router`, `STATIC_DIR`), `ui/routes/` (`portfolio`, `admin`, `intake`, `runs`, `plan`, `technical`, `capacity`, `deployment`), `ui/viewmodels.py`, `ui/dependencies.py`, `ui/templating.py`, `ui/readiness.py`, `ui/graph_svg.py`, `ui/offline_dashboard.py` | Server-rendered Jinja2 + HTMX workbench. Pages receive server services through `UIDependencies` (callables injected by the server), which also holds the shared feature guard and the 404 run lookup. |
+| Server | `server/app.py` (application, middleware, lifespan), `server/api.py` (historical `accelerator.server.api:app` path), `server/routes/` (`health`, `intake`, `plugins`, `admin`, `targets`, `runs`, `capacity`, `deploy`), `server/worker.py`, `server/dependencies.py`, `server/auth.py`, `server/deployment.py`, `server/schemas.py` | HTTP API, authentication and route policies, background worker, and the UI mount. |
+| Entry points | `api.py` (`accelerator.api:app`), `cli/app.py`, `desktop/`, `desktop_entry.py` | Process entry points over the server and runtime. |
+
+The layering is enforced twice: `tests/test_layering.py` scans every import with `ast`,
+and `lint-imports` checks the `[tool.importlinter]` contracts in `pyproject.toml` in CI.
+
+* Workspace packages (`packages/*`) never import `accelerator`.
+* `accelerator.runtime` never imports `accelerator.server` or `accelerator.ui`.
+* `accelerator.ui` never imports `accelerator.server`.
+* `accelerator.server` imports the UI only through `accelerator.ui.router` (the mount in
+  `server/app.py`) and `accelerator.ui.offline_dashboard` (the dashboard export route).
+* `etl_migration_core` never imports `etl_target_fabric`, `etl_source_databricks`, or
+  `etl_portfolio_assessment`, except the deprecated lazy `AlteryxPathTargetEvaluator`
+  re-export in `contracts/spi.py`.
+
+`tests/test_layering.py` also keeps every module in `src/accelerator` at 800 lines or
+fewer; a larger module needs an entry with a reason in its `SIZE_ALLOWLIST`.
 
 ## Key Architectural Invariants
 
@@ -199,7 +230,7 @@ attribute.
 5. **Fabric-Authoritative ALM**: GitHub deployments bootstrap Development, Fabric commits validated workspace definitions to the connected branch, and manually approved Deployment Pipeline operations promote adjacent Test and Production stages.
 6. **Stage-Specific Configuration**: Variable Library definitions deploy with supported items, while each workspace independently selects and verifies its active value set.
 7. Generation jobs cache candidates and do not write files. Synchronous generate and preview remain the file-writing and preview paths. See [ADR-L18](../Planning/local-architecture-decisions.md#adr-l18-cached-generation-jobs-and-neutral-artifact-projection).
-8. Plugin registration treats a missing `spi_version` as `1.0.0` and rejects an incompatible declaration before the plugin is marked loaded.
+8. Plugin registration treats a missing `spi_version` as `1.0.0` and rejects an incompatible declaration (a different major or a newer minor than the host SPI) before the plugin is marked loaded. In server mode, non-first-party plugins load only when allowlisted (optionally pinned by version and SHA-256) and must declare `spi_version`.
 9. Portfolio assessment never runs a compiler. Fabric routing is confirmed in a separate stage, and every result says which basis produced it. See [Stage separation](#stage-separation) and [ADR-L19](../Planning/local-architecture-decisions.md#adr-l19-static-portfolio-assessment-and-a-separate-fabric-fit-stage).
 
 ## Quality Attributes (Well-Architected Alignment)

@@ -75,7 +75,13 @@ if ($global:Scenario.failure -eq 'group-existing') {
 }
 function global:Import-Module {
     param($Name, [switch]$Force)
-    if ([IO.Path]::GetFileName($Name) -ne 'FabricApi.psm1') { throw 'Unexpected module import' }
+    $ModuleFile = [IO.Path]::GetFileName($Name)
+    if ($ModuleFile -eq 'FabricDeployment.psm1') {
+        # The real resource layer runs against the mocked Invoke-FabricRequest below.
+        Microsoft.PowerShell.Core\Import-Module $Name -Force -Global
+        return
+    }
+    if ($ModuleFile -ne 'FabricApi.psm1') { throw 'Unexpected module import' }
 }
 function global:Get-FabricAccessToken { return 'synthetic-access-token' }
 function global:Invoke-FabricRequest {

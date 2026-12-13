@@ -26,3 +26,5 @@ etl-fabric = "etl_target_fabric.stdio:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/etl_target_fabric"]
+# Package data: Fabric SKU capacity catalog loaded via importlib.resources.
+artifacts = ["src/etl_target_fabric/capacity/data/*.json"]

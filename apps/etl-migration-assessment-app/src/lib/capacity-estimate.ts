@@ -1,3 +1,5 @@
+import capacityCatalog from "./capacity-catalog.generated.json";
+
 export type SparkBillingMode = "capacity" | "autoscale";
 
 export interface CapacityProfileMetrics {
@@ -85,24 +87,21 @@ export interface CapacityEstimate {
   workflows: CapacityWorkflowEstimate[];
 }
 
-const skuTiers = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192];
+// SKU ladder, burst parameters and reference prices come from capacity-catalog.generated.json,
+// generated from the Python Fabric SKU catalog by scripts/generate-capacity-catalog.mjs.
+const skuTiers: readonly number[] = capacityCatalog.skuTiers;
 const fabricComponents = new Set(["Dataflow Gen2", "Fabric Notebook", "Fabric Pipeline"]);
-// Public West Europe Azure Retail list monthly Fabric capacity prices ($160.60/CU PAYG, $95.50/CU 1Y RI).
-const azureRetailCapacityPrices: Record<string, [number, number]> = {
-  F2: [321.2, 191],
-  F4: [642.4, 382],
-  F8: [1284.8, 764],
-  F16: [2569.6, 1528],
-  F32: [5139.2, 3056],
-  F64: [10278.4, 6112],
-  F128: [20556.8, 12224],
-  F256: [41113.6, 24448],
-  F512: [82227.2, 48896],
-  F1024: [164454.4, 97792],
-  F2048: [328908.8, 195584],
-};
+// Public West Europe Azure Retail list monthly Fabric capacity prices (PAYG, 1Y RI) for F2-F2048.
+const azureRetailCapacityPrices: Record<string, [number, number]> = Object.fromEntries(
+  Object.entries(capacityCatalog.referencePrices.monthlyUsdBySku).map(([sku, [payg, oneYearRi]]) => [
+    sku,
+    [payg, oneYearRi],
+  ]),
+);
+const sparkBurst = capacityCatalog.sparkBurst;
+const dataflowBurst = capacityCatalog.dataflowBurst;
 
-// Constants synchronized with packages/etl-target-fabric/src/etl_target_fabric/capacity/model.py (CAPACITY_MODEL_VERSION = "3.3.0").
+// Constants synchronized with packages/etl-target-fabric/src/etl_target_fabric/capacity/model.py (CAPACITY_MODEL_VERSION = "3.4.0").
 const MODEL = {
   secondsPerComplexityElement: 5.231236918751955,
   minimumSecondsPerOutput: 39.18196452145214,
@@ -578,10 +577,20 @@ function clampPositive(value: number, fallback: number, min: number, max: number
   return Math.min(Math.max(value, min), max);
 }
 
-function sparkBurstCu(totalVcores: number): number {
+// ADR-003 single Spark burst rule, mirroring SparkBurstRule.burst_base_cu in
+// etl_target_fabric/capacity/catalog.py: divide by vCores per CU times the burst multiplier
+// of the first SKU whose burst vCores cover the demand (vCores / 10 up to 20, else / 6).
+export function sparkBurstCu(totalVcores: number): number {
   if (totalVcores <= 0) return 0;
-  if (totalVcores <= 20) return totalVcores / 10;
-  return totalVcores / 6;
+  const tier =
+    skuTiers.find((value) => sparkBurstVcores(value) >= totalVcores) ??
+    skuTiers[skuTiers.length - 1];
+  const multiplier = sparkBurstVcores(tier) / (tier * sparkBurst.baseVcoresPerCu);
+  return totalVcores / (sparkBurst.baseVcoresPerCu * multiplier);
+}
+
+function sparkBurstVcores(tier: number): number {
+  return (sparkBurst.burstVcoresBySku as Record<string, number>)[`F${tier}`];
 }
 
 function dataflowBurstCu(sortedDfCuRates: number[], concurrentDataflows: number): number {
@@ -589,9 +598,13 @@ function dataflowBurstCu(sortedDfCuRates: number[], concurrentDataflows: number)
   const instantaneousCu = sortedDfCuRates
     .slice(0, concurrentDataflows)
     .reduce((total, value) => total + value, 0);
-  const burstCu = instantaneousCu / 12;
+  const burstCu = instantaneousCu / dataflowBurst.engineBurstFactor;
   const parallelFloor =
-    concurrentDataflows <= 96 ? 0 : concurrentDataflows <= 384 ? 64 : 512;
+    dataflowBurst.parallelTaskFloors.find(
+      (floor) =>
+        floor.maxConcurrentDataflows === null ||
+        concurrentDataflows <= floor.maxConcurrentDataflows,
+    )?.floorCu ?? 0;
   return Math.max(burstCu, parallelFloor);
 }
 
@@ -608,7 +621,7 @@ function scenario(name: CapacityScenario["name"], requiredCu: number): CapacityS
 }
 
 function skuFor(requiredCu: number): string {
-  if (requiredCu <= 0) return "No demand";
+  if (requiredCu <= 0) return capacityCatalog.noDemandLabel;
   const tier = skuTiers.find((value) => requiredCu <= value);
-  return tier ? `F${tier}` : "Multiple capacities";
+  return tier ? `F${tier}` : capacityCatalog.overflowLabel;
 }

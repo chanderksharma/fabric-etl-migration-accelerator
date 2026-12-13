@@ -61,9 +61,11 @@ class PortfolioAssessmentApplication:
                         neutral_assessment_responses(package, candidate.display_path)
                     )
             except SourceParseError as error:
-                failures.append(str(error))
+                failures.append(safe_text(str(error)))
             except ValueError as error:
-                failures.append(f"{candidate.display_path}: {error}")
+                failures.append(safe_text(f"{candidate.display_path}: {error}"))
+            except Exception as error:  # noqa: BLE001 - one workflow's fault must not fail the estate
+                failures.append(_unexpected_failure(candidate.display_path, error))
         return NeutralEstateAssessmentResponse(
             workflow_count=len(assessments),
             failed_count=len(failures),
@@ -95,17 +97,27 @@ class PortfolioAssessmentApplication:
                         etl_asset_evidence(package, asset, candidate.display_path, index)
                         for asset in package.assets
                     )
-            except (SourceParseError, ValueError) as error:
+            except Exception as error:  # noqa: BLE001 - one workflow's fault must not fail the estate
+                finding = (
+                    safe_text(str(error))
+                    if isinstance(error, (SourceParseError, ValueError))
+                    else _unexpected_failure(candidate.display_path, error)
+                )
                 items.append(
                     WorkflowEvidence(
                         workflow_index=index,
                         workflow_path=candidate.display_path,
                         source_sha256=candidate.sha256,
                         parse_status="failed",
-                        findings=[safe_text(str(error))],
+                        findings=[finding],
                     )
                 )
         return items
+
+
+def _unexpected_failure(display_path: str, error: Exception) -> str:
+    """Describe an unexpected per-workflow fault without leaking secrets or tracebacks."""
+    return safe_text(f"{display_path}: unexpected {type(error).__name__}: {error}")
 
 
 def neutral_assessment_responses(

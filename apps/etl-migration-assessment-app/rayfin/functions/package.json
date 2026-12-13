@@ -10,11 +10,14 @@
     "clean": "rimraf dist",
     "test": "npm run build && node --test dist/test/**/*.node.js"
   },
+  "engines": {
+    "node": ">=22 <23"
+  },
   "dependencies": {
     "@microsoft/fabric-user-data-functions": "2.0.0"
   },
   "devDependencies": {
-    "typescript": "^5.8.0",
-    "rimraf": "^6.0.0"
+    "typescript": "5.9.3",
+    "rimraf": "6.1.4"
   }
 }

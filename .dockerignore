@@ -2,7 +2,17 @@
 !Dockerfile
 !pyproject.toml
 !README.md
+!requirements/
+!requirements/runtime.txt
 !src/
 !src/**
 !packages/
 !packages/**
+**/.venv
+**/.accelerator
+**/generated-fabric-workflows
+**/node_modules
+**/tests
+**/__pycache__
+**/*.pyc
+**/.env

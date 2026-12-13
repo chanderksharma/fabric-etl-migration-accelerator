@@ -374,6 +374,95 @@
     if (weeksVal) weeksVal.textContent = weeks.toFixed(1) + " weeks";
   };
 
+  // Declarative handlers replace inline on* attributes so the CSP can forbid inline script.
+  const actions = {
+    "set-nav": function (_el, arg) {
+      window.setActiveNav(arg);
+    },
+    "toggle-theme": function () {
+      window.toggleTheme();
+    },
+    "set-intake-method": function (_el, arg) {
+      window.setIntakeMethod(arg);
+    },
+    "sync-source-family": function (el) {
+      window.syncIntakeSourceFamily(el.value);
+    },
+    "browse-folder": function (_el, arg) {
+      window.browseLocalFolder(arg);
+    },
+    "copy-code": function (el, arg) {
+      window.copyCodeBlock(arg, el);
+    },
+    "close-drawer": function () {
+      window.closeDrawer();
+    },
+    "close-drawer-backdrop": function (el, _arg, event) {
+      if (event.target === el) {
+        window.closeDrawer();
+      }
+    },
+    "find-dag-node": function () {
+      window.findDagNode();
+    },
+    "dag-zoom-by": function (_el, arg) {
+      window.dagZoomBy(Number(arg));
+    },
+    "dag-zoom-reset": function () {
+      window.dagZoomReset();
+    },
+    "dag-zoom-fit": function () {
+      window.dagZoomFit();
+    },
+    "select-dag-node": function (el) {
+      window.selectDagNode(el);
+    },
+    "update-delivery-sensitivity": function (_el, arg) {
+      window.updateDeliverySensitivity(Number(arg));
+    },
+  };
+
+  function runAction(attribute, event) {
+    const origin = event.target;
+    if (!origin || typeof origin.closest !== "function") return;
+    const el = origin.closest("[" + attribute + "]");
+    if (!el) return;
+    const handler = actions[el.getAttribute(attribute)];
+    if (handler) {
+      handler(el, el.getAttribute("data-action-arg"), event);
+    }
+  }
+
+  document.addEventListener("click", function (event) {
+    runAction("data-action", event);
+  });
+
+  document.addEventListener("change", function (event) {
+    runAction("data-change-action", event);
+  });
+
+  document.addEventListener("input", function (event) {
+    runAction("data-input-action", event);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter") return;
+    const origin = event.target;
+    if (origin && typeof origin.closest === "function" && origin.closest("[data-enter-action]")) {
+      event.preventDefault();
+      runAction("data-enter-action", event);
+    }
+  });
+
+  document.addEventListener("htmx:afterRequest", function (event) {
+    const elt = event.detail && event.detail.elt;
+    const section = elt && elt.getAttribute && elt.getAttribute("data-after-request-nav");
+    if (section) {
+      window.closeDrawer();
+      window.setActiveNav(section);
+    }
+  });
+
   function escapeHtml(value) {
     return String(value ?? "")
       .replaceAll("&", "&amp;")

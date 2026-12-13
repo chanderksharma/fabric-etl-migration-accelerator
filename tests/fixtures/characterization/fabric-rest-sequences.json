@@ -1,0 +1,2296 @@
+{
+  "schema_version": 1,
+  "subject": "Fabric REST clients: scripts/FabricApi.psm1 Invoke-FabricRequest and scripts/fabric_rest.py FabricClient.request",
+  "notes": [
+    "Responses are returned in order, one per HTTP request; 'repeat' (default 1) returns the same response that many consecutive times. Header names are case-insensitive.",
+    "'body' is the raw response text. 'expected.result' is the parsed JSON return value (null for an empty body).",
+    "request_count includes LRO polls and /result fetches. sleep_seconds lists every back-off/poll wait in order; total_sleep_seconds is their sum.",
+    "Every request must target https://api.fabric.microsoft.com/, send the bearer token, disable redirects and use a 60 second timeout.",
+    "'now' (optional, ISO 8601 UTC) pins the client clock used to convert an HTTP-date Retry-After into a delay; without it the real clock is used.",
+    "Both clients replay every vector (tests/test_fabric_rest_vectors.py); see docs/Architecture/fabric-rest-client-contract.md for the contract and the documented per-language differences."
+  ],
+  "vectors": [
+    {
+      "name": "get_200_returns_parsed_json",
+      "description": "A 2xx JSON body is parsed and returned.",
+      "request": {
+        "method": "Get",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"id\":\"item-1\",\"displayName\":\"Orders\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 1,
+        "total_sleep_seconds": 0,
+        "sleep_seconds": [],
+        "result": {
+          "id": "item-1",
+          "displayName": "Orders"
+        }
+      }
+    },
+    {
+      "name": "delete_204_empty_body_returns_null",
+      "description": "An empty 2xx body returns null.",
+      "request": {
+        "method": "Delete",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 204,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 1,
+        "total_sleep_seconds": 0,
+        "sleep_seconds": [],
+        "result": null
+      }
+    },
+    {
+      "name": "post_201_returns_created_item",
+      "description": "201 Created is a plain success (no polling).",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 201,
+          "headers": {
+            "Location": "https://evil.example/ignored"
+          },
+          "body": "{\"id\":\"item-2\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 1,
+        "total_sleep_seconds": 0,
+        "sleep_seconds": [],
+        "result": {
+          "id": "item-2"
+        },
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+        ]
+      }
+    },
+    {
+      "name": "429_then_200_honours_retry_after",
+      "description": "429 is retried after Retry-After seconds.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "7"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"ok\":true}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 7,
+        "sleep_seconds": [
+          7
+        ],
+        "result": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "503_then_200_caps_retry_after_at_60",
+      "description": "Retry-After above 60 is capped to 60.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 503,
+          "headers": {
+            "Retry-After": "300"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"ok\":true}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 60,
+        "sleep_seconds": [
+          60
+        ]
+      }
+    },
+    {
+      "name": "429_without_retry_after_waits_5",
+      "description": "A missing Retry-After falls back to 5 seconds.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {},
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          5
+        ],
+        "result": null
+      }
+    },
+    {
+      "name": "429_http_date_retry_after_waits_5",
+      "description": "An HTTP-date Retry-After that is already in the past falls back to the 5 second default.",
+      "now": "2026-10-22T00:00:00Z",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          5
+        ]
+      }
+    },
+    {
+      "name": "429_zero_retry_after_waits_5",
+      "description": "Retry-After 0 is treated as absent (5 seconds).",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "0"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          5
+        ]
+      }
+    },
+    {
+      "name": "429_fractional_retry_after_waits_5",
+      "description": "Non-integer Retry-After falls back to 5 seconds.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "1.5"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          5
+        ]
+      }
+    },
+    {
+      "name": "throttled_five_times_succeeds_on_sixth_attempt",
+      "description": "Up to six attempts are made; the sixth may succeed.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "2"
+          },
+          "body": "",
+          "repeat": 3
+        },
+        {
+          "status": 503,
+          "headers": {
+            "Retry-After": "3"
+          },
+          "body": "",
+          "repeat": 2
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"ok\":true}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 6,
+        "total_sleep_seconds": 12,
+        "sleep_seconds": [
+          2,
+          2,
+          2,
+          3,
+          3
+        ],
+        "result": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "throttled_six_times_fails_without_final_sleep",
+      "description": "After six throttled attempts the last status is raised; no sleep follows the last one.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "1"
+          },
+          "body": "{\"errorCode\":\"TooManyRequests\"}",
+          "repeat": 6
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 6,
+        "error_contains": "Fabric request failed (429)",
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "503_six_times_fails",
+      "description": "503 is retried like 429 and fails after six attempts.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 503,
+          "headers": {},
+          "body": "",
+          "repeat": 6
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 6,
+        "error_contains": "Fabric request failed (503)",
+        "total_sleep_seconds": 25,
+        "sleep_seconds": [
+          5,
+          5,
+          5,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "name": "400_is_not_retried",
+      "description": "4xx responses fail immediately and include the body.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 400,
+          "headers": {},
+          "body": "{\"errorCode\":\"InvalidInput\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (400): {\"errorCode\":\"InvalidInput\"}",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "401_is_not_retried",
+      "description": "401 fails immediately.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 401,
+          "headers": {
+            "Retry-After": "1"
+          },
+          "body": "{\"errorCode\":\"TokenExpired\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (401)",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "404_is_not_retried",
+      "description": "404 fails immediately.",
+      "request": {
+        "method": "Get",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 404,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (404)",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "409_is_not_retried",
+      "description": "409 conflict fails immediately.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 409,
+          "headers": {},
+          "body": "{\"errorCode\":\"ItemDisplayNameAlreadyInUse\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "ItemDisplayNameAlreadyInUse",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "500_is_not_retried",
+      "description": "Only 429 and 503 are retried; 500 fails immediately.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 500,
+          "headers": {},
+          "body": "boom"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (500): boom",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "502_is_not_retried",
+      "description": "502 fails immediately.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 502,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (502)",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "302_redirect_is_not_followed",
+      "description": "Redirects are not followed (MaximumRedirection 0).",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 302,
+          "headers": {
+            "Location": "https://evil.example/steal"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (302)",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": [],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+        ]
+      }
+    },
+    {
+      "name": "error_body_truncated_at_1000_characters",
+      "description": "Error bodies longer than 1000 characters are truncated with an ellipsis.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 400,
+          "headers": {},
+          "body": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEETAIL"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (400): EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE...",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": [],
+        "error_not_contains": "TAIL"
+      }
+    },
+    {
+      "name": "lro_relative_location_polls_fabric_origin",
+      "description": "A relative Location is resolved against https://api.fabric.microsoft.com.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "3"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Running\"}"
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 3,
+        "total_sleep_seconds": 6,
+        "sleep_seconds": [
+          3,
+          3
+        ],
+        "result": {
+          "status": "Succeeded"
+        },
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_absolute_same_origin_location",
+      "description": "An absolute same-origin Location is polled.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://api.fabric.microsoft.com/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Completed\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "result": {
+          "status": "Completed"
+        },
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_uppercase_host_is_accepted_and_normalized",
+      "description": "Host comparison is case-insensitive; the canonical lowercase URI is polled.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://API.FABRIC.MICROSOFT.COM/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_poll_interval_capped_at_60",
+      "description": "The 202 Retry-After is capped at 60 seconds and reused for every poll.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "99999"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Running\"}"
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 3,
+        "total_sleep_seconds": 120,
+        "sleep_seconds": [
+          60,
+          60
+        ]
+      }
+    },
+    {
+      "name": "lro_without_retry_after_polls_every_5_seconds",
+      "description": "Missing Retry-After polls every 5s.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          5
+        ]
+      }
+    },
+    {
+      "name": "lro_operation_id_preferred_over_regional_location",
+      "description": "x-ms-operation-id wins over Location, so a regional host never receives the token.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://wabi-west-europe-redirect.analysis.windows.net/v1/operations/op-1",
+            "x-ms-operation-id": "op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_operation_id_with_foreign_location_polls_canonical_uri",
+      "description": "A valid operation id overrides even a foreign Location.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://evil.example/steal",
+            "x-ms-operation-id": "op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_blank_operation_id_falls_back_to_location",
+      "description": "A blank operation id is ignored.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "x-ms-operation-id": " ",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_invalid_operation_id_rejected",
+      "description": "Operation ids outside [A-Za-z0-9._-] are rejected.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "x-ms-operation-id": "op/../../evil"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric returned an invalid x-ms-operation-id header",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_foreign_location_rejected",
+      "description": "A Location on another host is never polled.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://evil.example/steal-token",
+            "Retry-After": "1"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Refusing to poll Fabric LRO Location outside https://api.fabric.microsoft.com",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": [],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+        ]
+      }
+    },
+    {
+      "name": "lro_host_suffix_spoof_rejected",
+      "description": "Hosts that merely start with the Fabric host are rejected.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://api.fabric.microsoft.com.evil.example/v1/operations/op-1"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Refusing to poll Fabric LRO Location outside",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_userinfo_spoof_rejected",
+      "description": "user@host Locations resolve to the foreign host and are rejected.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://api.fabric.microsoft.com@evil.example/v1/operations/op-1"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Refusing to poll Fabric LRO Location outside",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_http_scheme_rejected",
+      "description": "A plain-http Location on the Fabric host is rejected.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "http://api.fabric.microsoft.com/v1/operations/op-1"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Refusing to poll Fabric LRO Location outside",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_non_default_port_rejected",
+      "description": "A non-default port on the Fabric host is rejected.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://api.fabric.microsoft.com:8443/v1/operations/op-1"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Refusing to poll Fabric LRO Location outside",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_protocol_relative_location_rejected",
+      "description": "A //host Location is resolved as foreign.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "//evil.example/v1/operations/op-1"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Refusing to poll Fabric LRO Location outside",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_202_without_location_rejected",
+      "description": "202 needs a Location or an operation id.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Retry-After": "1"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric returned 202 without a Location or x-ms-operation-id header",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_failed_status_raises",
+      "description": "A Failed operation raises with its JSON.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Failed\",\"error\":{\"errorCode\":\"Broken\"}}"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 2,
+        "error_contains": "Fabric operation ended in Failed",
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "lro_cancelled_status_raises",
+      "description": "A Cancelled operation raises.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Cancelled\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 2,
+        "error_contains": "Fabric operation ended in Cancelled",
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "lro_deduped_status_raises",
+      "description": "A Deduped operation raises.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Deduped\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 2,
+        "error_contains": "Fabric operation ended in Deduped",
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "lro_poll_throttling_is_retried_inside_the_poll",
+      "description": "Each poll is a full request with its own 429/503 retry loop.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1"
+          },
+          "body": ""
+        },
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "4"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 3,
+        "total_sleep_seconds": 9,
+        "sleep_seconds": [
+          5,
+          4
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_poll_error_status_fails",
+      "description": "A non-retryable poll status fails the operation.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 404,
+          "headers": {},
+          "body": "gone"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 2,
+        "error_contains": "Fabric request failed (404): gone",
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "lro_poll_empty_body_keeps_polling",
+      "description": "A poll with no body has no status, so polling continues.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 3,
+        "total_sleep_seconds": 2,
+        "sleep_seconds": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "lro_times_out_after_120_polls",
+      "description": "Polling stops after 120 attempts and reports the last status.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Running\"}",
+          "repeat": 120
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 121,
+        "error_contains": "Fabric operation timed out in status 'Running'",
+        "total_sleep_seconds": 600,
+        "sleep_seconds": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "name": "lro_succeeds_on_120th_poll",
+      "description": "The 120th poll is still honoured.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Running\"}",
+          "repeat": 119
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 121,
+        "total_sleep_seconds": 120,
+        "sleep_seconds": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "lro_nested_202_from_poll_is_followed",
+      "description": "A poll answering 202 starts a nested poll of its own Location.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "2"
+          },
+          "body": ""
+        },
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-2",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 3,
+        "total_sleep_seconds": 3,
+        "sleep_seconds": [
+          2,
+          1
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1",
+          "https://api.fabric.microsoft.com/v1/operations/op-2"
+        ]
+      }
+    },
+    {
+      "name": "lro_nested_foreign_location_rejected",
+      "description": "Origin enforcement also applies to a nested 202 from a poll.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://evil.example/v1/operations/op-2"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 2,
+        "error_contains": "Refusing to poll Fabric LRO Location outside",
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "throttled_then_lro",
+      "description": "Throttling before the 202 is retried, then the LRO is polled.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "2"
+          },
+          "body": ""
+        },
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 3,
+        "total_sleep_seconds": 3,
+        "sleep_seconds": [
+          2,
+          1
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_fetch_result_reads_result_endpoint",
+      "description": "With FetchResult a Succeeded operation's /result is fetched and returned.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+        "fetch_result": true
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"definition\":{\"format\":\"ipynb\"}}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 3,
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "result": {
+          "definition": {
+            "format": "ipynb"
+          }
+        },
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1",
+          "https://api.fabric.microsoft.com/v1/operations/op-1/result"
+        ]
+      }
+    },
+    {
+      "name": "lro_fetch_result_skipped_when_completed",
+      "description": "FetchResult only applies to 'Succeeded'; 'Completed' returns the operation.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+        "fetch_result": true
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Completed\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "result": {
+          "status": "Completed"
+        },
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "no_lro_poll_returns_202_body_without_validating_location",
+      "description": "With NoLroPoll the 202 body is returned and Location is neither validated nor polled.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+        "no_lro_poll": true
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://evil.example/steal"
+          },
+          "body": "{\"id\":\"pending\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 1,
+        "total_sleep_seconds": 0,
+        "sleep_seconds": [],
+        "result": {
+          "id": "pending"
+        },
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+        ]
+      }
+    },
+    {
+      "name": "get_500_then_200_is_retried",
+      "description": "GET is idempotent, so a 500 is retried with the default 5 second back-off.",
+      "request": {
+        "method": "Get",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 500,
+          "headers": {},
+          "body": "boom"
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"ok\":true}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          5
+        ],
+        "result": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "get_502_honours_retry_after",
+      "description": "A GET 502 is retried after the bounded Retry-After.",
+      "request": {
+        "method": "Get",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 502,
+          "headers": {
+            "Retry-After": "2"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"ok\":true}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 2,
+        "sleep_seconds": [
+          2
+        ],
+        "result": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "get_504_six_times_fails",
+      "description": "A GET that keeps returning 504 stops after six attempts without a final sleep.",
+      "request": {
+        "method": "Get",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 504,
+          "headers": {},
+          "body": "",
+          "repeat": 6
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 6,
+        "error_contains": "Fabric request failed (504)",
+        "total_sleep_seconds": 25,
+        "sleep_seconds": [
+          5,
+          5,
+          5,
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "name": "post_504_is_not_retried",
+      "description": "Mutations are retried only on 429/503 so a 504 POST is never replayed (no duplicate creates).",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 504,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (504)",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "delete_502_is_not_retried",
+      "description": "DELETE follows the mutation retry policy (429/503 only).",
+      "request": {
+        "method": "Delete",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 502,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (502)",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_poll_500_is_retried_inside_the_poll",
+      "description": "Operation polls are GETs, so a transient 500 while polling is retried.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 500,
+          "headers": {},
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 3,
+        "total_sleep_seconds": 6,
+        "sleep_seconds": [
+          1,
+          5
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ],
+        "result": {
+          "status": "Succeeded"
+        }
+      }
+    },
+    {
+      "name": "429_http_date_future_waits_until_date",
+      "description": "An HTTP-date Retry-After waits until that instant.",
+      "now": "2026-10-21T07:27:50Z",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 10,
+        "sleep_seconds": [
+          10
+        ]
+      }
+    },
+    {
+      "name": "429_http_date_partial_second_rounds_up",
+      "description": "A fractional remaining HTTP-date delay is rounded up to whole seconds.",
+      "now": "2026-10-21T07:27:58.250Z",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 2,
+        "sleep_seconds": [
+          2
+        ]
+      }
+    },
+    {
+      "name": "503_http_date_capped_at_60",
+      "description": "An HTTP-date Retry-After is capped at 60 seconds.",
+      "now": "2026-10-21T07:00:00Z",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 503,
+          "headers": {
+            "Retry-After": "Wed, 21 Oct 2026 08:00:00 GMT"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 60,
+        "sleep_seconds": [
+          60
+        ]
+      }
+    },
+    {
+      "name": "429_invalid_http_date_waits_5",
+      "description": "An HTTP-date with an impossible calendar day falls back to 5 seconds.",
+      "now": "2026-10-21T07:00:00Z",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "Wed, 32 Oct 2026 07:28:00 GMT"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          5
+        ]
+      }
+    },
+    {
+      "name": "429_obsolete_rfc850_date_waits_5",
+      "description": "Only the IMF-fixdate HTTP-date form is parsed; obsolete RFC 850 dates fall back to 5 seconds.",
+      "now": "2026-10-21T07:00:00Z",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "Wednesday, 21-Oct-26 07:28:00 GMT"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 5,
+        "sleep_seconds": [
+          5
+        ]
+      }
+    },
+    {
+      "name": "429_huge_integer_retry_after_capped_at_60",
+      "description": "A delta-seconds value too large for a 32-bit integer is capped instead of failing.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 429,
+          "headers": {
+            "Retry-After": "99999999999999999999"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 60,
+        "sleep_seconds": [
+          60
+        ]
+      }
+    },
+    {
+      "name": "lro_http_date_poll_interval",
+      "description": "A 202 HTTP-date Retry-After sets the operation poll interval.",
+      "now": "2026-10-21T07:28:00Z",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "/v1/operations/op-1",
+            "Retry-After": "Wed, 21 Oct 2026 07:28:03 GMT"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 3,
+        "sleep_seconds": [
+          3
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "lro_userinfo_with_fabric_host_rejected",
+      "description": "A Location with user info is rejected even when the host is the Fabric API host.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://user@api.fabric.microsoft.com/v1/operations/op-1"
+          },
+          "body": ""
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Refusing to poll Fabric LRO Location outside",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": []
+      }
+    },
+    {
+      "name": "lro_explicit_default_port_is_normalized",
+      "description": "An explicit :443 Location is accepted and polled through the canonical URI.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 202,
+          "headers": {
+            "Location": "https://api.fabric.microsoft.com:443/v1/operations/op-1",
+            "Retry-After": "1"
+          },
+          "body": ""
+        },
+        {
+          "status": 200,
+          "headers": {},
+          "body": "{\"status\":\"Succeeded\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "success",
+        "request_count": 2,
+        "total_sleep_seconds": 1,
+        "sleep_seconds": [
+          1
+        ],
+        "request_uris": [
+          "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items",
+          "https://api.fabric.microsoft.com/v1/operations/op-1"
+        ]
+      }
+    },
+    {
+      "name": "error_body_echoing_token_is_redacted",
+      "description": "A bearer token echoed in an error body is redacted from the error message.",
+      "request": {
+        "method": "Post",
+        "uri": "https://api.fabric.microsoft.com/v1/workspaces/ws-1/items"
+      },
+      "responses": [
+        {
+          "status": 400,
+          "headers": {},
+          "body": "{\"message\":\"bad token vector-token\"}"
+        }
+      ],
+      "expected": {
+        "outcome": "error",
+        "request_count": 1,
+        "error_contains": "Fabric request failed (400): {\"message\":\"bad token [REDACTED]\"}",
+        "total_sleep_seconds": 0,
+        "sleep_seconds": [],
+        "error_not_contains": "vector-token"
+      }
+    }
+  ]
+}

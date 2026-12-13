@@ -1,0 +1,16 @@
+# Runtime plus `[project.optional-dependencies].dev` of the root pyproject.toml.
+# Keep each dev line identical to the specifier in pyproject.toml
+# (tests/test_project_configuration.py enforces this).
+#
+# Regenerate requirements/dev.txt on Windows with Python 3.12 after runtime.txt:
+#   pip-compile --no-header --generate-hashes --allow-unsafe --strip-extras --output-file requirements/dev.txt requirements/dev.in
+-c runtime.txt
+-r runtime.in
+httpx>=0.28,<1
+hypothesis>=6.100,<7
+import-linter>=2.1,<3
+mypy>=1.18,<2
+pytest>=9.0.3,<10
+pytest-cov>=7,<8
+ruff>=0.14,<1
+types-defusedxml>=0.7,<1

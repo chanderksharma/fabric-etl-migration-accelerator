@@ -28,6 +28,11 @@ export interface IAuthService {
      * open a broker tab.
      */
     signIn(): Promise<OpaqueSession>;
+    /**
+     * Subscribe to SDK session changes (sign-in, sign-out, refresh).
+     * Returns an unsubscribe function.
+     */
+    onSessionChange?(callback: (session: OpaqueSession | null) => void): () => void;
 }
 
 /**
@@ -87,5 +92,9 @@ class RayfinAuthService implements IAuthService {
 
     signIn(): Promise<OpaqueSession> {
         return ensureSignedInWithFabric(this.client.auth, this.fabricOptions);
+    }
+
+    onSessionChange(callback: (session: OpaqueSession | null) => void): () => void {
+        return this.client.auth.onSessionChange(callback);
     }
 }

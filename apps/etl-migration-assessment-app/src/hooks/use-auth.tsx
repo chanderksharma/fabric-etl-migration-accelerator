@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { OpaqueSession } from "@microsoft/rayfin-auth";
 
+import { clearCachedQueries } from "@/lib/query-cache";
 import { IAuthService } from "@/services/rayfin-auth.service";
 import { AuthContext, type AuthContextValue } from "./auth.context";
 
@@ -26,6 +27,9 @@ interface AuthProviderProps {
  *   and the provider settles in an unauthenticated state so `<AuthGate>`
  *   can offer interactive Fabric sign-in.
  *
+ * - Follows SDK session changes and clears the app query cache on sign-out
+ *   or when the signed-in account changes.
+ *
  * Consume the session with the `useAuth` hook.
  */
 export function AuthProvider({ children, rayfinAuthService }: AuthProviderProps) {
@@ -35,6 +39,28 @@ export function AuthProvider({ children, rayfinAuthService }: AuthProviderProps)
     const [isSigningIn, setIsSigningIn] = useState(false);
     const [signInError, setSignInError] = useState<Error | null>(null);
     const signInRequestRef = useRef<Promise<OpaqueSession> | null>(null);
+    const accountRef = useRef<string | null | undefined>(undefined);
+
+    const sessionAccount = session?.user ? session.user.id : session?.isAuthenticated ? "" : null;
+    useEffect(() => {
+        if (accountRef.current !== undefined && accountRef.current !== sessionAccount) {
+            clearCachedQueries();
+        }
+        accountRef.current = sessionAccount;
+    }, [sessionAccount]);
+
+    // Only sign-out and account switches replace the session here; same-user
+    // refresh events keep the session object the provider already holds.
+    useEffect(
+        () =>
+            rayfinAuthService.onSessionChange?.((next) => {
+                setSession((current) => {
+                    if (!next) return null;
+                    return current?.user?.id === next.user?.id ? current : next;
+                });
+            }),
+        [rayfinAuthService],
+    );
 
     useEffect(() => {
         let cancelled = false;

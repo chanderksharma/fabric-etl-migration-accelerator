@@ -1,6 +1,7 @@
 """Canonical IR and Service Provider Interface (SPI) contracts."""
 
 from etl_migration_core.contracts.artifacts import ArtifactFile, ArtifactSet
+from etl_migration_core.contracts.compat import is_spi_compatible, spi_incompatibility
 from etl_migration_core.contracts.ir import (
     EXTENSIBLE_SOURCE_IR_VERSION,
     IR_VERSION,
@@ -24,6 +25,7 @@ from etl_migration_core.contracts.ir import (
     SourcePlatformId,
     is_ir_compatible,
 )
+from etl_migration_core.contracts.manifest import ExtensionKind, ExtensionManifest
 from etl_migration_core.contracts.operations import (
     OperationCategory,
     classify_operation_category,
@@ -32,7 +34,9 @@ from etl_migration_core.contracts.spi import (
     IR_SPI_VERSION,
     Diagnostic,
     ExcludedCapacityRow,
+    MeterRate,
     NeutralWorkloadProfile,
+    SourceTargetDesign,
     TargetArtifact,
     TargetCapability,
     TargetCapacityEstimator,
@@ -78,14 +82,18 @@ __all__ = [
     "EtlPort",
     "EtlSchedule",
     "ExcludedCapacityRow",
+    "ExtensionKind",
+    "ExtensionManifest",
     "GraphKind",
     "IrModel",
+    "MeterRate",
     "NeutralWorkloadProfile",
     "NodeKind",
     "OperationCategory",
     "SourceLocation",
     "SourcePlatform",
     "SourcePlatformId",
+    "SourceTargetDesign",
     "TargetArtifact",
     "TargetCapability",
     "TargetCapacityEstimator",
@@ -111,4 +119,6 @@ __all__ = [
     "UnsupportedTargetCapabilityError",
     "classify_operation_category",
     "is_ir_compatible",
+    "is_spi_compatible",
+    "spi_incompatibility",
 ]

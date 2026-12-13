@@ -13,8 +13,8 @@ from urllib.request import Request
 
 import pytest
 
-from accelerator.server import sharepoint
-from accelerator.server.sharepoint import SharePointIntakeError, stage_sharepoint_folder
+from accelerator.intake import sharepoint
+from accelerator.intake.sharepoint import SharePointIntakeError, stage_sharepoint_folder
 from etl_migration_core.intake.domain import DiscoveryLimits
 
 

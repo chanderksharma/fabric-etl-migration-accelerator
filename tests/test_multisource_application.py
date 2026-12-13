@@ -172,7 +172,11 @@ def test_run_service_assesses_databricks_workbook_conservatively(
     } == {"orders": "Finance", "customers": "Sales"}
     source_capacity = service.get_source_capacity(run.id)
     assert len(source_capacity) == 1
-    assert source_capacity[0].summary_metrics["recommended_sku"] == "F8"
+    # recommended_sku is the Optimized scenario, matching tests/test_databricks_plugin.py.
+    assert source_capacity[0].summary_metrics["recommended_sku"] == "F4"
+    assert {
+        item.scenario: item.recommended_tier for item in source_capacity[0].recommendations
+    } == {"Optimized": "F4", "Balance": "F8", "Peak": "F8"}
     finance_capacity = service.get_source_capacity(run.id, "Finance")
     assert finance_capacity[0].modeled_count == 1
     assert finance_capacity[0].summary_metrics["recommended_sku"] == "F4"
@@ -334,6 +338,7 @@ def test_fabric_notebook_assesses_and_exports_web_app_targets(
         "etl_workflow_connection",
         "etl_capacity_profile",
         "etl_source_capacity",
+        "etl_source_capacity_excluded",
     }
     assert len(saved_tables["etl_workflow_assessment"]) == 5
     assert len(saved_tables["etl_capacity_profile"]) == 5

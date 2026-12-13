@@ -1,0 +1,31 @@
+{
+  "computeEngineSettings": {
+    "allowFastCopy": false
+  },
+  "connections": [],
+  "formatVersion": "202502",
+  "name": "my_alteryx-workflow",
+  "queriesMetadata": {
+    "SourceBindings": {
+      "loadEnabled": false,
+      "queryId": "013e5847-6d30-5d14-ae5c-e764f333dfc1",
+      "queryName": "SourceBindings"
+    },
+    "alteryxfile_input_browsetool_xlsx_query_sheet1": {
+      "loadEnabled": false,
+      "queryId": "c1f6e704-a46c-5cfd-9b6f-a30bac4e829e",
+      "queryName": "alteryxfile_input_browsetool_xlsx_query_sheet1"
+    },
+    "alteryxfile_selecttool_xlsx_query_sheet1": {
+      "loadEnabled": false,
+      "queryId": "faf15f12-97fc-5de3-beda-0848a2545196",
+      "queryName": "alteryxfile_selecttool_xlsx_query_sheet1"
+    },
+    "alteryxselect": {
+      "loadEnabled": false,
+      "queryId": "1b0dad5d-a55d-5959-9761-047fb306417e",
+      "queryName": "alteryxselect"
+    }
+  },
+  "queryGroups": []
+}

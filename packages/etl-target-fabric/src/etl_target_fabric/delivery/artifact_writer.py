@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import re
 import uuid
 import zipfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
 
 from etl_migration_core.contracts.ir import SourcePlatform
 from etl_target_fabric.compilers.alteryx import Candidate, Target
+from etl_target_fabric.compilers.m_literals import m_string, m_text_is_well_formed
 from etl_target_fabric.delivery.notebook_encoder import build_notebook_cells as _notebook_cells
 
 IdentityMode = Literal["content", "asset"]
@@ -54,27 +56,34 @@ def write_candidates(
 
     ``write_plan=False`` skips compiling the other targets and the cross-target deployment
     plan; use it for previews and single-target packages that never read that plan.
+    Workflow names that sanitize to the same folder get a stable hash suffix instead of
+    overwriting each other.
     """
+    return _write_candidates(
+        run_id=run_id,
+        target=target,
+        artifact_root=artifact_root,
+        generate_fn=generate_fn,
+        assessments=assessments,
+        identity_mode=identity_mode,
+        write_plan=write_plan,
+        path_universe=(),
+    )
+
+
+def _write_candidates(
+    *,
+    run_id: str,
+    target: Target,
+    artifact_root: Path,
+    generate_fn: Callable[[Target], list[Candidate]],
+    assessments: Sequence[AssessmentTargetSummary],
+    identity_mode: IdentityMode,
+    write_plan: bool,
+    path_universe: Sequence[Candidate],
+) -> ArtifactWriteResult:
     _validate_run_id(run_id)
     candidates = generate_fn(target)
-    identities: dict[str, str] = {}
-    paths: set[str] = set()
-    for candidate in candidates:
-        relative = _candidate_artifact_path(candidate)
-        path_key = relative.as_posix().casefold()
-        if path_key in paths:
-            raise ValueError(f"Workflow output path collides after sanitization: {relative}")
-        paths.add(path_key)
-        if candidate.validation_state in {"blocked", "scaffold"}:
-            continue
-        logical_id = _fabric_logical_id(candidate, identity_mode=identity_mode)
-        previous = identities.get(logical_id)
-        if previous is not None:
-            raise ValueError(
-                f"Fabric logical ID collision between {previous!r} and {candidate.workflow!r}; "
-                "multiple assets from the same source need an identity migration"
-            )
-        identities[logical_id] = candidate.workflow
     plan_candidates = (
         {
             plan_target: candidates if plan_target == target else generate_fn(plan_target)
@@ -83,19 +92,50 @@ def write_candidates(
         if write_plan
         else {}
     )
+    paths = _artifact_path_map(
+        [
+            *candidates,
+            *(item for items in plan_candidates.values() for item in items),
+            *path_universe,
+        ]
+    )
+    identities: dict[str, str] = {}
+    keys: set[ArtifactKey] = set()
+    for candidate in candidates:
+        key = _artifact_key(candidate)
+        if key in keys:
+            raise ValueError(
+                f"Workflow output path collides after sanitization: {paths[key]}"
+            )
+        keys.add(key)
+        if candidate.validation_state in {"blocked", "scaffold"}:
+            continue
+        logical_id = _fabric_logical_id(
+            candidate, identity_mode=identity_mode, asset_path=paths[key]
+        )
+        previous = identities.get(logical_id)
+        if previous is not None:
+            raise ValueError(
+                f"Fabric logical ID collision between {previous!r} and {candidate.workflow!r}; "
+                "multiple assets from the same source need an identity migration"
+            )
+        identities[logical_id] = candidate.workflow
     resolved_root = artifact_root.resolve()
     resolved_root.mkdir(parents=True, exist_ok=True)
     _write_artifact_guide(resolved_root)
     written: list[Candidate] = []
+    checked: list[Candidate] = []
     index: list[dict[str, object]] = []
-    for position, candidate in enumerate(candidates):
-        relative = _candidate_artifact_path(candidate)
+    for position, generated in enumerate(candidates):
+        relative = paths[_artifact_key(generated)]
         artifact_path = relative.as_posix()
         folder = (resolved_root / relative).resolve()
         if not folder.is_relative_to(resolved_root):
             raise ValueError("Workflow artifact path escapes the configured output root")
         folder.mkdir(parents=True, exist_ok=True)
         _remove_target_files(folder, target)
+        candidate = _fail_closed_definition(generated, relative.name)
+        checked.append(candidate)
         if candidate.validation_state in {"blocked", "scaffold"}:
             files = [f"{target}-diagnostics.json", f"{target}-manifest.json"]
             updated = candidate.model_copy(
@@ -115,7 +155,9 @@ def write_candidates(
         else:
             definition = _local_definition_files(
                 target,
-                _fabric_definition(candidate, relative.name, identity_mode=identity_mode),
+                _fabric_definition(
+                    candidate, relative.name, identity_mode=identity_mode, asset_path=relative
+                ),
             )
             files = list(definition)
             updated = candidate.model_copy(
@@ -156,6 +198,7 @@ def write_candidates(
     )
     _write_combined_index(resolved_root, run_id)
     if write_plan:
+        plan_candidates[target] = checked
         _write_deployment_plan(
             resolved_root,
             run_id,
@@ -163,6 +206,7 @@ def write_candidates(
             plan_candidates["notebook"],
             plan_candidates["pipeline"],
             assessments,
+            paths,
         )
     _write_latest_index(resolved_root, run_id, target, index_name)
     return ArtifactWriteResult(resolved_root, written)
@@ -237,13 +281,17 @@ def write_selected_candidates(
         filtered[target] = selected_for_target
         for candidate in selected_for_target:
             anchor_by_workflow.setdefault(candidate.workflow, candidate)
+    selected_candidates = [
+        candidate for candidates in filtered.values() for candidate in candidates
+    ]
+    paths = _artifact_path_map(selected_candidates)
 
     if clean_unselected_targets:
         for workflow, selected in normalized.items():
             anchor = anchor_by_workflow.get(workflow)
             if anchor is None:
                 continue
-            folder = (resolved_root / _candidate_artifact_path(anchor)).resolve()
+            folder = (resolved_root / paths[_artifact_key(anchor)]).resolve()
             if not folder.is_relative_to(resolved_root) or not folder.is_dir():
                 continue
             for target in _ALL_TARGETS:
@@ -258,7 +306,7 @@ def write_selected_candidates(
 
     written_by_target: dict[Target, dict[str, Candidate]] = {}
     for idx, target in enumerate(needed_targets):
-        result = write_candidates(
+        result = _write_candidates(
             run_id=run_id,
             target=target,
             artifact_root=resolved_root,
@@ -266,6 +314,7 @@ def write_selected_candidates(
             assessments=assessments,
             identity_mode=identity_mode,
             write_plan=write_plan and idx == len(needed_targets) - 1,
+            path_universe=selected_candidates,
         )
         written_by_target[target] = {
             candidate.workflow: candidate for candidate in result.candidates
@@ -290,7 +339,7 @@ def build_candidate_package(persisted: ArtifactWriteResult, target: Target) -> b
     for candidate in persisted.candidates:
         if candidate.target != target:
             raise ValueError("Candidate target does not match the requested package")
-        folder = (persisted.root / _candidate_artifact_path(candidate)).resolve()
+        folder = (persisted.root / _persisted_artifact_path(candidate)).resolve()
         if not folder.is_relative_to(persisted.root):
             raise ValueError("Workflow artifact path escapes the configured output root")
         names = {*candidate.definition_files, f"{target}-manifest.json"}
@@ -322,7 +371,7 @@ def build_workflow_package(
     )
     if matched is None:
         raise ValueError(f"Workflow was not found in the confirmed run: {workflow}")
-    relative = _candidate_artifact_path(matched)
+    relative = _persisted_artifact_path(matched)
     resolved_root = artifact_root.resolve()
     folder = (resolved_root / relative).resolve()
     if not folder.is_relative_to(resolved_root) or not folder.is_dir():
@@ -364,11 +413,58 @@ def _candidate_artifact_path(candidate: Candidate) -> Path:
     return Path(platform_root) / _artifact_path(asset_name)
 
 
+ArtifactKey = tuple[str, str, str]
+
+
+def _artifact_key(candidate: Candidate) -> ArtifactKey:
+    return (str(candidate.source_platform), candidate.workflow, candidate.native_id or "")
+
+
+def _artifact_path_map(candidates: Iterable[Candidate]) -> dict[ArtifactKey, Path]:
+    """Assign each distinct asset one folder for the whole write.
+
+    Names that sanitize to the same folder (``a b`` and ``a-b``) would otherwise overwrite
+    each other, so only colliding folders get a short stable hash suffix of the asset key;
+    an asset whose sanitized folder is unique keeps its existing path.
+    """
+    base: dict[ArtifactKey, Path] = {}
+    for candidate in candidates:
+        base.setdefault(_artifact_key(candidate), _candidate_artifact_path(candidate))
+    groups: dict[str, list[ArtifactKey]] = {}
+    for key, path in base.items():
+        groups.setdefault(path.as_posix().casefold(), []).append(key)
+    resolved = dict(base)
+    for keys in groups.values():
+        if len(keys) < 2:
+            continue
+        for key in keys:
+            digest = hashlib.sha256("\x00".join(key).encode("utf-8")).hexdigest()[:8]
+            resolved[key] = base[key].with_name(f"{base[key].name}-{digest}")
+    seen: set[str] = set()
+    for path in resolved.values():
+        path_key = path.as_posix().casefold()
+        if path_key in seen:
+            raise ValueError(f"Workflow output path collides after sanitization: {path}")
+        seen.add(path_key)
+    return resolved
+
+
+def _persisted_artifact_path(candidate: Candidate) -> Path:
+    if candidate.artifact_path:
+        return Path(*candidate.artifact_path.split("/"))
+    return _candidate_artifact_path(candidate)
+
+
 def _fabric_logical_id(
-    candidate: Candidate, *, identity_mode: IdentityMode = "content"
+    candidate: Candidate,
+    *,
+    identity_mode: IdentityMode = "content",
+    asset_path: Path | None = None,
 ) -> str:
     if identity_mode == "asset":
-        asset_key = candidate.native_id or _candidate_artifact_path(candidate).as_posix()
+        asset_key = candidate.native_id or (
+            asset_path if asset_path is not None else _candidate_artifact_path(candidate)
+        ).as_posix()
         return str(
             uuid.uuid5(
                 uuid.NAMESPACE_URL,
@@ -382,12 +478,15 @@ def build_logical_id_migration_plan(
     candidates: Sequence[Candidate],
 ) -> list[dict[str, str]]:
     """Produce a deterministic mapping from legacy content IDs to stable asset IDs."""
+    paths = _artifact_path_map(candidates)
     return [
         {
             "workflow": candidate.workflow,
             "target": candidate.target,
             "legacy_logical_id": _fabric_logical_id(candidate, identity_mode="content"),
-            "stable_logical_id": _fabric_logical_id(candidate, identity_mode="asset"),
+            "stable_logical_id": _fabric_logical_id(
+                candidate, identity_mode="asset", asset_path=paths[_artifact_key(candidate)]
+            ),
         }
         for candidate in candidates
         if candidate.validation_state not in {"blocked", "scaffold"}
@@ -399,9 +498,12 @@ def _fabric_definition(
     slug: str,
     *,
     identity_mode: IdentityMode = "content",
+    asset_path: Path | None = None,
 ) -> dict[str, str]:
-    display_name = Path(candidate.workflow.replace("!", "/")).stem[:120] or slug
-    logical_id = _fabric_logical_id(candidate, identity_mode=identity_mode)
+    display_name = _display_name(candidate, slug)
+    logical_id = _fabric_logical_id(
+        candidate, identity_mode=identity_mode, asset_path=asset_path
+    )
     source_label = (
         "Alteryx"
         if candidate.source_platform is SourcePlatform.ALTERYX
@@ -479,16 +581,7 @@ def _fabric_definition(
             "create-item.json": json.dumps(request, indent=2, sort_keys=True),
         }
 
-    query_name = re.sub(r"[^A-Za-z0-9_]+", "_", display_name).strip("_") or "MigratedWorkflow"
-    if candidate.definition_queries:
-        mashup = candidate.code
-        query_names = candidate.definition_queries
-    else:
-        mashup = (
-            f"section Section1;\n"
-            f"shared #{_m_identifier(query_name)} = {candidate.code.strip()};\n"
-        )
-        query_names = [query_name]
+    mashup, query_names = _dataflow_mashup(candidate, display_name)
     metadata = {
         "formatVersion": "202502",
         "computeEngineSettings": {"allowFastCopy": False},
@@ -542,6 +635,72 @@ def _fabric_definition(
         ".platform": platform_text,
         "create-item.json": json.dumps(request, indent=2, sort_keys=True),
     }
+
+
+FABRIC_ITEM_TYPES: dict[str, str] = {
+    "notebook": "Notebook",
+    "dataflow": "Dataflow",
+    "pipeline": "DataPipeline",
+}
+
+
+@dataclass(frozen=True)
+class FabricItemIdentity:
+    """Workspace identity a generated candidate is deployed under."""
+
+    item_type: str
+    display_name: str
+    logical_id: str
+
+
+def fabric_item_identity(
+    candidate: Candidate, *, identity_mode: IdentityMode = "content"
+) -> FabricItemIdentity:
+    """Return the Fabric item type, display name, and logical ID written for ``candidate``."""
+    asset_path = _persisted_artifact_path(candidate)
+    return FabricItemIdentity(
+        item_type=FABRIC_ITEM_TYPES[candidate.target],
+        display_name=_display_name(candidate, asset_path.name),
+        logical_id=_fabric_logical_id(
+            candidate, identity_mode=identity_mode, asset_path=asset_path
+        ),
+    )
+
+
+def _display_name(candidate: Candidate, slug: str) -> str:
+    return Path(candidate.workflow.replace("!", "/")).stem[:120] or slug
+
+
+def _dataflow_mashup(candidate: Candidate, display_name: str) -> tuple[str, list[str]]:
+    if candidate.definition_queries:
+        return candidate.code, list(candidate.definition_queries)
+    query_name = re.sub(r"[^A-Za-z0-9_]+", "_", display_name).strip("_") or "MigratedWorkflow"
+    mashup = (
+        f"section Section1;\n"
+        f"shared #{_m_identifier(query_name)} = {candidate.code.strip()};\n"
+    )
+    return mashup, [query_name]
+
+
+def _fail_closed_definition(candidate: Candidate, slug: str) -> Candidate:
+    """Scaffold a dataflow whose final mashup text is not well-formed M, like the compilers."""
+    if candidate.target != "dataflow" or candidate.validation_state in {"blocked", "scaffold"}:
+        return candidate
+    mashup, _ = _dataflow_mashup(candidate, _display_name(candidate, slug))
+    if m_text_is_well_formed(mashup):
+        return candidate
+    message = "Generated Dataflow mashup is not well-formed Power Query M"
+    return candidate.model_copy(
+        update={
+            "validation_state": "scaffold",
+            "translation_mode": "scaffold",
+            "deployable": False,
+            "definition_ready": False,
+            "runtime_ready": False,
+            "diagnostics": [*candidate.diagnostics, message],
+            "code": message,
+        }
+    )
 
 
 def _definition_part(path: str, content: str) -> dict[str, str]:
@@ -773,6 +932,7 @@ def _write_deployment_plan(
     notebooks: list[Candidate],
     pipelines: list[Candidate],
     assessments: Sequence[AssessmentTargetSummary],
+    paths: Mapping[ArtifactKey, Path],
 ) -> None:
     dataflow_by_workflow = {candidate.workflow: candidate for candidate in dataflows}
     notebook_by_workflow = {candidate.workflow: candidate for candidate in notebooks}
@@ -795,7 +955,7 @@ def _write_deployment_plan(
         anchor = dataflow or notebook or pipeline
         if anchor is None:
             continue
-        artifact_path = _candidate_artifact_path(anchor).as_posix()
+        artifact_path = paths[_artifact_key(anchor)].as_posix()
         folder = root / Path(*artifact_path.split("/"))
         dataflow_available = bool(
             dataflow
@@ -1298,4 +1458,6 @@ def _belongs_to_workflow_bundle(name: str) -> bool:
 
 
 def _m_identifier(value: str) -> str:
-    return '"' + value.replace("#", "#(#)").replace('"', '""') + '"'
+    """Return a quoted ``#"..."`` M identifier body; every control character is escaped."""
+    literal = m_string(value)
+    return re.sub(r"[\x00-\x1f\x7f]", lambda match: f"#({ord(match.group()):04x})", literal)

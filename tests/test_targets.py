@@ -39,6 +39,7 @@ from etl_migration_core.contracts.spi import (
     UnsupportedTargetCapabilityError,
 )
 from etl_migration_core.host import PluginHost
+from etl_migration_core.plugins import RegistryFrozenError
 from etl_portfolio_assessment.assessment.engine import assess_package_neutral
 from etl_portfolio_assessment.assessment.workload_profile import extract_workload_profile
 from etl_portfolio_assessment.service.application import PortfolioAssessmentApplication
@@ -114,6 +115,15 @@ def test_default_target_registry_lists_fabric_and_placeholders() -> None:
         registry.get("nonexistent")
 
 
+def test_default_target_registry_is_frozen_after_loading_plugins() -> None:
+    registry = create_default_target_registry(plugin_allowlist=())
+
+    assert registry.frozen
+    with pytest.raises(RegistryFrozenError):
+        registry.register(builtin_placeholder_providers()[0], replace_placeholder=True)
+    assert not create_default_target_registry(load_entry_points=False).frozen
+
+
 def test_external_target_plugin_replaces_builtin_placeholder() -> None:
     class MockDatabricksProvider:
         platform_id = "databricks"
@@ -143,6 +153,34 @@ def test_external_target_plugin_replaces_builtin_placeholder() -> None:
     registry.register(MockDatabricksProvider(), replace_placeholder=True)
     resolved = registry.require_implemented("databricks", capability="evaluate")
     assert resolved.provider_version == "0.1.0"
+
+    class NoEvaluatorProvider(MockDatabricksProvider):
+        platform_id = "no-evaluator"
+        evaluator = None  # type: ignore[assignment]
+
+    class NoDescriptionProvider:
+        platform_id = "no-description"
+        display_name = "No description"
+        provider_version = "0.1.0"
+        supported_ir_versions = ("1.0.0",)
+        implemented = True
+        capabilities: tuple[TargetCapability, ...] = ()
+
+        def info(self) -> TargetPlatformInfo:
+            raise AssertionError("never described")
+
+        def evaluator(self) -> TargetEvaluator | None:
+            return None
+
+    with pytest.raises(ValueError, match=r"must implement evaluator\(\)"):
+        registry.register(NoEvaluatorProvider())  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="does not implement TargetPlatformProvider"):
+        registry.register(NoDescriptionProvider())  # type: ignore[arg-type]
+    assert {provider.platform_id for provider in registry.providers} == {
+        "databricks",
+        "snowflake",
+        "synapse",
+    }
 
 
 def test_target_registry_rejects_misleading_capability_metadata(
@@ -182,7 +220,9 @@ def test_target_registry_rejects_misleading_capability_metadata(
     with pytest.raises(ValueError, match="inconsistent metadata"):
         registry.evaluate_asset("example", package, package.assets[0], base_reason="test")
     monkeypatch.setattr(app.state, "target_registry", registry, raising=False)
-    client = TestClient(app, base_url="http://127.0.0.1")
+    client = TestClient(
+        app, base_url="http://127.0.0.1", headers={"x-accelerator-token": app.state.csrf_token}
+    )
     response = client.get("/api/targets/example")
     assert response.status_code == 409
     assert "inconsistent metadata" in response.json()["detail"]
@@ -214,7 +254,9 @@ def test_one_faulty_target_provider_does_not_hide_healthy_targets(
     registry = create_default_target_registry(load_entry_points=False)
     registry.register(BrokenProvider())
     monkeypatch.setattr(app.state, "target_registry", registry, raising=False)
-    client = TestClient(app, base_url="http://127.0.0.1")
+    client = TestClient(
+        app, base_url="http://127.0.0.1", headers={"x-accelerator-token": app.state.csrf_token}
+    )
 
     payload = client.get("/api/targets").json()
     assert {item["platform_id"] for item in payload["targets"]} == {
@@ -456,9 +498,12 @@ def test_registry_evaluates_partial_plugin_and_checks_compatibility() -> None:
         supported_ir_versions = (EXTENSIBLE_SOURCE_IR_VERSION,)
 
     extensible = TargetPlatformRegistry([ExtensibleProvider()])
-    assert extensible.evaluate_asset(
-        "databricks", external, external.assets[0], base_reason="test"
-    ).platform_id == "databricks"
+    assert (
+        extensible.evaluate_asset(
+            "databricks", external, external.assets[0], base_reason="test"
+        ).platform_id
+        == "databricks"
+    )
 
 
 def test_registry_rejects_missing_advertised_evaluator() -> None:
@@ -538,7 +583,9 @@ def test_target_evaluation_api_uses_registered_provider(
         before = service.get_run(run.id).result
         monkeypatch.setattr(app.state, "run_service", service, raising=False)
         monkeypatch.setattr(app.state, "target_registry", registry, raising=False)
-        client = TestClient(app, base_url="http://127.0.0.1")
+        client = TestClient(
+            app, base_url="http://127.0.0.1", headers={"x-accelerator-token": app.state.csrf_token}
+        )
 
         automatic = client.get(f"/api/runs/{run.id}/neutral-assessment")
         assert automatic.status_code == 200
@@ -581,7 +628,9 @@ def test_placeholder_provider_fails_closed() -> None:
 
 
 def test_target_catalog_api_and_cli() -> None:
-    client = TestClient(app, base_url="http://127.0.0.1")
+    client = TestClient(
+        app, base_url="http://127.0.0.1", headers={"x-accelerator-token": app.state.csrf_token}
+    )
     resp = client.get("/api/targets")
     assert resp.status_code == 200
     items = {item["platform_id"]: item for item in resp.json()["targets"]}
@@ -634,7 +683,9 @@ def test_sources_status_and_provider_capability_apis(
         run = service.create_run(preview.snapshot_id)
         service.execute(run.id)
         monkeypatch.setattr(app.state, "run_service", service, raising=False)
-        client = TestClient(app, base_url="http://127.0.0.1")
+        client = TestClient(
+            app, base_url="http://127.0.0.1", headers={"x-accelerator-token": app.state.csrf_token}
+        )
 
         sources_resp = client.get("/api/sources")
         assert sources_resp.status_code == 200
@@ -650,9 +701,7 @@ def test_sources_status_and_provider_capability_apis(
         assert slim_run.status_code == 200
         assert slim_run.json()["result"] is None
 
-        gen_resp = client.post(
-            f"/api/runs/{run.id}/targets/fabric/generate?target_kind=notebook"
-        )
+        gen_resp = client.post(f"/api/runs/{run.id}/targets/fabric/generate?target_kind=notebook")
         assert gen_resp.status_code == 200
         assert gen_resp.json()[0]["platform_id"] == "fabric"
         assert gen_resp.json()[0]["artifacts"]

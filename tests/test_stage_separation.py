@@ -315,7 +315,9 @@ def api_client(tmp_path: Path) -> Iterator[TestClient]:
     previous = getattr(app.state, "run_service", None)
     app.state.run_service = RunService(tmp_path / "api-state", artifact_root=tmp_path / "artifacts")
     try:
-        with TestClient(app, base_url="http://localhost") as client:
+        with TestClient(
+            app, base_url="http://localhost", headers={"x-accelerator-token": app.state.csrf_token}
+        ) as client:
             yield client
     finally:
         if previous is None:

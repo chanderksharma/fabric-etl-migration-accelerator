@@ -1,0 +1,288 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python lint, types and tests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install hash-locked dependencies and workspace packages
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath requirements/dev.txt)) {
+            throw 'requirements/dev.txt is missing; generate it as described in docs/Guides/developer-contribution-guide.md'
+          }
+          python -m pip install --require-hashes --no-deps -r requirements/dev.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --no-deps -r requirements-editable.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: Ruff
+        run: ruff check src packages tests examples
+      - name: Import contracts
+        run: lint-imports
+      - name: Mypy
+        run: mypy
+      - name: Pytest
+        run: pytest --cov-fail-under=80
+      - name: Extended code-generation fuzzing
+        if: github.event_name == 'schedule'
+        env:
+          HYPOTHESIS_MAX_EXAMPLES: "10000"
+        run: pytest -m fuzz --no-cov tests/test_codegen_fuzz.py
+
+  python-supply-chain:
+    name: Python lock freshness, audit and SBOM
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install hash-locked supply-chain tooling
+        shell: pwsh
+        run: |
+          foreach ($lock in 'runtime', 'dev', 'tools') {
+            if (-not (Test-Path -LiteralPath "requirements/$lock.txt")) {
+              throw "requirements/$lock.txt is missing; generate it as described in docs/Guides/developer-contribution-guide.md"
+            }
+          }
+          python -m venv "$env:RUNNER_TEMP/lock-tools"
+          & "$env:RUNNER_TEMP/lock-tools/Scripts/python.exe" -m pip install --require-hashes --no-deps -r requirements/tools.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify lock files match their inputs
+        shell: pwsh
+        run: |
+          $compile = "$env:RUNNER_TEMP/lock-tools/Scripts/pip-compile.exe"
+          foreach ($lock in 'runtime', 'dev', 'tools') {
+            & $compile --quiet --no-header --generate-hashes --allow-unsafe --strip-extras --output-file "requirements/$lock.txt" "requirements/$lock.in"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          git diff --exit-code -- requirements
+          if ($LASTEXITCODE) { throw 'Python lock files are stale; regenerate them with pip-compile and commit the result' }
+      - name: Audit locked Python dependencies
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP/lock-tools/Scripts/pip-audit.exe" --strict --disable-pip --require-hashes -r requirements/dev.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Generate CycloneDX SBOM for the runtime Python environment
+        shell: pwsh
+        run: |
+          $runtimeEnv = "$env:RUNNER_TEMP/runtime-env"
+          python -m venv $runtimeEnv
+          & "$runtimeEnv/Scripts/python.exe" -m pip install --require-hashes --no-deps -r requirements/runtime.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$runtimeEnv/Scripts/python.exe" -m pip install --no-deps ./packages/etl-migration-core ./packages/etl-portfolio-assessment ./packages/etl-source-databricks ./packages/etl-target-fabric .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$runtimeEnv/Scripts/python.exe" -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/lock-tools/Scripts/cyclonedx-py.exe" environment "$runtimeEnv/Scripts/python.exe" --of JSON --output-reproducible -o python-runtime.cdx.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-python-runtime
+          path: python-runtime.cdx.json
+          if-no-files-found: error
+
+  installed-plugins:
+    name: Installed plugin entry points
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install workspace and example plugins
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath requirements/dev.txt)) {
+            throw 'requirements/dev.txt is missing; generate it as described in docs/Guides/developer-contribution-guide.md'
+          }
+          python -m pip install --require-hashes --no-deps -r requirements/dev.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --no-deps -r requirements-editable.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install --no-deps ./examples/plugins/synthetic-ssis ./examples/plugins/synthetic-databricks
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: Verify plugins load
+        shell: pwsh
+        env:
+          ACCELERATOR_REQUIRE_INSTALLED_PLUGINS: "1"
+        run: |
+          pytest tests/test_installed_plugins.py --no-cov
+          tool plugins
+
+  wheels:
+    name: Build wheels and attest provenance
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [python, python-supply-chain]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build workspace wheels
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist \
+            ./packages/etl-migration-core \
+            ./packages/etl-portfolio-assessment \
+            ./packages/etl-source-databricks \
+            ./packages/etl-target-fabric \
+            .
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-wheels
+          path: dist/*.whl
+          if-no-files-found: error
+
+  web-app:
+    name: Web app lint, types and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/etl-migration-assessment-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/etl-migration-assessment-app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc -b
+      - run: npm test
+      - run: npm audit --audit-level=high --omit=dev
+
+  functions:
+    name: Rayfin functions build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/etl-migration-assessment-app/rayfin/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/etl-migration-assessment-app/rayfin/functions/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --audit-level=high --omit=dev
+
+  powershell:
+    name: PowerShell syntax and analysis
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse scripts
+        shell: pwsh
+        run: |
+          $errors = @()
+          Get-ChildItem -Path scripts -Include *.ps1, *.psm1 -File -Recurse | ForEach-Object {
+            $tokens = $null
+            $parseErrors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$parseErrors)
+            foreach ($err in $parseErrors) {
+              $errors += "$($_.Name):$($err.Extent.StartLineNumber): $($err.Message)"
+            }
+          }
+          if ($errors.Count -gt 0) { throw ($errors -join "`n") }
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion 1.23.0
+          $findings = Invoke-ScriptAnalyzer -Path scripts -Recurse -Severity Error
+          $findings | Format-Table -AutoSize | Out-String -Width 220 | Write-Output
+          if ($findings) { throw "PSScriptAnalyzer reported $($findings.Count) error(s)" }
+
+  container:
+    name: Container build, scan, SBOM and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t accelerator:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name accelerator -p 8050:8050 \
+            -e ACCELERATOR_API_TOKEN="$(openssl rand -hex 32)" accelerator:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8050/readyz; then exit 0; fi
+            sleep 2
+          done
+          docker logs accelerator
+          exit 1
+      - name: Generate image SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: accelerator:ci
+          format: cyclonedx-json
+          output-file: accelerator-image.cdx.json
+          artifact-name: sbom-container-image.cdx.json
+      - name: Scan image for vulnerabilities
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: accelerator:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3

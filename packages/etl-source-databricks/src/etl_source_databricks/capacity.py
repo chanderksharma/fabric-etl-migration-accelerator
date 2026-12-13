@@ -6,9 +6,9 @@ import math
 import re
 from bisect import bisect_right
 from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from heapq import merge
 
 from pydantic import JsonValue
@@ -20,13 +20,26 @@ from etl_migration_core.contracts.spi import (
     TargetCapacityRecommendation,
     TargetCapacityResult,
 )
-from etl_source_databricks.azure_retail_pricing import build_databricks_pricing_catalog
+from etl_source_databricks.azure_retail_pricing import (
+    HOURS_PER_MONTH,
+    HOURS_PER_THREE_YEARS,
+    HOURS_PER_YEAR,
+    build_databricks_pricing_catalog,
+    pricing_freshness,
+)
 from etl_source_databricks.vm_catalog import (
     lookup_databricks_vm_vcores,
     normalize_vm_sku_key,
 )
+from etl_target_fabric.capacity.catalog import FABRIC_SKU_CATALOG
+from etl_target_fabric.capacity.sizing import (
+    FabricCapacityFit,
+    SizingBasis,
+    SparkWorkloadDemand,
+    size_spark_workload,
+)
 
-MODEL_VERSION = "1.3.0"
+MODEL_VERSION = "1.4.0"
 MAX_EXCLUDED_ROW_DETAILS = 250
 STATUS_INCLUDED = "Included"
 STATUS_INCOMPLETE = "Incomplete - awaiting input"
@@ -37,22 +50,6 @@ FABRIC_RUNTIME_RATIO = 1.0
 FABRIC_IDLE_MINUTES = 0.0
 SIZING_HEADROOM = 1.0
 ACTIVATION_BUFFER_MINUTES = 15.0
-SKU_TIERS = (2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192)
-BURST_VCORES = {
-    2: 20,
-    4: 24,
-    8: 48,
-    16: 96,
-    32: 192,
-    64: 384,
-    128: 768,
-    256: 1536,
-    512: 3072,
-    1024: 6144,
-    2048: 12288,
-    4096: 24576,
-    8192: 49152,
-}
 _EXCEL_EPOCH = datetime(1899, 12, 30, tzinfo=UTC)
 _RELATIVE_EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 
@@ -97,7 +94,7 @@ class _RunSetting:
 
 @dataclass(frozen=True, slots=True)
 class _Assumptions:
-    reference_hours_per_month: float = 730.0
+    reference_hours_per_month: float = HOURS_PER_MONTH
     spark_vcores_per_cu: float = SPARK_VCORES_PER_CU
     fabric_runtime_ratio: float = FABRIC_RUNTIME_RATIO
     fabric_idle_minutes: float = FABRIC_IDLE_MINUTES
@@ -173,7 +170,7 @@ def _parse_assumptions(raw: JsonValue) -> _Assumptions:
     dbu_list = _number(raw.get("dbu_list_unit_rate"), null_as_zero=False)
     return _Assumptions(
         reference_hours_per_month=(
-            ref_hours if ref_hours is not None and ref_hours > 0 else 730.0
+            ref_hours if ref_hours is not None and ref_hours > 0 else HOURS_PER_MONTH
         ),
         spark_vcores_per_cu=(
             vcores if vcores is not None and vcores > 0 else SPARK_VCORES_PER_CU
@@ -229,8 +226,12 @@ def estimate_capacity(
     mappings: dict[str, str] | None = None,
     *,
     pricing_profile: PricingDiscountProfile | None = None,
+    now: datetime | None = None,
 ) -> TargetCapacityResult:
-    """Reproduce the calculator's observed-period Databricks-to-Fabric sizing."""
+    """Reproduce the calculator's observed-period Databricks-to-Fabric sizing.
+
+    ``now`` is the clock used for pricing freshness metrics (defaults to the current UTC time).
+    """
     raw_capacity = package.metadata.get("databricks_capacity")
     capacity = raw_capacity if isinstance(raw_capacity, dict) else {}
     assumptions = _parse_assumptions(capacity.get("assumptions"))
@@ -383,44 +384,22 @@ def estimate_capacity(
     peak_selected = (
         peak_maximum if assumptions.worker_scenario == "maximum" else peak_average
     )
-    peak_vcores = (
-        peak_selected * assumptions.spark_vcores_per_cu * assumptions.sizing_headroom
-    )
     ns_cus = assumptions.non_spark_concurrent_cus
     ns_cuh_day = assumptions.non_spark_cu_hours_per_day
-    burst_fit = _first_tier(
-        tier
-        for tier in SKU_TIERS
-        if BURST_VCORES[tier]
-        >= peak_vcores + ns_cus * assumptions.spark_vcores_per_cu * 3
-        and tier >= ns_cus
-    )
-    base_fit = _first_tier(
-        tier
-        for tier in SKU_TIERS
-        if tier >= peak_vcores / assumptions.spark_vcores_per_cu + ns_cus
-    )
     energy_required = (rolling_24h * assumptions.sizing_headroom + ns_cuh_day) / 24
-    energy_fit = _first_tier(
-        tier for tier in SKU_TIERS if tier >= energy_required
-    )
     largest_run = max(run.selected_cus for run in included)
-    optimized_required = max(largest_run + ns_cus, energy_required)
-    peak_required = max(peak_selected + ns_cus, energy_required)
-    balance_required = optimized_required + (
-        peak_required - optimized_required
-    ) * 0.5
-    optimized_fit = _max_tier(
-        _concurrency_tier(largest_run, assumptions), energy_fit
-    )
-    balance_fit = _max_tier(
-        _concurrency_tier(max(0.0, balance_required - ns_cus), assumptions),
-        energy_fit,
-    )
-    peak_fit = _max_tier(
-        base_fit if assumptions.sizing_basis == "base" else burst_fit,
-        energy_fit,
-    )
+    balance_spark = largest_run + (peak_selected - largest_run) * 0.5
+    # ADR-003: this plugin extracts the workload facts; etl_target_fabric sizes them with
+    # the catalog's single Spark burst rule, so required CUs are burst-adjusted base CUs.
+    optimized = _size_fabric(largest_run, assumptions, energy_required)
+    balance = _size_fabric(balance_spark, assumptions, energy_required)
+    peak = _size_fabric(peak_selected, assumptions, energy_required)
+    burst_fit = _size_fabric(peak_selected, assumptions, basis="burst").tier
+    base_fit = _size_fabric(peak_selected, assumptions, basis="base").tier
+    energy_fit = FABRIC_SKU_CATALOG.ladder_tier(energy_required)
+    optimized_fit = optimized.tier
+    balance_fit = balance.tier
+    peak_fit = peak.tier
     recommended = optimized_fit
     reporting_period_hours = (reporting_end - reporting_start) * 24
     if ns_cuh_day > 0 or ns_cus > 0:
@@ -464,12 +443,15 @@ def estimate_capacity(
             "burst_fit_sku": _format_sku(burst_fit),
             "base_fit_sku": _format_sku(base_fit),
             "energy_fit_sku": _format_sku(energy_fit),
-            "optimized_required_cus": optimized_required,
-            "balance_required_cus": balance_required,
-            "peak_required_cus": peak_required,
-            "optimized_sku": _format_sku(optimized_fit),
-            "balance_sku": _format_sku(balance_fit),
-            "peak_sku": _format_sku(peak_fit),
+            "optimized_spark_cus": largest_run,
+            "balance_spark_cus": balance_spark,
+            "peak_spark_cus": peak_selected,
+            "optimized_required_cus": optimized.required_cu,
+            "balance_required_cus": balance.required_cu,
+            "peak_required_cus": peak.required_cu,
+            "optimized_sku": optimized.sku,
+            "balance_sku": balance.sku,
+            "peak_sku": peak.sku,
             "recommended_sku": _format_sku(recommended),
             "exceeds_max_sku": (
                 "true" if (recommended is None or peak_fit is None) else "false"
@@ -487,6 +469,7 @@ def estimate_capacity(
             assumptions,
             vm_rate_catalog,
             balanced_cus=balance_fit,
+            now=now,
         )
     )
     return TargetCapacityResult(
@@ -498,25 +481,14 @@ def estimate_capacity(
         modeled_count=len(included),
         excluded_count=excluded,
         summary_metrics=metrics,
-        recommendations=(
+        recommendations=tuple(
             TargetCapacityRecommendation(
-                scenario="Optimized",
-                required_units=optimized_required,
+                scenario=name,
+                required_units=fit.required_cu,
                 unit_label="CUs",
-                recommended_tier=_format_sku(optimized_fit),
-            ),
-            TargetCapacityRecommendation(
-                scenario="Balance",
-                required_units=balance_required,
-                unit_label="CUs",
-                recommended_tier=_format_sku(balance_fit),
-            ),
-            TargetCapacityRecommendation(
-                scenario="Peak",
-                required_units=peak_required,
-                unit_label="CUs",
-                recommended_tier=_format_sku(peak_fit),
-            ),
+                recommended_tier=fit.sku,
+            )
+            for name, fit in (("Optimized", optimized), ("Balance", balance), ("Peak", peak))
         ),
         excluded_rows=tuple(excluded_rows),
     )
@@ -767,7 +739,7 @@ def _resolve_vm_entry_rates(
     ):
         assert controls.vm_ri_discount is not None
         if y1_list_term is not None and y1_list_term > 0:
-            one_year_hour: float | None = (y1_list_term / 8760.0) * (
+            one_year_hour: float | None = (y1_list_term / HOURS_PER_YEAR) * (
                 1.0 - controls.vm_ri_discount
             )
         elif payg_list is not None and payg_hour is not None:
@@ -785,7 +757,7 @@ def _resolve_vm_entry_rates(
     ):
         assert controls.vm_ri_discount is not None
         if y3_list_term is not None and y3_list_term > 0:
-            three_year_hour: float | None = (y3_list_term / 26280.0) * (
+            three_year_hour: float | None = (y3_list_term / HOURS_PER_THREE_YEARS) * (
                 1.0 - controls.vm_ri_discount
             )
         elif payg_list is not None and payg_hour is not None:
@@ -1104,11 +1076,12 @@ def _pricing_metrics(
     recommended_cus: int | None,
     peak_cus: int | None,
     reporting_period_hours: float,
-    reference_hours_per_month: float = 730.0,
+    reference_hours_per_month: float = HOURS_PER_MONTH,
     assumptions: _Assumptions = _Assumptions(),
     vm_rate_catalog: dict[str, _VmRateEntry] | None = None,
     *,
     balanced_cus: int | None = None,
+    now: datetime | None = None,
 ) -> dict[str, float | int | str]:
     if not pricing:
         return {
@@ -1154,6 +1127,8 @@ def _pricing_metrics(
     has_all_three_year = True
     unpriced_runs = 0
     unpriced_skus: set[str] = set()
+    ri_unavailable_keys = _ri_unavailable_sku_keys(pricing)
+    ri_fallback_skus: set[str] = set()
     for run in runs:
         driver_entry = resolved_catalog.get(normalize_vm_sku_key(run.sku))
         effective_worker_sku = run.worker_sku or run.sku
@@ -1177,6 +1152,9 @@ def _pricing_metrics(
                 unpriced_skus.add(effective_worker_sku)
             has_all_three_year = False
             continue
+        for sku in (run.sku, effective_worker_sku):
+            if normalize_vm_sku_key(sku) in ri_unavailable_keys:
+                ri_fallback_skus.add(sku)
         driver_hours = run.source_hours
         worker_hours = run.source_hours * run.average_workers
         source_vm_payg += driver_hours * driver_payg + worker_hours * worker_payg
@@ -1268,6 +1246,16 @@ def _pricing_metrics(
         )
         or 0,
     }
+    captured_at = _captured_at(pricing)
+    if captured_at is not None:
+        freshness = pricing_freshness(captured_at, now=now)
+        metrics["pricing_captured_at"] = captured_at.isoformat()
+        metrics["pricing_data_age_days"] = freshness.age_days
+        if freshness.warning:
+            metrics["pricing_freshness_warning"] = freshness.warning
+    if ri_fallback_skus:
+        # Azure Retail publishes no reservation for these SKUs; their RI cost uses PAYG.
+        metrics["pricing_ri_unavailable_skus"] = ", ".join(sorted(ri_fallback_skus))
     if dbu_rate is not None:
         metrics["dbu_selected_unit_rate"] = dbu_rate
     if controls.dbu_list_unit_rate is not None:
@@ -1344,6 +1332,27 @@ def _pricing_metrics(
             1 - effective_one_year_month / effective_payg_month
         ) * 100
     return metrics
+
+
+def _captured_at(pricing: dict[str, JsonValue]) -> date | None:
+    raw = pricing.get("captured_at")
+    if not isinstance(raw, str):
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def _ri_unavailable_sku_keys(pricing: dict[str, JsonValue]) -> frozenset[str]:
+    raw_vm_rates = pricing.get("vm_rates")
+    if not isinstance(raw_vm_rates, dict):
+        return frozenset()
+    return frozenset(
+        normalize_vm_sku_key(sku)
+        for sku, raw_rate in raw_vm_rates.items()
+        if isinstance(raw_rate, dict) and raw_rate.get("ri_unavailable") is True
+    )
 
 
 def _fields_business_domain(
@@ -1510,42 +1519,28 @@ def _number(value: JsonValue, *, null_as_zero: bool) -> float | None:
     return result if math.isfinite(result) else None
 
 
-def _first_tier(values: Iterable[int]) -> int | None:
-    try:
-        return next(iter(values))
-    except StopIteration:
-        return None
-
-
 def _format_sku(tier: int | None) -> str:
-    return f"F{tier}" if tier is not None else "EXCEEDS F8192"
+    return FABRIC_SKU_CATALOG.sku_label(tier)
 
 
-def _max_tier(first: int | None, second: int | None) -> int | None:
-    if first is None or second is None:
-        return None
-    return max(first, second)
-
-
-def _concurrency_tier(
-    spark_cus: float, assumptions: _Assumptions = _Assumptions()
-) -> int | None:
-    required_vcores = (
-        spark_cus * assumptions.spark_vcores_per_cu * assumptions.sizing_headroom
-    )
-    ns_cus = assumptions.non_spark_concurrent_cus
-    if assumptions.sizing_basis == "base":
-        return _first_tier(
-            tier
-            for tier in SKU_TIERS
-            if tier >= required_vcores / assumptions.spark_vcores_per_cu + ns_cus
+def _size_fabric(
+    spark_cus: float,
+    assumptions: _Assumptions,
+    energy_cu: float = 0.0,
+    *,
+    basis: SizingBasis | None = None,
+) -> FabricCapacityFit:
+    """Size raw Spark CUs (plus the workbook's non-Spark load) with the Fabric catalog."""
+    return size_spark_workload(
+        SparkWorkloadDemand(
+            spark_vcores=(
+                spark_cus * assumptions.spark_vcores_per_cu * assumptions.sizing_headroom
+            ),
+            vcores_per_cu=assumptions.spark_vcores_per_cu,
+            non_spark_cu=assumptions.non_spark_concurrent_cus,
+            energy_cu=energy_cu,
+            basis=basis or ("base" if assumptions.sizing_basis == "base" else "burst"),
         )
-    return _first_tier(
-        tier
-        for tier in SKU_TIERS
-        if BURST_VCORES[tier]
-        >= required_vcores + ns_cus * assumptions.spark_vcores_per_cu * 3
-        and tier >= ns_cus
     )
 
 

@@ -16,7 +16,7 @@
     },
     {
       "path": "alteryx-workflows/01_low_clean_orders/dataflow-manifest.json",
-      "sha256": "f890ccef0e0d67f36fcf282bc73645b441dd85be60ab4fe0caddbb9550ab7e2c"
+      "sha256": "2130404fcee582d009f5a296427966898226c317827bb7353e57fa325e3bdd83"
     },
     {
       "path": "alteryx-workflows/01_low_clean_orders/dataflow-mashup.pq",
@@ -32,15 +32,15 @@
     },
     {
       "path": "alteryx-workflows/01_low_clean_orders/notebook-content.ipynb",
-      "sha256": "17143c869fce340a222cb66f642750d667812b7c6ade8a0607820a6b3ac44c2e"
+      "sha256": "7bb45c94341a2a584e2a91356c08319a13ce88832d7715700239354d2ce99f90"
     },
     {
       "path": "alteryx-workflows/01_low_clean_orders/notebook-create-item.json",
-      "sha256": "31182a7252fa7898ebc0b5dfd1ff62e38a500267f1751567ddd67bfec7c5362a"
+      "sha256": "b7eae49bf57745534e62027017ad560c42da173ee2941634d2b756358dff1f1a"
     },
     {
       "path": "alteryx-workflows/01_low_clean_orders/notebook-manifest.json",
-      "sha256": "7a34f4d1507df26314891f6e7206c2bb10e523bd6265468d1db72acf3f517f0a"
+      "sha256": "0618d365e4717e66acf2c62c3ffefe700fbb685ca043db84ec48da63a85cf186"
     },
     {
       "path": "alteryx-workflows/01_low_clean_orders/notebook.platform.json",
@@ -52,11 +52,11 @@
     },
     {
       "path": "alteryx-workflows/01_low_clean_orders/pipeline-manifest.json",
-      "sha256": "ab0d92a4ef8d20abe3e57b7c7d23433a6a9a713717584d483968e7cee3823809"
+      "sha256": "22e0ddbacd22d6986e7e8dd8c870c24a6be556a2ee90efec1142dbf9bc1d39b4"
     },
     {
       "path": "alteryx-workflows/01_low_clean_orders/README.md",
-      "sha256": "a1c4e2f822388516e0f6326c25a5055c4ec03b868839b7dc780cab0396bbc597"
+      "sha256": "69733aa50940ffcd26b826d7df18355c7efdd2cded35283c8421323f5cbb5563"
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/dataflow-create-item.json",
@@ -64,7 +64,7 @@
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/dataflow-manifest.json",
-      "sha256": "f73cb8baee7ec94c9b253d1314d6301898bf22db2511bc402bca640568893f0b"
+      "sha256": "05369c038e44d37f21a55f6d16d02200d4ef3322f2e55b6cdb740e70e5188e7b"
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/dataflow-mashup.pq",
@@ -80,15 +80,15 @@
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/notebook-content.ipynb",
-      "sha256": "7efa66f39013dff00a9afeee4e65c14a32391297a7d591efc3c45d3a593c1fcb"
+      "sha256": "6dfa0c9d313d086d446047c741500ba7afc644e42763a385df051505684319cd"
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/notebook-create-item.json",
-      "sha256": "4740d824de22715091d7e1b8e4c275c3a4b32580f972d90f3017f023a3fae568"
+      "sha256": "953d349eaa2dfcce212267309b1dcfecf23e2436fb4f55a7e8e082fa549a78e3"
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/notebook-manifest.json",
-      "sha256": "fee2571ea1d342f2d6fc1e46ea893dac3768b0d7ee00a1eb5f3de8353bfd66d3"
+      "sha256": "ab981cb6572c3085008a69b7c786d25fb97517f6cb3fcdfbec29c9fa7ed0e7bc"
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/notebook.platform.json",
@@ -100,11 +100,11 @@
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/pipeline-manifest.json",
-      "sha256": "5ea69541fdbd89c30d6803f1070f68460fe4afa1d03a5a6d214ac8a2e3e00913"
+      "sha256": "5ff0ac37a8ffaac049ff2cdc135ab964a1cfc197d942c5e4419ac1014e92f19f"
     },
     {
       "path": "alteryx-workflows/02_low_west_sample/README.md",
-      "sha256": "898ad738385d5fddc74d058e009123d2550a946d3482bceb5f9a7305dd864e01"
+      "sha256": "85af2a8032d5ff936dc4454c66dd4da7b4acef32526d296025169f6aba5218e1"
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/dataflow-create-item.json",
@@ -112,7 +112,7 @@
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/dataflow-manifest.json",
-      "sha256": "0c69d18acd8c2805d847823896c17a8ad36e3306fddbd5873b53c7f065945d87"
+      "sha256": "67c403157d2ea2e893d6ee36aacda38d7dc24489ff21afdeeca959cbf150b415"
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/dataflow-mashup.pq",
@@ -128,15 +128,15 @@
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/notebook-content.ipynb",
-      "sha256": "05cc925631fe9bd20fc4350c7cd8babbe67ecefe3fd872f9842f90261c307709"
+      "sha256": "0abe378cfcb7df0ebaaad2d31cae040415af47d5ee6e531355b1afccfaa02d0d"
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/notebook-create-item.json",
-      "sha256": "3bc746540eb4025cd1d2e64873faa314a38fd17ddc3d9f4615ab1af4db2053c3"
+      "sha256": "e52466a7a1743286a70f8ae9a2806826f0e615d813b0c5a94cf4bb5799fde48c"
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/notebook-manifest.json",
-      "sha256": "74d9840e87d932084730e0216fa89db1362af5544e595ceac8dd4bc809735960"
+      "sha256": "f872229449528c09a2824e3740828d8512bb22beca2ddbf1e8594a603f4a9ba7"
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/notebook.platform.json",
@@ -148,11 +148,11 @@
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/pipeline-manifest.json",
-      "sha256": "946cbbd5f05efec911ab1db3839b6cdb98f0868b3f3627572e5290bfe3c46928"
+      "sha256": "6d0b898af513c45f23537ac4ae6e58f353fb0dc94664d096a642624fc61f7110"
     },
     {
       "path": "alteryx-workflows/03_low_unique_customers/README.md",
-      "sha256": "31821b3f31c17e565a3f6193ee81eeb525d6aed0ad49da005baf9d5fe5480e14"
+      "sha256": "8e1ef38972f39ca9797e9e4dd91d18f047e6bf3559ab4d202bd2a09034027bcc"
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/dataflow-create-item.json",
@@ -160,7 +160,7 @@
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/dataflow-manifest.json",
-      "sha256": "37a8447fa3a8d4d77b64b7faede2a421f9de09584c9718f4f4ba393bc4c2324b"
+      "sha256": "548dd9133302176eea65021b1e73c8263cc2b170825458caba24b8f5b932cb95"
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/dataflow-mashup.pq",
@@ -176,15 +176,15 @@
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/notebook-content.ipynb",
-      "sha256": "ba063305dd4f74a2036aa0ae85af53f479a2c6e284c9d7beda9931798570d7a3"
+      "sha256": "38df732f2240fac710cc7ce845c7b770016705e83d57d70c01a8d80a105a1f07"
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/notebook-create-item.json",
-      "sha256": "5e10c37ec06ab0e74a9bb8fa3fca4ddbb51810098c23bdd23df4d77d5968ba4b"
+      "sha256": "72da4f1a108f1e51e0426a4dc9e08c6433b27cdccbd393bd739bf74ec8e84020"
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/notebook-manifest.json",
-      "sha256": "4247e8a7a1b4c7cc4cffe852ea7188d79c4969a815756d44cb94b9e177254fff"
+      "sha256": "e449425909e2d152061569138fa34b84c0a65bfd0f995658366e359f64b71b30"
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/notebook.platform.json",
@@ -196,27 +196,27 @@
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/pipeline-manifest.json",
-      "sha256": "bd3ff550f50af0496fff8f684e46a687118b06b3b32c0d4c0c82f78448d7c15e"
+      "sha256": "d8207700dfb2c1537b0910d12427b5ce440018fad8ab7c93b0feb56165bf2434"
     },
     {
       "path": "alteryx-workflows/04_low_parse_sku_dates/README.md",
-      "sha256": "938ca6afb1dd23de397eb61bc6a99fa134441dcd3004ce9d1671e53be2b2a7a3"
+      "sha256": "265d22d73526eed7512f33ec9d0ef4c2a6153ce8c5bbde3a93f29102faa27565"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/dataflow-create-item.json",
-      "sha256": "1c217180516b2191100fbd54b63970b0a44fc2a1af1fce1df6df7d609324fb31"
+      "sha256": "d3a112d49a6c8e640e845d90a97416a778464b92ffa64a79ae793c9a0a57ca6e"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/dataflow-manifest.json",
-      "sha256": "a744671d22192be52ac912f365c5499e70ede371635c1539e5e5b84f6866ec90"
+      "sha256": "2150ad03ca5a98bda31e9f4c99607233ed0c1561828422451673f8a25e861e0b"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/dataflow-mashup.pq",
-      "sha256": "913ae3dd2bfe94b16e611a2a107b72fbaaca17a6490dbb21af26c24448373b0f"
+      "sha256": "19537f979c3085730f1a6cb03b23598e1aff9aaec5256e59827cfd84f3be54a5"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/dataflow-queryMetadata.json",
-      "sha256": "7d8cdb9a5e59f762a324671423cdacff7c43b7c3cc3ba9fcba3b1125fba5cc37"
+      "sha256": "ae8b94fbaabb8f19fa2608a94ce307422a3d5a435935852dc7d3bff008c2957f"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/dataflow.platform.json",
@@ -224,15 +224,15 @@
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/notebook-content.ipynb",
-      "sha256": "4b374560cec8c4cabc0f359ea35f9d480b83bca5e065cfcbf731527176f28f92"
+      "sha256": "e9a4e2ab498a8ce09bb24a6ea3383f52ffc012f327b3823c5171344809d7e7f6"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/notebook-create-item.json",
-      "sha256": "60aa4620938f2f736cb4344dd6f4ec3ba7c6852b1212b9db3231e8b7965971f3"
+      "sha256": "38c4b885c1cbdafd2c4920511754c17fbc653cd906c28b5cc287e1c2917081d9"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/notebook-manifest.json",
-      "sha256": "7df41d1966ff79526ea6da3ded3238721919d8203f49336d73a1b889bed092fe"
+      "sha256": "8cd686fda469a775981411f261afa069c324e71f8c26747ad3fca98649dd7c08"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/notebook.platform.json",
@@ -244,11 +244,11 @@
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/pipeline-manifest.json",
-      "sha256": "f10e4f36b26461ed498e61d87d2a02f56b9b96d5a1bf7840fdc3c6a45a99fabc"
+      "sha256": "80b8db6029350cdf03f689e31fc3840c4408daba65c026deebd9e787acbdc8dc"
     },
     {
       "path": "alteryx-workflows/05_high_spend_by_tier/README.md",
-      "sha256": "d6b7c2e3c1dbba0ea3b685ea170ea74f83c70300073478d70b83dc09df6a0046"
+      "sha256": "4a877357db41d20bad1b62c330c27f54d1f16b42eaa0b6060ba277df7fcfdd24"
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/dataflow-create-item.json",
@@ -256,7 +256,7 @@
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/dataflow-manifest.json",
-      "sha256": "5bc3c2baf804e5a41c077a02b3e09e509d339066e7b384894e221e3629d9e98a"
+      "sha256": "7f35f327cedd5697be90192a8d82ce6a782b3baa5dde308c7d103a5a1a91be0a"
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/dataflow-mashup.pq",
@@ -272,15 +272,15 @@
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/notebook-content.ipynb",
-      "sha256": "75f44c5fd2ee852928fd22f9a0b4912e7a27be5ba6b4018faef20946dab36587"
+      "sha256": "8d35a4eda1ad6ecb9edcd0176e333a078afa9fc0d997edd7fe23bc1397bf56f3"
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/notebook-create-item.json",
-      "sha256": "4e08444aae4d875766bd84d0a55851f8eed9b6c082eb92cdf3b9dd8a05010f2e"
+      "sha256": "771413d0ec411647142fda4af5d77067943e8064ffe259e078f6a7edf5e66254"
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/notebook-manifest.json",
-      "sha256": "4d2524eec9ad1ba2232a43c6c1ba798bd1d5e2ad86a32f13e78a54c439829ff5"
+      "sha256": "d519970d27507a409fc2c4839d74881b82d48bcf7d68ccfdc0360194f74ef6ad"
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/notebook.platform.json",
@@ -292,23 +292,23 @@
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/pipeline-manifest.json",
-      "sha256": "5eb9f0b63f27bcdc7b1d5fd20c3e13c5ef1ecebf07e6dc747d96a433c61c261c"
+      "sha256": "ced072c260c94d6761ec080ed0ee3a74df1bd6143319d3ec6069053c243fe1de"
     },
     {
       "path": "alteryx-workflows/06_high_channel_crosstab/README.md",
-      "sha256": "c9b73a299fee06a45d84c458db5f8105b83f9e58d4282dbcaffcd04b905dab69"
+      "sha256": "7aee595c06e7e31ba0240bf31099a8bac3d3ea5b37ce424f9e7f74ceb05ef1bf"
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/dataflow-create-item.json",
-      "sha256": "47479f4419d02c58e5d2621b2910a1a35a06addc61da6de104d9d136f8b214e9"
+      "sha256": "710b4c8ef4ecc3720e0a4969b3f7c816f849e313a6dab36c3be47483af5aa14f"
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/dataflow-manifest.json",
-      "sha256": "cc2dd10c183408a979112b6b1ccba15b6f87e09091b29c9e509353f47d69a4a5"
+      "sha256": "af6faf99b7380054d51e8bd5d889bb34dcc51df681447aeb0812cede566eea4f"
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/dataflow-mashup.pq",
-      "sha256": "5e48c492e4632bd9ace8703503ee42364b59f89221a08ecf45697ab337061b22"
+      "sha256": "6728312e09dc323967ca56a0ff437c8266b5dd72bf35559dcdd05003e8c134d7"
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/dataflow-queryMetadata.json",
@@ -324,15 +324,15 @@
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/notebook-content.ipynb",
-      "sha256": "5be0766bbbf35591ed6561425b35c18d81efb0e486a1d53fdb7529a361cebdd4"
+      "sha256": "b9b3fd7642a4c92cc621a8b480f5edd5cc453288f1e96bdb675a2862ce2e166f"
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/notebook-create-item.json",
-      "sha256": "328e6bbf6ee59bf616ab1e1b4ac23989ca8c7b8c4d2ea73953725612c6e3c00f"
+      "sha256": "7e6e7f13dcaab1e44e45fb0a4401e30aea9e7be8c1cea8340fe1f2aad9611f6e"
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/notebook-manifest.json",
-      "sha256": "5fd5c5faff9d0553af8b286be2356a6524ae1f53681754c95b1a9a23e3e4dedb"
+      "sha256": "4f11f92b192f4385baca04905a234e8feb97fd2db56322890dd27114d873bc52"
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/notebook.platform.json",
@@ -352,7 +352,7 @@
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/pipeline-manifest.json",
-      "sha256": "e08edae1d98081f4ead6e976e761bbb07521aae376474808979109cf007be3d5"
+      "sha256": "d9ec015e5f7e9decdf405e9c9984a0e3bb671c42def3726f4808df5bef5b1a5b"
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/pipeline.platform.json",
@@ -360,7 +360,7 @@
     },
     {
       "path": "alteryx-workflows/07_high_target_variance/README.md",
-      "sha256": "3e17042ac3bc272df341c185d11cf7461483bfcda99bcccf248412d66952a015"
+      "sha256": "57ccafcf4435a39a087ec34ed1ad802ab0fe3274ef62336ee337641d322706e1"
     },
     {
       "path": "alteryx-workflows/08_very_high_customer_attainment/dataflow-diagnostics.json",
@@ -368,19 +368,19 @@
     },
     {
       "path": "alteryx-workflows/08_very_high_customer_attainment/dataflow-manifest.json",
-      "sha256": "a562d6ab6ce90d060e0086e5b023445c0ac0baf5cc6bdfa93d46e64428eb5243"
+      "sha256": "4bf7b982819216bb5f8b2ad9fc17d235df062123370c099eaf15e817befee037"
     },
     {
       "path": "alteryx-workflows/08_very_high_customer_attainment/notebook-content.ipynb",
-      "sha256": "f2d0d9727948bd5fcf71943356ebe0eb1a5dd5b059c2733a475b8773f3aadeea"
+      "sha256": "638317e77f6c7802240bf2110e2b4131171131178be6f55f5fe69abd32ed052a"
     },
     {
       "path": "alteryx-workflows/08_very_high_customer_attainment/notebook-create-item.json",
-      "sha256": "dc3f27484b7d30870290ed6b285e8a2854231828b86f8b8e84aa1eb07d0a6c94"
+      "sha256": "99026bef00fad97403c30a4fb928472730b71c10dea885150cae71e0a3734505"
     },
     {
       "path": "alteryx-workflows/08_very_high_customer_attainment/notebook-manifest.json",
-      "sha256": "0dcce556df5c6358db4b85225839f3b966e773529af1e86aa4ab5b3f22fd2fdb"
+      "sha256": "c5de35c6d817ec44b8f9cbc7744fdb11de1b21c30d487cb8102adf9a24f2dd02"
     },
     {
       "path": "alteryx-workflows/08_very_high_customer_attainment/notebook.platform.json",
@@ -392,27 +392,27 @@
     },
     {
       "path": "alteryx-workflows/08_very_high_customer_attainment/pipeline-manifest.json",
-      "sha256": "b1133fa1c15231d3d6fce1f3a5a8364a8ddeed56470476f3f98702c4dc0899b6"
+      "sha256": "63bdd14f7ea9155c84fd9f2322eb24f2698dc5d826ff8283c09eb32cefa4cfd3"
     },
     {
       "path": "alteryx-workflows/08_very_high_customer_attainment/README.md",
-      "sha256": "b96f8383a4fc3cdd4839ce9e0f53e9720137f2451b38f8cef6505d772e5c51fb"
+      "sha256": "9f49f061776e66761ee00be340640dc9761bbeadb993be7cf8d2563b8e87de10"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/dataflow-create-item.json",
-      "sha256": "aab96aac45a68f37bbeebfc5fc64fd7dc53c7c006f9c0f35e57ba634bac4a2ad"
+      "sha256": "7a4b4dbaf11a2010014bd20e3cff5a6803adb19d48a157b2ba7e0cdb2ff1a14d"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/dataflow-manifest.json",
-      "sha256": "b37de2fd7b56483308241cb8f184bdb3971b8accba8ba4c3f9fd0f147825b8ed"
+      "sha256": "4566ba9c3247a6f7297728cdb88c933644b6979c2043d51a24fe111a91fb6599"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/dataflow-mashup.pq",
-      "sha256": "95b864e1e6c5ffc0de08b32fcc5e7d822969e349d1d698a6f38052e5d11f8d89"
+      "sha256": "ea4272d26659f72e64457b673c60b139b5932fddb7e7d4e3ef21cc43ac6f94e3"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/dataflow-queryMetadata.json",
-      "sha256": "98944dd7519585af7e0cf8bd55363a097d5b27a6ae0116b8bfab7f444a4c52a0"
+      "sha256": "7554048738590c8907ae7b8749179cbff0b538a69bc5a11feeb007d8473bb458"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/dataflow.platform.json",
@@ -420,15 +420,15 @@
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/notebook-content.ipynb",
-      "sha256": "bcbc477c74650eef77b532d3ad1590e0cb1270e6981deecd27ec695f78eaae7d"
+      "sha256": "c81e4539ab66df2b94ae480f34bcb12761ca40f3139d0fab289435ca3c88900d"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/notebook-create-item.json",
-      "sha256": "7ed2940931749163ebf66672f99774c5ab56bc2ba26a6f60c5d7541abbff61fa"
+      "sha256": "5e6a6b8e9b33e623eee1206cde2e7c6bcde4100b4145a6c9d2b7b91bce12cec5"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/notebook-manifest.json",
-      "sha256": "c247550c8c8146fc480a4824e87dcca462a95207c6803a0fcffa9462d38451cd"
+      "sha256": "a6dd5399c97df7ad378ad10ef6de4636f2bd05bdd80e4894ba98849da74c4ba4"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/notebook.platform.json",
@@ -440,27 +440,27 @@
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/pipeline-manifest.json",
-      "sha256": "e0d995c5a1a51055cc31984fdef14031903fbf3238f69f3626d32dbda49a6ad4"
+      "sha256": "29c60f89c19a75eee8d3daef02a9ffabcad876859a450cae7a133968c0e6bd80"
     },
     {
       "path": "alteryx-workflows/09_very_high_batch_reconcile/README.md",
-      "sha256": "1ee69c25dfb12540b1504b70f3f564d162926bd97e34634127fdb4a0135d02b3"
+      "sha256": "e8e2ace6c0ba6658d04a9d4cdef9aa97474aaf3c606f1d5ef629c7bc08d73175"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/dataflow-create-item.json",
-      "sha256": "7d2226d57d9956a016abd01f15086eeb37415a14ba84b117ee273cbd6a161c36"
+      "sha256": "b46cb021ac4b5c1c0a2d00b16c942e429781d06b2b4ec5956aec5e197b949035"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/dataflow-manifest.json",
-      "sha256": "b3519ac37669d376fe46c0c065c06036ff8815ae00ea1ded0a0e0de7f5fe9ca2"
+      "sha256": "273950f1d4558d8b5be426d2e00a7a2ea5e73e24d2ad08c8322f4ede896d38e4"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/dataflow-mashup.pq",
-      "sha256": "8cfa502a20d193291fdae5c8f3d1eff2a108a7efa0943948a622deaacd84ff1f"
+      "sha256": "2d43aeddf89b366ee741c8316ea48fb3506df369ae0c90b1adb43744fa3cfc3c"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/dataflow-queryMetadata.json",
-      "sha256": "8365bacd28eb612cf163921457f76866220db1f48b2a5a4194345628aeb67929"
+      "sha256": "c292ebdc0e8858bdde153d2cca71b88099287647d683b0231bd5d07fda58e99e"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/dataflow.platform.json",
@@ -472,15 +472,15 @@
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/notebook-content.ipynb",
-      "sha256": "1613737d940362604c79f46e96550e8d44f36f33eea7694ce56f8e1780a8bf45"
+      "sha256": "b7b1b42c66253e5cb211125319aca0af6c87f851cdaea2eca15310ad36cc69ac"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/notebook-create-item.json",
-      "sha256": "5f953a0880f13804048e5c3d2f0d77d7e4e394aa5faadeb6bd902ec9f3edcea4"
+      "sha256": "8030aef356ff402a4a16234048ac026ddfdb7e0bc238f716de51c2c3bd3fca14"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/notebook-manifest.json",
-      "sha256": "65ac22cfa9783df9e8ab48507646acfd0dee5788e5d22629f0f823c784945002"
+      "sha256": "e1f17affc580841aa78633eac45cc2536231695319038e2262543c5b13d0a283"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/notebook.platform.json",
@@ -500,7 +500,7 @@
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/pipeline-manifest.json",
-      "sha256": "97ce6461d1e399fd1b5fc7f0213e2c07ccf6cd8add295bf1c2fd2a69e8fcd4dd"
+      "sha256": "d83cadd1d336c3db2252aec62fa3542d9840a34c6e00a1f862c87e50dec0e011"
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/pipeline.platform.json",
@@ -508,43 +508,43 @@
     },
     {
       "path": "alteryx-workflows/10_very_high_sales_pipeline/README.md",
-      "sha256": "30dc27217c26a475d8b71922409355e6a9300f9f9330bea80bc20bda70088c99"
+      "sha256": "11909ef3aef09e7f8ad9b996e93197b01e81034f5a5b76fb4182ed008fe07cf8"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/dataflow-create-item.json",
-      "sha256": "38b1d05224c239c79d3d4420b010e13846329a0b8ae259551a1c88ca841c417e"
+      "sha256": "089ff01182f482c8aa18420907ba85db5b8376a4db7418b8dddf1510eff69d63"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/dataflow-manifest.json",
-      "sha256": "305d009892d072cd9597546452c1086c0467951087179991e4e3c33612d3f440"
+      "sha256": "0a6ba03cc3667194184e470dd1f4d06c0e14cbb871acd8df24c7a717f169b958"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/dataflow-mashup.pq",
-      "sha256": "0ddff2ac283097d3d6e6c51ff0b6c2a35c5f012106dcb760db4ae0584b9c692a"
+      "sha256": "a6f02cff87372bbeb16116f56985cae2012417523513c674df2e4f70ed725c6d"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/dataflow-queryMetadata.json",
-      "sha256": "62dccf82382cb36ae7fd1e4c597eaf18fe21e321b9a0db9ee7617c9ba32a439d"
+      "sha256": "bca3741bd5772e182ffce7a7e958374747dacf28f6dc370e47aae94bcc6e73e6"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/dataflow.platform.json",
-      "sha256": "a78f11374f3fcf3441967d9747b98fa052c9eaf09a7441586673627d61613dd4"
+      "sha256": "ab36bd58b605e828d5d5096654aa7066ca7e65756a22d925b12500dd85ef5798"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/notebook-content.ipynb",
-      "sha256": "ae44358b055e8e98f1919bfa4e017bf4467287d6453c91a7ca54dfd6410f00c2"
+      "sha256": "a5f08c01264d37962c4815897aefebfba00d6d40968957a3c32b4838d0baa8db"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/notebook-create-item.json",
-      "sha256": "79598aa80fd1810b26423a9b75da36b8401dcfa28d9847c0c0910443ffd9c2d4"
+      "sha256": "8bdd19882788f387530e32a3a0eb2b539d39fa1d6aedbbdbebed5baeb96528cf"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/notebook-manifest.json",
-      "sha256": "9fab2d236c2dff00440d2bd78329755deb41110da0afca060784f6017d5463ca"
+      "sha256": "19de1c4e404289aa4ad3aa2a5d26a8bff2deb62210fe3547ec423e14384f0c7a"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/notebook.platform.json",
-      "sha256": "f87f0d07abf611221a680d1abc2a22021c9046c6458debbca6bb29a0d4d5b63f"
+      "sha256": "12b8baf591c736c397ae74b61c7723c863efd7b9e900cb064b7fea66cda46a18"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/pipeline-diagnostics.json",
@@ -552,47 +552,47 @@
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/pipeline-manifest.json",
-      "sha256": "c09963ecbb3c5430d9a81486b7c04cb0adff68c67e253a9a14c9c4e4f72536cd"
+      "sha256": "0ad87bb0b0f724da71a30e6b63fa919a712a582c53a440b9a16359d11f53ce9b"
     },
     {
       "path": "alteryx-workflows/11_multi_container_reconciliation/README.md",
-      "sha256": "e66b3f71668cd11cdb4c6236dea64bc3df4293f538c641f5e049dd4c981527d5"
+      "sha256": "53abb6f74d9dfbc0a3162054548b0b96a5ac67033abc6a36cb9940f265506ec2"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/dataflow-create-item.json",
-      "sha256": "b05b022ba1b3f5219df77c589d26119b3de401f92fa3bcfb871e92d73138b15a"
+      "sha256": "852624e402a297baae2056715b57f0d5ac68aa9b7d6a8b648013a02fd4f8a669"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/dataflow-manifest.json",
-      "sha256": "7d3cd3373646948f2bd45ced132f352e808bb8d8fe9310fa7d79281a05ff3843"
+      "sha256": "dd14375362774ea5e74460b1c1ee911a5f28f62fcc90b87033b3a6c9f0e23308"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/dataflow-mashup.pq",
-      "sha256": "bcf2557b0690fc996651173b6a66ae058895d164143b548502e3d0f47fe25da7"
+      "sha256": "3b0ed545a64fb4cf6e7c999578b9365d1364bebfaa3217fc8fdc31863cfd94c3"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/dataflow-queryMetadata.json",
-      "sha256": "de0dfdc57d8ff5666ff98c3ac4969f03ada8a79540ff9b8b553c4375737b5bb2"
+      "sha256": "be35f155abf0173468b39c62a8a396167ffc3ceccd7567357cf30e490de5dc76"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/dataflow.platform.json",
-      "sha256": "11f5a1720da8dd8535410c5f7ac1d65c0ca79a4bc69ced48a34ed283781180da"
+      "sha256": "c3425820950f2d651d77447d79fac16befc4bc215f9c0d732a7b25a0ef4c84e9"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/notebook-content.ipynb",
-      "sha256": "71db6ebb2655b220b8d0c945ac4fb13e5318d861907fb0988524b90baef39853"
+      "sha256": "5316be2b8754be94acf1392925e805255bd41746de18d502f5724e83238bf1ab"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/notebook-create-item.json",
-      "sha256": "c54e4fb2a60d5a0085a147d7c99206643b3dee0dd2ee4a430ea9f88a8e52c215"
+      "sha256": "850ffae29028d71f3752d7c7817df8312d345b0c4543dda1d2b761aee3303254"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/notebook-manifest.json",
-      "sha256": "624271a7c3f93cb958f5e1b99a508a8b439aad7916275f78058316a8c267da2a"
+      "sha256": "47852cf23fa08d16d3717543fe13b24299dfe2c8771bc3d66446a300d3ec942c"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/notebook.platform.json",
-      "sha256": "0e2aef93b4f7d5738fd128551a0fe7ffb0bfc7feb02e4f006178a88f83c9b50a"
+      "sha256": "078172adcba5ba9ac814fa3bc028f8f7d77a95cd9f3b1c7986f42818ba9063c6"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/pipeline-diagnostics.json",
@@ -600,11 +600,11 @@
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/pipeline-manifest.json",
-      "sha256": "3204f33ee87c6112a2f6b8e7821a386b0d98108c89ae9bc6a3d056a0bb33e957"
+      "sha256": "d297cefd0d92005372b53f20424ccdad9b8ba5e82e41d6043b9344699d4f44f8"
     },
     {
       "path": "alteryx-workflows/my_alteryx-workflow/README.md",
-      "sha256": "7e99e50b79cd3be8dd7321a108547b721224ab705467e82b9ec9208f06d2a63c"
+      "sha256": "5c31e0057cbd3e4464aee7b599dc9b134a205abc8dd36b2da5dea3cc7d60d31e"
     },
     {
       "path": "alteryx-workflows/sample_alteryx_workflow/dataflow-diagnostics.json",
@@ -612,7 +612,7 @@
     },
     {
       "path": "alteryx-workflows/sample_alteryx_workflow/dataflow-manifest.json",
-      "sha256": "49d572c7834b5c0633681dbbd2c298906cb4c30ac013e272adb43726e26b480c"
+      "sha256": "98031af6b6dc5bddf9aab68cd7ddd1cf95e515c43ca84acfd0e632c5f361d96a"
     },
     {
       "path": "alteryx-workflows/sample_alteryx_workflow/notebook-diagnostics.json",
@@ -620,7 +620,7 @@
     },
     {
       "path": "alteryx-workflows/sample_alteryx_workflow/notebook-manifest.json",
-      "sha256": "3cf12b28a4ebc460d60312b48b4c0ebc5dbf335a508c55b98bcb88c5362697e4"
+      "sha256": "69cfb87bbf771ed9fb294f63832e5d559f48721030cc55345a7ae82eb697988e"
     },
     {
       "path": "alteryx-workflows/sample_alteryx_workflow/pipeline-diagnostics.json",
@@ -628,23 +628,23 @@
     },
     {
       "path": "alteryx-workflows/sample_alteryx_workflow/pipeline-manifest.json",
-      "sha256": "c4d5a9325f8126129f29c45fbdd1c82b829199bbce614294435f1128580e9824"
+      "sha256": "a1ea37b9098239d4760f3160b62c27b84f3de9375f8a4216bd1acd71ed7cde39"
     },
     {
       "path": "alteryx-workflows/sample_alteryx_workflow/README.md",
-      "sha256": "6588fc27fb01cbe12875de356b6b8a237c517f47e1784190e330ff4e44c789b2"
+      "sha256": "1bef6a142080c06b5fe0bed9d2597a44c905a17484a3f4c07f009cbcc61c5cbe"
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/dataflow-create-item.json",
-      "sha256": "4df0ef3465645ebaff70e0b193c7161078754afe88b23d16cd9959c1582cc97b"
+      "sha256": "b1ad16c3e5a4b26da5dc973a3f342a1780706ca83ff103971780d3c86c3d7d0c"
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/dataflow-manifest.json",
-      "sha256": "54d0a4e6e28132b764dacecdaf4eeba4ef0e900e7e4f9756ae02ad36ae06dc5e"
+      "sha256": "28023387f3ec50ad8e6d6481a2f65efa4379c38500cc9283715ac9626f87289e"
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/dataflow-mashup.pq",
-      "sha256": "4d84807386992721a1c63075f050e2ef01141e593ef7675ab40807cff4189346"
+      "sha256": "b0042b7d37595887e74c123bdfccf6fde77d62a79e49ca83c12571f8bdc3b698"
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/dataflow-queryMetadata.json",
@@ -656,15 +656,15 @@
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/notebook-content.ipynb",
-      "sha256": "e6e5d58b231a1e87a23f74aba8e62f261f3af7dacd0cfc52be77d0f1ad690ff0"
+      "sha256": "7aacabfd8aad71aa3cd3b2964e37a74d31d10a19f0917a8c4955c00ac0402739"
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/notebook-create-item.json",
-      "sha256": "afdd04f8773f55bbb7967f3a3a55ab22b23380f563d6e28932296004ffd77c88"
+      "sha256": "61bd3461eb48369b452d48b3f53dfbbcce4c4fcc09d1168837cbc127c3ade61c"
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/notebook-manifest.json",
-      "sha256": "e94ce4180df357d687f93a7e439c51f004b77078a3298bdac8ec796547d20ac0"
+      "sha256": "2dc90b65ecd8fa15f236c4e801ee0c848cfbd826569938a3d54be7c043e444ba"
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/notebook.platform.json",
@@ -676,11 +676,11 @@
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/pipeline-manifest.json",
-      "sha256": "a7a85714c9f3de8cbaf63d0933a999279598a9ed0b7d56a9e2607ede074a7fd9"
+      "sha256": "a2f4b84f874ab878e28f76f71b6d50d43bfb1be56f9a735441ab35b406c88456"
     },
     {
       "path": "alteryx-workflows/sample_container_sequence/README.md",
-      "sha256": "2107fba03d5edaf106d537d5d03c5b45ff6c5f69b3111c5288c7c7178593e5ee"
+      "sha256": "42b8fdb26a390faf907409f61872e56b5f1f503061f29c146b5c04ef7976422f"
     },
     {
       "path": "alteryx-workflows/sample_merge_append_joins/dataflow-diagnostics.json",
@@ -688,19 +688,19 @@
     },
     {
       "path": "alteryx-workflows/sample_merge_append_joins/dataflow-manifest.json",
-      "sha256": "3bdedc0e1267862e4d80dfc47b7b8128afa019243ecf6fda77fa57e99eb845db"
+      "sha256": "ae7d00b6eb829f40875239cf819574d37573e5c41a2e4b2f2501ef606b0957d7"
     },
     {
       "path": "alteryx-workflows/sample_merge_append_joins/notebook-content.ipynb",
-      "sha256": "6553ce87a99ada44268135b703bf5c5ec3f1b62660c048f4628a1d993ff3f223"
+      "sha256": "ba173b786134ccac9760cd8e88f17de266b6641114e0a05e455e06fca35e5b2c"
     },
     {
       "path": "alteryx-workflows/sample_merge_append_joins/notebook-create-item.json",
-      "sha256": "4be33c0f5e0129aec83c1c96da3ece769031d37ba9fd9c1b7d050b07043af3d7"
+      "sha256": "5c2767bf7e2865baecdea5412e9c9d8113a2ea3c339a6e89b2902dfddb2a9dd5"
     },
     {
       "path": "alteryx-workflows/sample_merge_append_joins/notebook-manifest.json",
-      "sha256": "0c7cdc05f04599e906a7ae93346eafde0ff5dd4938d47ecd7da91ad98013d46d"
+      "sha256": "bbfc86bd78cff4034e7f9937f1a6d38a568dc774340fef6a7e8fa39b6808824f"
     },
     {
       "path": "alteryx-workflows/sample_merge_append_joins/notebook.platform.json",
@@ -712,11 +712,11 @@
     },
     {
       "path": "alteryx-workflows/sample_merge_append_joins/pipeline-manifest.json",
-      "sha256": "99c43e41ea39a22d05f681193e961a2f6d2f29bba98b905a2bf0f5003514de3e"
+      "sha256": "c08da9b43a1dcf08bbce750db36007435023a9a1158b83e1c35088621b97eb73"
     },
     {
       "path": "alteryx-workflows/sample_merge_append_joins/README.md",
-      "sha256": "c4766e00f25e32df3db7d4fe2c0d482a3f1452d898e5c3191f51d998561c73aa"
+      "sha256": "f47673a4dca88311943aa7ccb9dfd6735f8c49d9ace2567324d9cac52f2689eb"
     },
     {
       "path": "artifact-index-dataflow.json",
@@ -748,7 +748,7 @@
     },
     {
       "path": "informatica-powercenter/wf_orders/dataflow-manifest.json",
-      "sha256": "93c8f6e0cac93ade2e3379ef2a92b22fe5aa9807e4e96bb15e6253e1764fc3e3"
+      "sha256": "d6e8e62343b71e01e64c7cbde1feec92f5d1dd44965a0af94bf127758aec0985"
     },
     {
       "path": "informatica-powercenter/wf_orders/dataflow-mashup.pq",
@@ -764,15 +764,15 @@
     },
     {
       "path": "informatica-powercenter/wf_orders/notebook-content.ipynb",
-      "sha256": "040407faa7d3566085f87279340935c99d87777ab858c003158870fc89bbe366"
+      "sha256": "9641e84b6c8c76142a678720279318cb061872ee9c826f2cbe6c5b9602793ec1"
     },
     {
       "path": "informatica-powercenter/wf_orders/notebook-create-item.json",
-      "sha256": "ef0b13128435077e8b7acabf14dd2421fd90e6d7293582d11a3fa8f5d6c1c734"
+      "sha256": "822e0cb478ee8497f2e4747220e5378945d1a41bd95075fd0c0057e3693aa840"
     },
     {
       "path": "informatica-powercenter/wf_orders/notebook-manifest.json",
-      "sha256": "b471cfbe3ea4b0f00052e9984ffad961b1ac26ffc4c20130edc6f05e6fa9942b"
+      "sha256": "f466656dd45038487352a5ed12b2db7a13c1a03c44cbc21538b44daddadebbee"
     },
     {
       "path": "informatica-powercenter/wf_orders/notebook.platform.json",
@@ -784,23 +784,23 @@
     },
     {
       "path": "informatica-powercenter/wf_orders/pipeline-manifest.json",
-      "sha256": "f8717daf0cde46938332b623523935b75db83b4d0bf2e0c4678d846edb1b67ba"
+      "sha256": "ebf6197d899846413eff7cf28b9b53dda175882abd08e80865044e9b254795bf"
     },
     {
       "path": "informatica-powercenter/wf_orders/README.md",
-      "sha256": "1b2bdb4572f8eba5816b4247eab33b8ab86a35006890101e36145df140881060"
+      "sha256": "850e4c45c488ee9296a4f79164bde0bb39ae2757745985ea370636b0803aa036"
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/dataflow-create-item.json",
-      "sha256": "9603d6062d14daca8455a9eacdad85a5edfc6c2617fb6cbec219c04a0e55fa5b"
+      "sha256": "68a826e6ebee0a3180cfd590785ade2c83e40eb57a9b9e4658de67482a6ea5d5"
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/dataflow-manifest.json",
-      "sha256": "c33a48c199cdadd78ff6b01d431c944f54ca5f32b31c32e47131fe28942b722f"
+      "sha256": "8f119246a975782cc2025feddc117f33278c35b28d92f6e8ac2e9395ccbea64a"
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/dataflow-mashup.pq",
-      "sha256": "081b25ea0dde8e77e3a27143325c41d40b3a82a6649f6bb905b7a5c357581350"
+      "sha256": "75fbdf71baa605e9544717c80a89c7f97376a83393e66bb28f679b67f36d2eee"
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/dataflow-queryMetadata.json",
@@ -812,15 +812,15 @@
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/notebook-content.ipynb",
-      "sha256": "3f29384bef8792ba7c1b32b48d35c79794a9721e024730e21fb38f4bccfa0c90"
+      "sha256": "a44afe7ac9105cc26a5938ae2f5a852abac715244059a89d3386b46f76aca31f"
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/notebook-create-item.json",
-      "sha256": "bfe34e9b93d2ffca3aa813469271bfb130e7104d04ef3a21937cbcf3645d4c39"
+      "sha256": "75c522c8e0369b4532f37fcb1785656687b1f18f9a2797bfcae138a3a2f201c8"
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/notebook-manifest.json",
-      "sha256": "a5f364f4e86288777bc0568dcd7787c4aaaa520e724dcd67fc8ccf03100c526e"
+      "sha256": "b2db608e3f227662c9f132b0073390ee0aec906a9f119682ba3b9aee35ea77a5"
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/notebook.platform.json",
@@ -832,11 +832,11 @@
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/pipeline-manifest.json",
-      "sha256": "3da830c544f404202ee97248fac812f39f282bd6b54878e522704d5221a610ec"
+      "sha256": "a2e47e9f3f9ddf37c7edd06aebbe7c29e308470f46102a8650121fb6ceef5358"
     },
     {
       "path": "informatica-powercenter/wf_STG_Ledger_Validation/README.md",
-      "sha256": "e03365da2ad37b4e503354d7fd03d3f2b8e1b83b789283558974757a56370d67"
+      "sha256": "1295f030070baefee66707a37d1ccddac7a48a39d53b3f84b6d199b31369846b"
     },
     {
       "path": "latest.json",

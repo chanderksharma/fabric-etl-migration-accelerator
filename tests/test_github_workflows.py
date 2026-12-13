@@ -85,6 +85,26 @@ def test_github_deploy_inputs_match_dispatch_contract() -> None:
     assert "cancel-in-progress: false" in content
 
 
+@pytest.mark.parametrize(
+    "workflow_name",
+    [
+        "deploy-fabric-artifacts.yml",
+        "create-fabric-deployment-pipeline.yml",
+        "promote-fabric-alm.yml",
+    ],
+)
+def test_fabric_workflows_inject_client_secret_only_when_allowed(workflow_name: str) -> None:
+    content = (WORKFLOWS_ROOT / workflow_name).read_text(encoding="utf-8")
+    secret_lines = [line.strip() for line in content.splitlines() if "AZURE_CLIENT_SECRET:" in line]
+
+    assert "id-token: write" in content
+    assert secret_lines
+    assert set(secret_lines) == {
+        "AZURE_CLIENT_SECRET: ${{ vars.FABRIC_ALLOW_CLIENT_SECRET == 'true' "
+        "&& secrets.AZURE_CLIENT_SECRET || '' }}"
+    }
+
+
 def test_github_revision_check_blocks_deployment_on_mismatch(tmp_path: Path) -> None:
     executable = shutil.which("pwsh")
     if executable is None:

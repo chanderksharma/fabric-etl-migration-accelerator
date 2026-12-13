@@ -29,6 +29,20 @@
     Fabric AppBackend display name.
 .PARAMETER DeploymentOperatorIds
     Optional comma-separated Rayfin caller IDs authorized for CI dispatch.
+    Sets the DEPLOYMENT_OPERATOR_IDS app secret. When omitted, the secret is
+    left unchanged.
+.PARAMETER AssessmentOperatorIds
+    Optional comma-separated Rayfin caller IDs authorized to upload or import
+    workflows and to start or cancel assessment runs. Sets the
+    ASSESSMENT_OPERATOR_IDS app secret. When omitted, the secret is left
+    unchanged; the app fails closed, so no caller can run assessments until it
+    is set.
+.PARAMETER AssessmentJobHandleKey
+    Optional HMAC key (at least 32 bytes) that signs the caller-bound assessment
+    job handles. Sets the ASSESSMENT_JOB_HANDLE_KEY app secret. Defaults to the
+    ASSESSMENT_JOB_HANDLE_KEY environment variable. When neither is provided,
+    the secret is left unchanged and the app derives a separate key from
+    DEPLOYMENT_CONFIRMATION_KEY.
 .PARAMETER UseAzCli
     Reuses the current Azure CLI session for Fabric discovery.
 .PARAMETER UseBrowserLogin
@@ -37,6 +51,10 @@
     Builds and validates local app assets without calling Fabric or Rayfin.
 .EXAMPLE
     ./scripts/Deploy-FabricApp.ps1 -WorkspaceName fabric-dev -UseAzCli
+.EXAMPLE
+    ./scripts/Deploy-FabricApp.ps1 -WorkspaceName fabric-dev -UseAzCli `
+        -AssessmentOperatorIds '<caller-id-1>,<caller-id-2>' `
+        -DeploymentOperatorIds '<caller-id-1>'
 #>
 
 [CmdletBinding()]
@@ -81,7 +99,13 @@ param(
     [string]$OutputSummaryPath,
 
     [Parameter(Mandatory = $false)]
-    [switch]$DryRun
+    [switch]$DryRun,
+
+    [Parameter(Mandatory = $false)]
+    [string]$AssessmentOperatorIds,
+
+    [Parameter(Mandatory = $false)]
+    [securestring]$AssessmentJobHandleKey
 )
 
 $ErrorActionPreference = 'Stop'
@@ -182,6 +206,18 @@ function Restore-RecordedFabricAppIfRecoverable {
 if ($UseAzCli -and $UseBrowserLogin) {
     throw 'Use either -UseAzCli or -UseBrowserLogin, not both.'
 }
+$JobHandleKey = if ($AssessmentJobHandleKey) {
+    ConvertFrom-SecureString -SecureString $AssessmentJobHandleKey -AsPlainText
+}
+else {
+    [string]$env:ASSESSMENT_JOB_HANDLE_KEY
+}
+if (
+    -not [string]::IsNullOrWhiteSpace($JobHandleKey) -and
+    [Text.Encoding]::UTF8.GetByteCount($JobHandleKey) -lt 32
+) {
+    throw 'ASSESSMENT_JOB_HANDLE_KEY must be at least 32 bytes.'
+}
 foreach ($RequiredPath in @(
     $AppDirectory
     (Join-Path $AppDirectory 'rayfin\functions\host.json')
@@ -254,21 +290,42 @@ else {
         & npx rayfin up --workspace $Workspace.displayName --item-name $AppName --yes
         if ($LASTEXITCODE -ne 0) { throw 'Rayfin deployment failed.' }
 
-        $Workspace.id | & npx rayfin secret set FABRIC_WORKSPACE_ID --stdin
-        $Lakehouse.id | & npx rayfin secret set FABRIC_LAKEHOUSE_ID --stdin
-        $Notebook.id | & npx rayfin secret set FABRIC_NOTEBOOK_ID --stdin
         $ConfirmKey = if ($env:DEPLOYMENT_CONFIRMATION_KEY) {
             $env:DEPLOYMENT_CONFIRMATION_KEY
         }
         else {
             New-RandomSecretHex
         }
-        $ConfirmKey | & npx rayfin secret set DEPLOYMENT_CONFIRMATION_KEY --stdin
-        if (-not [string]::IsNullOrWhiteSpace($DeploymentOperatorIds)) {
-            $DeploymentOperatorIds |
-                & npx rayfin secret set DEPLOYMENT_OPERATOR_IDS --stdin
+        if ([Text.Encoding]::UTF8.GetByteCount($ConfirmKey) -lt 32) {
+            throw 'DEPLOYMENT_CONFIRMATION_KEY must be at least 32 bytes.'
         }
-        if ($LASTEXITCODE -ne 0) { throw 'Fabric App secret configuration failed.' }
+        $Secrets = [ordered]@{
+            FABRIC_WORKSPACE_ID         = $Workspace.id
+            FABRIC_LAKEHOUSE_ID         = $Lakehouse.id
+            FABRIC_NOTEBOOK_ID          = $Notebook.id
+            DEPLOYMENT_CONFIRMATION_KEY = $ConfirmKey
+        }
+        if (-not [string]::IsNullOrWhiteSpace($DeploymentOperatorIds)) {
+            $Secrets['DEPLOYMENT_OPERATOR_IDS'] = $DeploymentOperatorIds
+        }
+        if (-not [string]::IsNullOrWhiteSpace($AssessmentOperatorIds)) {
+            $Secrets['ASSESSMENT_OPERATOR_IDS'] = $AssessmentOperatorIds
+        }
+        else {
+            Write-Warning (
+                '-AssessmentOperatorIds was not provided, so the ASSESSMENT_OPERATOR_IDS ' +
+                'app secret is unchanged. If it was never set, no caller can run assessments.'
+            )
+        }
+        if (-not [string]::IsNullOrWhiteSpace($JobHandleKey)) {
+            $Secrets['ASSESSMENT_JOB_HANDLE_KEY'] = $JobHandleKey
+        }
+        foreach ($SecretName in $Secrets.Keys) {
+            $Secrets[$SecretName] | & npx rayfin secret set $SecretName --stdin
+            if ($LASTEXITCODE -ne 0) {
+                throw "Fabric App secret configuration failed for $SecretName."
+            }
+        }
 
         $RegistryPath = Join-Path $AppDirectory 'rayfin\.deployments.json'
         $Registry = Get-Content -LiteralPath $RegistryPath -Raw | ConvertFrom-Json

@@ -1,4 +1,4 @@
-<div class="drawer-backdrop" onclick="if (event.target === this) closeDrawer();">
+<div class="drawer-backdrop" data-action="close-drawer-backdrop">
   <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Workflow inspection drawer">
     <div class="page-header" style="margin-bottom: 12px;">
       <div>
@@ -10,7 +10,7 @@
           {{ wf.recommended_target | implementation_route }}
         </p>
       </div>
-      <button type="button" class="btn btn-sm" onclick="closeDrawer()">Close ✕</button>
+      <button type="button" class="btn btn-sm" data-action="close-drawer">Close ✕</button>
     </div>
 
     <div class="tabs" role="tablist">
@@ -79,12 +79,12 @@
       </div>
       <div class="dag-toolbar">
         <input id="dag-search-input" type="search" placeholder="Find tool ID, name, or mapping…"
-          onkeydown="if (event.key === 'Enter') { event.preventDefault(); findDagNode(); }" />
-        <button type="button" class="btn btn-sm" onclick="findDagNode()">Find / Next</button>
-        <button type="button" class="btn btn-sm" onclick="dagZoomBy(-0.2)" aria-label="Zoom out">−</button>
-        <button type="button" class="btn btn-sm" onclick="dagZoomBy(0.2)" aria-label="Zoom in">+</button>
-        <button type="button" class="btn btn-sm" onclick="dagZoomReset()">100%</button>
-        <button type="button" class="btn btn-sm" onclick="dagZoomFit()">Fit</button>
+          data-enter-action="find-dag-node" />
+        <button type="button" class="btn btn-sm" data-action="find-dag-node">Find / Next</button>
+        <button type="button" class="btn btn-sm" data-action="dag-zoom-by" data-action-arg="-0.2" aria-label="Zoom out">−</button>
+        <button type="button" class="btn btn-sm" data-action="dag-zoom-by" data-action-arg="0.2" aria-label="Zoom in">+</button>
+        <button type="button" class="btn btn-sm" data-action="dag-zoom-reset">100%</button>
+        <button type="button" class="btn btn-sm" data-action="dag-zoom-fit">Fit</button>
         <span id="dag-zoom-label" style="font-size:12px;color:var(--muted);">100%</span>
         <span id="dag-search-status" style="font-size:12px;color:var(--muted);"></span>
       </div>
@@ -370,7 +370,7 @@
       <button type="button" class="btn btn-primary"
         hx-get="/ui/deployment?run_id={{ run.id }}&workflow={{ wf.path | urlencode }}"
         hx-target="#stage" hx-swap="innerHTML"
-        hx-on::after-request="closeDrawer(); setActiveNav('deployment');">
+        data-after-request-nav="deployment">
         Continue to Fabric Deployment →
       </button>
     </div>

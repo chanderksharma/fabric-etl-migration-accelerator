@@ -139,6 +139,26 @@ class SingleInstanceLock(AbstractContextManager["SingleInstanceLock"]):
             self._stream = None
 
 
+def create_loopback_listener() -> socket.socket:
+    """Bind a listening socket on a random loopback port that no other process can share."""
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if os.name == "nt":
+            # SO_REUSEADDR on Windows lets another process bind the same port and hijack
+            # traffic; SO_EXCLUSIVEADDRUSE forbids that.
+            exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+            if exclusive is not None:
+                listener.setsockopt(socket.SOL_SOCKET, exclusive, 1)
+        else:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(128)
+    except OSError:
+        listener.close()
+        raise
+    return listener
+
+
 class EmbeddedServer(AbstractContextManager["EmbeddedServer"]):
     """Run Uvicorn on a pre-bound random loopback port."""
 
@@ -148,10 +168,7 @@ class EmbeddedServer(AbstractContextManager["EmbeddedServer"]):
         from accelerator.server.api import app
 
         self.token = token
-        self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.socket.bind(("127.0.0.1", 0))
-        self.socket.listen(128)
+        self.socket = create_loopback_listener()
         self.port = int(self.socket.getsockname()[1])
         config = uvicorn.Config(
             app,

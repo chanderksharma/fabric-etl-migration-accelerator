@@ -21,14 +21,39 @@ const projectRoot = process.env.PROJECT_ROOT || import.meta.dirname
 // This is required for fetch/XHR subresources from the embedded app — top-level
 // iframe navigations additionally require launching Chromium with the
 // `--disable-features=...LocalNetworkAccessChecks` flag.
+// Only the Fabric portal and local origins may embed the dev server; any other
+// origin gets no CORS grant instead of having its Origin reflected back.
+export function isAllowedDevOrigin(origin: string | undefined): origin is string {
+  if (!origin) return false;
+  let url: URL;
+  try {
+    url = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (url.origin !== origin) return false;
+  const host = url.hostname.toLowerCase();
+  if (url.protocol === 'https:' && (host === 'fabric.microsoft.com' || host.endsWith('.fabric.microsoft.com'))) {
+    return true;
+  }
+  return (url.protocol === 'http:' || url.protocol === 'https:') &&
+    (host === 'localhost' || host === '127.0.0.1' || host === '[::1]');
+}
+
 const localNetworkAccessPlugin: PluginOption = {
   name: 'local-network-access-headers',
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
       res.setHeader('Access-Control-Allow-Private-Network', 'true');
       if (req.method === 'OPTIONS' && req.headers['access-control-request-private-network']) {
-        const origin = req.headers.origin || '*';
+        const origin = req.headers.origin;
+        if (!isAllowedDevOrigin(origin)) {
+          res.statusCode = 403;
+          res.end();
+          return;
+        }
         res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Credentials', 'true');
         res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');

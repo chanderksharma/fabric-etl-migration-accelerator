@@ -22,7 +22,7 @@
       <label class="intake-method-option">
         <input type="radio" name="intake_method" value="files"
           aria-controls="intake-panel-files"
-          onchange="setIntakeMethod('files')"
+          data-change-action="set-intake-method" data-action-arg="files"
           {% if intake_method == 'files' %}checked{% endif %} />
         <span>
           <strong id="intake-files-label">{{ 'Files or folder' if source_folder_supported else 'Upload file' }}</strong>
@@ -33,7 +33,7 @@
       <label class="intake-method-option">
         <input type="radio" name="intake_method" value="sharepoint"
           aria-controls="intake-panel-sharepoint"
-          onchange="setIntakeMethod('sharepoint')"
+          data-change-action="set-intake-method" data-action-arg="sharepoint"
           {% if intake_method == 'sharepoint' %}checked{% endif %} />
         <span>
           <strong>SharePoint</strong>
@@ -47,7 +47,7 @@
   <div class="form-row intake-shared-fields">
     <div class="field">
       <label for="intake-source-family">Source Family</label>
-      <select id="intake-source-family" onchange="syncIntakeSourceFamily(this.value)">
+      <select id="intake-source-family" data-change-action="sync-source-family">
         {% for option in source_family_options %}
         <option value="{{ option.value }}" data-accept="{{ option.accept }}"
           data-folder-supported="{{ 'true' if option.folder_supported else 'false' }}"
@@ -86,7 +86,7 @@
           <label for="local-path-input">Folder</label>
           <input id="local-path-input" name="path" type="text" placeholder="Choose a folder or enter its location" value="{{ local_path or '' }}" required />
         </div>
-        <button type="button" class="btn" onclick="browseLocalFolder('local-path-input')">Browse Folder…</button>
+        <button type="button" class="btn" data-action="browse-folder" data-action-arg="local-path-input">Browse Folder…</button>
       </div>
       <div class="btn-row">
         <button type="submit" class="btn btn-primary">Preview Folder</button>
@@ -265,7 +265,7 @@
           <td>
             <button type="button" class="btn btn-sm"
               hx-get="/ui/portfolio?run_id={{ r.id }}" hx-target="#stage" hx-swap="innerHTML"
-              onclick="setActiveNav('portfolio')">
+              data-action="set-nav" data-action-arg="portfolio">
               Open
             </button>
           </td>

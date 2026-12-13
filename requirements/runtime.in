@@ -1,0 +1,17 @@
+# Third-party runtime dependencies of the root project and the workspace packages.
+# Keep each line identical to the specifier in the matching pyproject.toml
+# (tests/test_project_configuration.py enforces this). Workspace packages are
+# installed separately with `pip install --no-deps -r requirements-editable.txt`.
+#
+# Regenerate requirements/runtime.txt on Windows with Python 3.12:
+#   pip-compile --no-header --generate-hashes --allow-unsafe --strip-extras --output-file requirements/runtime.txt requirements/runtime.in
+defusedxml>=0.7.1,<1
+fastapi==0.165.0
+jinja2>=3.1,<4
+msal>=1.31,<2
+pydantic>=2.12,<3
+pyjwt[crypto]>=2.10,<3
+python-dotenv>=1.1,<2
+python-multipart>=0.0.20,<1
+typer>=0.20,<1
+uvicorn>=0.38,<1

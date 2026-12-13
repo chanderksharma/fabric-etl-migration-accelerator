@@ -1,0 +1,215 @@
+{
+  "schema_version": 2,
+  "catalog_version": "2026.12.13",
+  "description": "Microsoft Fabric F-SKU capacity catalog: SKU ladder, the single Spark burst rule (ADR-003), Dataflow Gen2 burst parameters, workflow complexity weights, and reference Azure Retail list prices. Source of truth for etl_target_fabric.capacity (including the Databricks source sizing it performs through etl_target_fabric.capacity.sizing) and the app's capacity-catalog.generated.json.",
+  "skus": [
+    {
+      "name": "F2",
+      "capacity_units": 2,
+      "priced": true
+    },
+    {
+      "name": "F4",
+      "capacity_units": 4,
+      "priced": true
+    },
+    {
+      "name": "F8",
+      "capacity_units": 8,
+      "priced": true
+    },
+    {
+      "name": "F16",
+      "capacity_units": 16,
+      "priced": true
+    },
+    {
+      "name": "F32",
+      "capacity_units": 32,
+      "priced": true
+    },
+    {
+      "name": "F64",
+      "capacity_units": 64,
+      "priced": true
+    },
+    {
+      "name": "F128",
+      "capacity_units": 128,
+      "priced": true
+    },
+    {
+      "name": "F256",
+      "capacity_units": 256,
+      "priced": true
+    },
+    {
+      "name": "F512",
+      "capacity_units": 512,
+      "priced": true
+    },
+    {
+      "name": "F1024",
+      "capacity_units": 1024,
+      "priced": true
+    },
+    {
+      "name": "F2048",
+      "capacity_units": 2048,
+      "priced": true
+    },
+    {
+      "name": "F4096",
+      "capacity_units": 4096,
+      "priced": false
+    },
+    {
+      "name": "F8192",
+      "capacity_units": 8192,
+      "priced": false
+    }
+  ],
+  "labels": {
+    "no_demand": "No demand",
+    "overflow": "Multiple capacities (>F8192)"
+  },
+  "spark": {
+    "description": "ADR-003 Spark burst rule, used by every Fabric sizing path. burst_vcores_by_sku is the maximum concurrent Spark vCores each F-SKU allows with burst at base_vcores_per_cu Spark vCores per CU (F2 bursts 5x, F4 and larger 3x); it scales by vcores_per_cu / base_vcores_per_cu. Burst-adjusted base CU = vCores / (vcores_per_cu x burst multiplier of the first SKU whose scaled burst vCores cover the vCores). Non-Spark base CUs add to it and the sum maps onto the CU ladder.",
+    "base_vcores_per_cu": 2,
+    "burst_vcores_by_sku": {
+      "F2": 20,
+      "F4": 24,
+      "F8": 48,
+      "F16": 96,
+      "F32": 192,
+      "F64": 384,
+      "F128": 768,
+      "F256": 1536,
+      "F512": 3072,
+      "F1024": 6144,
+      "F2048": 12288,
+      "F4096": 24576,
+      "F8192": 49152
+    }
+  },
+  "dataflow_gen2": {
+    "description": "Used by etl_target_fabric.capacity.model._dataflow_burst_cu: concurrent Dataflow Gen2 CU rate / engine_burst_factor, floored by the parallel-task cap of the smallest bracket containing the concurrent dataflow count (null = unbounded).",
+    "engine_burst_factor": 12.0,
+    "parallel_task_floors": [
+      {
+        "max_concurrent_dataflows": 96,
+        "floor_cu": 0.0
+      },
+      {
+        "max_concurrent_dataflows": 384,
+        "floor_cu": 64.0
+      },
+      {
+        "max_concurrent_dataflows": null,
+        "floor_cu": 512.0
+      }
+    ]
+  },
+  "complexity_weights": {
+    "alteryx": {
+      "source": 0.9,
+      "folder": 0.9,
+      "dest": 0.07,
+      "report": 0.07,
+      "select": 0.04,
+      "clean": 0.04,
+      "filter": 0.04,
+      "calc": 0.05,
+      "merge": 0.85,
+      "merge3": 0.85,
+      "find": 0.21,
+      "append": 0.08,
+      "group": 0.05,
+      "sort": 0.05,
+      "unique": 0.1,
+      "sample": 0.18,
+      "pivot": 0.08,
+      "unpivot": 0.14,
+      "arrange": 0.14,
+      "macro": 0.45,
+      "spatial": 0.89,
+      "predictive": 1.06,
+      "api": 0.53,
+      "database": 0.07,
+      "other": 0.06
+    },
+    "informatica": {
+      "source": 0.9,
+      "folder": 0.9,
+      "dest": 0.07,
+      "filter": 0.04,
+      "calc": 0.05,
+      "merge": 0.85,
+      "merge3": 0.85,
+      "lookup": 0.65,
+      "group": 0.1,
+      "sort": 0.08,
+      "reshape": 0.12,
+      "update": 0.35,
+      "code": 0.85,
+      "api": 0.53,
+      "database": 0.07,
+      "other": 0.06
+    }
+  },
+  "reference_list_prices": {
+    "description": "Public Azure Retail list monthly Fabric capacity prices (default etl_migration_core AZURE_RETAIL_PRICING_PROFILE). Python sizing prices scenarios through the active PricingDiscountProfile; this table feeds the app and freshness metadata and is checked against the profile by tests/test_capacity_catalog.py.",
+    "source": "Azure Retail Prices API",
+    "region": "westeurope",
+    "currency": "USD",
+    "captured_at": "2026-12-07",
+    "payg_cu_month_usd": 160.6,
+    "one_year_ri_cu_month_usd": 95.5,
+    "monthly_usd_by_sku": {
+      "F2": {
+        "payg": 321.2,
+        "one_year_ri": 191.0
+      },
+      "F4": {
+        "payg": 642.4,
+        "one_year_ri": 382.0
+      },
+      "F8": {
+        "payg": 1284.8,
+        "one_year_ri": 764.0
+      },
+      "F16": {
+        "payg": 2569.6,
+        "one_year_ri": 1528.0
+      },
+      "F32": {
+        "payg": 5139.2,
+        "one_year_ri": 3056.0
+      },
+      "F64": {
+        "payg": 10278.4,
+        "one_year_ri": 6112.0
+      },
+      "F128": {
+        "payg": 20556.8,
+        "one_year_ri": 12224.0
+      },
+      "F256": {
+        "payg": 41113.6,
+        "one_year_ri": 24448.0
+      },
+      "F512": {
+        "payg": 82227.2,
+        "one_year_ri": 48896.0
+      },
+      "F1024": {
+        "payg": 164454.4,
+        "one_year_ri": 97792.0
+      },
+      "F2048": {
+        "payg": 328908.8,
+        "one_year_ri": 195584.0
+      }
+    }
+  }
+}

@@ -14,7 +14,7 @@ def build_notebook_cells(
     candidate: Candidate, display_name: str
 ) -> list[dict[str, object]]:
     """Split generated PySpark source into documented, tagged Fabric notebook cells."""
-    workflow_label = candidate.workflow.replace("`", "\\`")
+    workflow_label = _markdown_code_span(candidate.workflow)
     statements = _python_statement_blocks(candidate.code)
     imports: list[tuple[ast.stmt, str]] = []
     parameters: list[tuple[ast.stmt, str]] = []
@@ -41,9 +41,9 @@ def build_notebook_cells(
         _markdown_cell(
             "\n".join(
                 [
-                    f"# {display_name}",
+                    f"# {_markdown_text(display_name)}",
                     "",
-                    f"Generated from `{workflow_label}` by "
+                    f"Generated from {workflow_label} by "
                     f"compiler {candidate.compiler_version}.",
                     "",
                     "## How to use this notebook",
@@ -159,6 +159,30 @@ def build_notebook_cells(
         )
     )
     return cells
+
+
+_LINE_BREAKS = re.compile(r"[\x00-\x1f\x7f\u2028\u2029]+")
+_MARKDOWN_SPECIAL = re.compile(r"[\\`*\[\]<>&|#~]|(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])")
+
+
+def _markdown_text(value: str) -> str:
+    """Escape untrusted text so it renders literally inside one markdown line.
+
+    Control characters collapse to a space so the value cannot start a new block, and
+    markdown/HTML-significant punctuation is backslash-escaped. Intraword underscores
+    cannot start emphasis, so names such as ``01_clean_orders`` are left unchanged.
+    """
+    return _MARKDOWN_SPECIAL.sub(lambda match: "\\" + match.group(), _LINE_BREAKS.sub(" ", value))
+
+
+def _markdown_code_span(value: str) -> str:
+    """Return a CommonMark code span that cannot be closed early by the value."""
+    text = _LINE_BREAKS.sub(" ", value)
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    if not longest:
+        return f"`{text}`"
+    fence = "`" * (longest + 1)
+    return f"{fence} {text} {fence}"
 
 
 def _python_statement_blocks(code: str) -> list[tuple[ast.stmt, str]]:

@@ -48,9 +48,32 @@ describe("query-cache", () => {
         configureQueryCache({
             enabled: true,
             maxEntries: 256,
+            ttlMs: 30 * 60 * 1000,
             isCacheableError: undefined,
         });
         clearCachedQueries();
+    });
+
+    it("re-executes a query once its cached result outlives the TTL", async () => {
+        vi.useFakeTimers();
+        try {
+            configureQueryCache({ ttlMs: 1_000 });
+            const execute = vi.fn().mockResolvedValue(success);
+
+            await run({ execute });
+            vi.advanceTimersByTime(999);
+            expect((await run({ execute })).fromCache).toBe(true);
+
+            vi.advanceTimersByTime(1);
+            const expired = await run({ execute });
+
+            expect(execute).toHaveBeenCalledTimes(2);
+            expect(expired.fromCache).toBe(false);
+            expect(getQueryCacheSize()).toBe(1);
+            expect(() => configureQueryCache({ ttlMs: 0 })).toThrow(RangeError);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("executes on a miss and reports the result as fresh", async () => {
@@ -597,7 +620,11 @@ describe("query-cache", () => {
     });
 
     it("reports the effective configuration and defaults to a 256 entry cache", () => {
-        expect(getQueryCacheConfig()).toMatchObject({ enabled: true, maxEntries: 256 });
+        expect(getQueryCacheConfig()).toMatchObject({
+            enabled: true,
+            maxEntries: 256,
+            ttlMs: 30 * 60 * 1000,
+        });
         expect(getQueryCacheConfig().isCacheableError({ category: "query", message: "Invalid DAX" })).toBe(
             true,
         );

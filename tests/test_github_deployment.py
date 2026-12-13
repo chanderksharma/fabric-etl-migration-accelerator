@@ -8,6 +8,7 @@ import pytest
 from accelerator.delivery.github import (
     APPROVED_WORKFLOW_PATH,
     DeploymentTarget,
+    GitHubConfigurationError,
     GitHubDeploymentError,
     GitHubDeploymentSelection,
     GitHubDeploymentService,
@@ -144,10 +145,25 @@ def test_rejects_repository_outside_allowlist() -> None:
 
 def test_uses_explicit_local_github_cli_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GITHUB_AUTH_MODE", "gh-cli")
+    monkeypatch.setenv("GITHUB_ALLOWED_REPOSITORIES", "Owner/Repository, other/repo")
     response = subprocess.CompletedProcess(
         ["gh"], 0, stdout="local-token\n", stderr=""
     )
     monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: response)
     service = GitHubDeploymentService.from_environment()
     assert service.user_token == "local-token"
-    assert service.allowed_repositories is None
+    assert service.allowed_repositories == {"owner/repository", "other/repo"}
+
+
+def test_github_cli_mode_requires_repository_allowlist(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GITHUB_AUTH_MODE", "gh-cli")
+    monkeypatch.delenv("GITHUB_ALLOWED_REPOSITORIES", raising=False)
+
+    def fail_run(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("gh must not be invoked without an allowlist")
+
+    monkeypatch.setattr(subprocess, "run", fail_run)
+    with pytest.raises(GitHubConfigurationError, match="GITHUB_ALLOWED_REPOSITORIES"):
+        GitHubDeploymentService.from_environment()

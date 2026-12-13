@@ -1,0 +1,2205 @@
+{
+ "dialect": "alteryx",
+ "description": "Expressions and the Fabric translation recorded from the pre-WS1d regex ladder (dataflow = Power Query M, notebook = PySpark). tests/test_expression_corpus.py asserts the current translation matches.",
+ "entries": [
+  {
+   "expression": "",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\"\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"\"",
+    "notebook": "F.lit(\"\")"
+   }
+  },
+  {
+   "expression": "\"Above\"",
+   "sources": [
+    "workflow:alteryx-workflows/07_high_target_variance.yxmd"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Above\"",
+    "notebook": "F.lit(\"Above\")"
+   }
+  },
+  {
+   "expression": "\"Below\"",
+   "sources": [
+    "workflow:alteryx-workflows/07_high_target_variance.yxmd"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Below\"",
+    "notebook": "F.lit(\"Below\")"
+   }
+  },
+  {
+   "expression": "\"Caf\u00e9\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Caf\u00e9\"",
+    "notebook": "F.lit(\"Caf\\u00e9\")"
+   }
+  },
+  {
+   "expression": "\"Hello\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Hello\"",
+    "notebook": "F.lit(\"Hello\")"
+   }
+  },
+  {
+   "expression": "\"Invalid\"",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Invalid\"",
+    "notebook": "F.lit(\"Invalid\")"
+   }
+  },
+  {
+   "expression": "\"Met\"",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Met\"",
+    "notebook": "F.lit(\"Met\")"
+   }
+  },
+  {
+   "expression": "\"Missed\"",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Missed\"",
+    "notebook": "F.lit(\"Missed\")"
+   }
+  },
+  {
+   "expression": "\"Valid\"",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Valid\"",
+    "notebook": "F.lit(\"Valid\")"
+   }
+  },
+  {
+   "expression": "\"a b\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"a b\"",
+    "notebook": "F.lit(\"a b\")"
+   }
+  },
+  {
+   "expression": "\"a\\\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"a\\\"",
+    "notebook": "F.lit(\"a\\\\\")"
+   }
+  },
+  {
+   "expression": "\"a\\\"b\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"a\"\"b\"",
+    "notebook": "F.lit(\"a\\\"b\")"
+   }
+  },
+  {
+   "expression": "\"a\\\\b\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"a\\\\b\"",
+    "notebook": "F.lit(\"a\\\\\\\\b\")"
+   }
+  },
+  {
+   "expression": "\"line\nbreak\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\"x\" ",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"x\"",
+    "notebook": "F.lit(\"x\")"
+   }
+  },
+  {
+   "expression": "&#32;\"x\"",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"x\"",
+    "notebook": "F.lit(\"x\")"
+   }
+  },
+  {
+   "expression": "&amp;amp;quot;Triple&amp;amp;quot;",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"Triple\"",
+    "notebook": "F.lit(\"Triple\")"
+   }
+  },
+  {
+   "expression": "&amp;quot;Double&amp;quot;",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Double\"",
+    "notebook": "F.lit(\"Double\")"
+   }
+  },
+  {
+   "expression": "&quot;Encoded&quot;",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Encoded\"",
+    "notebook": "F.lit(\"Encoded\")"
+   }
+  },
+  {
+   "expression": "&quot;Online&quot;",
+   "sources": [
+    "workflow:alteryx-workflows/06_high_channel_crosstab.yxmd"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Online\"",
+    "notebook": "F.lit(\"Online\")"
+   }
+  },
+  {
+   "expression": "&quot;Other&quot;",
+   "sources": [
+    "workflow:alteryx-workflows/06_high_channel_crosstab.yxmd"
+   ],
+   "ladder_branch": "literal",
+   "expected": {
+    "dataflow": "\"Other\"",
+    "notebook": "F.lit(\"Other\")"
+   }
+  },
+  {
+   "expression": "'single'",
+   "sources": [
+    "special-case:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"single\"",
+    "notebook": "F.lit(\"single\")"
+   }
+  },
+  {
+   "expression": "(5)",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "5",
+    "notebook": "F.lit(5)"
+   }
+  },
+  {
+   "expression": "(IIF([A] > 1, \"x\", \"y\"))",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (Record.Field(_, \"A\") > 1) then \"x\" else \"y\")",
+    "notebook": "F.when(((F.col(\"A\")) > (F.lit(1))), F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "(Uppercase([Region]))",
+   "sources": [
+    "special-case:uppercase"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"Region\")))",
+    "notebook": "F.upper(F.col(\"Region\"))"
+   }
+  },
+  {
+   "expression": "([A] * [B])",
+   "sources": [
+    "special-case:field_arithmetic"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"A\") * Record.Field(_, \"B\"))",
+    "notebook": "((F.col(\"A\")) * (F.col(\"B\")))"
+   }
+  },
+  {
+   "expression": "([A] + \"-\" + [B]) + \"-\" + [C]",
+   "sources": [
+    "special-case:concatenation"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From((Text.From((Text.From((Text.From(Record.Field(_, \"A\")) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"B\")))) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"C\")))",
+    "notebook": "F.concat((F.concat((F.concat((F.concat(F.col(\"A\").cast('string'), F.lit(\"-\").cast('string'))).cast('string'), (F.col(\"B\")).cast('string'))).cast('string'), (F.lit(\"-\")).cast('string'))).cast('string'), (F.col(\"C\")).cast('string'))"
+   }
+  },
+  {
+   "expression": "- 5",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "-5",
+    "notebook": "F.lit(-5)"
+   }
+  },
+  {
+   "expression": "-(5)",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "-5",
+    "notebook": "F.lit(-5)"
+   }
+  },
+  {
+   "expression": "-0.50",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "-0.50",
+    "notebook": "F.lit(-0.50)"
+   }
+  },
+  {
+   "expression": "-7",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "-7",
+    "notebook": "F.lit(-7)"
+   }
+  },
+  {
+   "expression": "0",
+   "sources": [
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd",
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "0",
+    "notebook": "F.lit(0)"
+   }
+  },
+  {
+   "expression": "007",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "007",
+    "notebook": "F.lit(007)"
+   }
+  },
+  {
+   "expression": "1.",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "1.50",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "1.50",
+    "notebook": "F.lit(1.50)"
+   }
+  },
+  {
+   "expression": "3.14",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "3.14",
+    "notebook": "F.lit(3.14)"
+   }
+  },
+  {
+   "expression": "42",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "42",
+    "notebook": "F.lit(42)"
+   }
+  },
+  {
+   "expression": "ABS([A]) + ROUND([B], 2)",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Number.Abs(Record.Field(_, \"A\")) + Number.Round(Record.Field(_, \"B\"), 2))",
+    "notebook": "((F.abs(F.col(\"A\"))) + (F.round(F.col(\"B\"), 2)))"
+   }
+  },
+  {
+   "expression": "Amount > 5",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"Amount\") > 5)",
+    "notebook": "((F.col(\"Amount\")) > (F.lit(5)))"
+   }
+  },
+  {
+   "expression": "COALESCE(Lowercase([CleanCode]), \"none\")",
+   "sources": [
+    "special-case:ast_fallback",
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.Lower(Text.From(Record.Field(_, \"CleanCode\"))) ?? \"none\")",
+    "notebook": "F.coalesce(F.lower(F.col(\"CleanCode\")), F.lit(\"none\"))"
+   }
+  },
+  {
+   "expression": "COALESCE([A], [B], \"default\")",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"A\") ?? (Record.Field(_, \"B\") ?? \"default\"))",
+    "notebook": "F.coalesce(F.col(\"A\"), F.col(\"B\"), F.lit(\"default\"))"
+   }
+  },
+  {
+   "expression": "EvalDangerous([X])",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF ([A] > 5, \"High\", \"Low\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (Record.Field(_, \"A\") > 5) then \"High\" else \"Low\")",
+    "notebook": "F.when(((F.col(\"A\")) > (F.lit(5))), F.lit(\"High\")).otherwise(F.lit(\"Low\"))"
+   }
+  },
+  {
+   "expression": "IIF( [A] > 1 , \"x\" , \"y\" )",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 1 then \"x\" else \"y\"",
+    "notebook": "F.when(F.col(\"A\") > 1, F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF(\"x\", \"y\", \"z\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if \"x\" then \"y\" else \"z\"",
+    "notebook": "F.when(F.lit(\"x\"), F.lit(\"y\")).otherwise(F.lit(\"z\"))"
+   }
+  },
+  {
+   "expression": "IIF(1, 2, 3)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if 1 then 2 else 3",
+    "notebook": "F.when(F.lit(1), F.lit(2)).otherwise(F.lit(3))"
+   }
+  },
+  {
+   "expression": "IIF(IsNull([AmountNum]) OR [AmountNum] &lt; 0, &quot;Invalid&quot;, &quot;Valid&quot;)",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"AmountNum\") = null or (Record.Field(_, \"AmountNum\") < 0) then \"Invalid\" else \"Valid\"",
+    "notebook": "F.when(F.col(\"AmountNum\").isNull() | (F.col(\"AmountNum\") < 0), F.lit(\"Invalid\")).otherwise(F.lit(\"Valid\"))"
+   }
+  },
+  {
+   "expression": "IIF(IsNull([Amount]), 0, ToNumber([Amount]) * 2)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if (Record.Field(_, \"Amount\") = null) then 0 else Number.From(Record.Field(_, \"Amount\")) * 2",
+    "notebook": "F.when((F.col(\"Amount\")).isNull(), F.lit(0)).otherwise(F.col(\"Amount\").cast('double') * 2)"
+   }
+  },
+  {
+   "expression": "IIF(Uppercase([A]) = \"X\", 1, 0)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if (Text.Upper(Text.From(Record.Field(_, \"A\"))) = \"X\") then 1 else 0",
+    "notebook": "F.when(((F.upper(F.col(\"A\"))) == (F.lit(\"X\"))), F.lit(1)).otherwise(F.lit(0))"
+   }
+  },
+  {
+   "expression": "IIF([A\"B] > 1, \"x\", \"y\")",
+   "sources": [
+    "special-case:conditional"
+   ],
+   "ladder_branch": "conditional",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\"\"B\") > 1 then \"x\" else \"y\"",
+    "notebook": "F.when(F.col(\"A\\\"B\") > 1, F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A(B] >= 1, \"x\", \"y\")",
+   "sources": [
+    "special-case:conditional"
+   ],
+   "ladder_branch": "conditional",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A(B\") >= 1 then \"x\" else \"y\"",
+    "notebook": "F.when(F.col(\"A(B\") >= 1, F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A,B] = \"x\", \"y\", \"z\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (Record.Field(_, \"A,B\") = \"x\") then \"y\" else \"z\")",
+    "notebook": "F.when(((F.col(\"A,B\")) == (F.lit(\"x\"))), F.lit(\"y\")).otherwise(F.lit(\"z\"))"
+   }
+  },
+  {
+   "expression": "IIF([A,B] > 5 , \"x\", \"y\")",
+   "sources": [
+    "special-case:conditional"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (Record.Field(_, \"A,B\") > 5) then \"x\" else \"y\")",
+    "notebook": "F.when(((F.col(\"A,B\")) > (F.lit(5))), F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A,B] > 5, \"x\", \"y\")",
+   "sources": [
+    "special-case:conditional"
+   ],
+   "ladder_branch": "conditional",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A,B\") > 5 then \"x\" else \"y\"",
+    "notebook": "F.when(F.col(\"A,B\") > 5, F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A,B] > 5,\"x\",\"y\")",
+   "sources": [
+    "special-case:conditional"
+   ],
+   "ladder_branch": "conditional",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A,B\") > 5 then \"x\" else \"y\"",
+    "notebook": "F.when(F.col(\"A,B\") > 5, F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] &amp;gt; 1, &amp;quot;x&amp;quot;, &amp;quot;y&amp;quot;)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 1 then \"x\" else \"y\"",
+    "notebook": "F.when(F.col(\"A\") > 1, F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] &gt; 1, &quot;x&quot;, &quot;y&quot;)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 1 then \"x\" else \"y\"",
+    "notebook": "F.when(F.col(\"A\") > 1, F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] = \"x\", \"y\", \"z\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") = \"x\" then \"y\" else \"z\"",
+    "notebook": "F.when(F.col(\"A\") == \"x\", F.lit(\"y\")).otherwise(F.lit(\"z\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] = \"x\", 1, IIF([A] = \"y\", 2, 3))",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") = \"x\" then 1 else if Record.Field(_, \"A\") = \"y\" then 2 else 3",
+    "notebook": "F.when(F.col(\"A\") == \"x\", F.lit(1)).otherwise(F.when(F.col(\"A\") == \"y\", F.lit(2)).otherwise(F.lit(3)))"
+   }
+  },
+  {
+   "expression": "IIF([A] = \"x\", 1, iif([A] = \"y\", 2, IIF([A] = \"z\", 3, 4)))",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") = \"x\" then 1 else if Record.Field(_, \"A\") = \"y\" then 2 else if Record.Field(_, \"A\") = \"z\" then 3 else 4",
+    "notebook": "F.when(F.col(\"A\") == \"x\", F.lit(1)).otherwise(F.when(F.col(\"A\") == \"y\", F.lit(2)).otherwise(F.when(F.col(\"A\") == \"z\", F.lit(3)).otherwise(F.lit(4))))"
+   }
+  },
+  {
+   "expression": "IIF([A] = 'x,y', \"1\", \"2\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (Record.Field(_, \"A\") = \"x,y\") then \"1\" else \"2\")",
+    "notebook": "F.when(((F.col(\"A\")) == (F.lit(\"x,y\"))), F.lit(\"1\")).otherwise(F.lit(\"2\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 1 AND [B] < 2, \"x\", \"y\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if ((Record.Field(_, \"A\") > 1) and (Record.Field(_, \"B\") < 2)) then \"x\" else \"y\"",
+    "notebook": "F.when(((((F.col(\"A\")) > (F.lit(1)))) & (((F.col(\"B\")) < (F.lit(2))))), F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, \"&amp;lt;\", \"y\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 1 then \"<\" else \"y\"",
+    "notebook": "F.when(F.col(\"A\") > 1, F.lit(\"<\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, \"a\\\", \"b\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 1 then \"a\\\" else \"b\"",
+    "notebook": "F.when(F.col(\"A\") > 1, F.lit(\"a\\\\\")).otherwise(F.lit(\"b\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, \"a\\\\b\", \"y\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 1 then \"a\\\\b\" else \"y\"",
+    "notebook": "F.when(F.col(\"A\") > 1, F.lit(\"a\\\\\\\\b\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, \"x\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, \"x\", \"a\\\"b\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 1 then \"x\" else \"a\"\"b\"",
+    "notebook": "F.when(F.col(\"A\") > 1, F.lit(\"x\")).otherwise(F.lit(\"a\\\"b\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, \"x\", \"y\") + \"z\"",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From((if (Record.Field(_, \"A\") > 1) then \"x\" else \"y\")) & Text.From(\"z\"))",
+    "notebook": "F.concat((F.when(((F.col(\"A\")) > (F.lit(1))), F.lit(\"x\")).otherwise(F.lit(\"y\"))).cast('string'), (F.lit(\"z\")).cast('string'))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, \"x\", \"y\") + IIF([B] > 1, \"x\", \"y\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From((if (Record.Field(_, \"A\") > 1) then \"x\" else \"y\")) & Text.From((if (Record.Field(_, \"B\") > 1) then \"x\" else \"y\")))",
+    "notebook": "F.concat((F.when(((F.col(\"A\")) > (F.lit(1))), F.lit(\"x\")).otherwise(F.lit(\"y\"))).cast('string'), (F.when(((F.col(\"B\")) > (F.lit(1))), F.lit(\"x\")).otherwise(F.lit(\"y\"))).cast('string'))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, \"x\", EvalDangerous([B]))",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF([A] > 1, [a] + \"-\" + [b] + \"_\" + [c], \"z\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (Record.Field(_, \"A\") > 1) then (Text.From((Text.From((Text.From((Text.From(Record.Field(_, \"a\")) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"b\")))) & Text.From(\"_\"))) & Text.From(Record.Field(_, \"c\"))) else \"z\")",
+    "notebook": "F.when(((F.col(\"A\")) > (F.lit(1))), F.concat((F.concat((F.concat((F.concat(F.col(\"a\").cast('string'), F.lit(\"-\").cast('string'))).cast('string'), (F.col(\"b\")).cast('string'))).cast('string'), (F.lit(\"_\")).cast('string'))).cast('string'), (F.col(\"c\")).cast('string'))).otherwise(F.lit(\"z\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 5, \"High\", \"Low\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 5 then \"High\" else \"Low\"",
+    "notebook": "F.when(F.col(\"A\") > 5, F.lit(\"High\")).otherwise(F.lit(\"Low\"))"
+   }
+  },
+  {
+   "expression": "IIF([A] > 5, [B], 0)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 5 then Record.Field(_, \"B\") else 0",
+    "notebook": "F.when(F.col(\"A\") > 5, F.col(\"B\")).otherwise(F.lit(0))"
+   }
+  },
+  {
+   "expression": "IIF([Gap] &gt;= 0, &quot;Met&quot;, &quot;Missed&quot;)",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"Gap\") >= 0 then \"Met\" else \"Missed\"",
+    "notebook": "F.when(F.col(\"Gap\") >= 0, F.lit(\"Met\")).otherwise(F.lit(\"Missed\"))"
+   }
+  },
+  {
+   "expression": "IIF([Tier] = \"Silver\", [AmountNum] * 0.02, 0)",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"Tier\") = \"Silver\" then Record.Field(_, \"AmountNum\") * 0.02 else 0",
+    "notebook": "F.when(F.col(\"Tier\") == \"Silver\", F.col(\"AmountNum\") * 0.02).otherwise(F.lit(0))"
+   }
+  },
+  {
+   "expression": "IIF([Tier] = &quot;Gold&quot;, [AmountNum] * 0.05, IIF([Tier] = &quot;Silver&quot;, [AmountNum] * 0.02, 0))",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"Tier\") = \"Gold\" then Record.Field(_, \"AmountNum\") * 0.05 else if Record.Field(_, \"Tier\") = \"Silver\" then Record.Field(_, \"AmountNum\") * 0.02 else 0",
+    "notebook": "F.when(F.col(\"Tier\") == \"Gold\", F.col(\"AmountNum\") * 0.05).otherwise(F.when(F.col(\"Tier\") == \"Silver\", F.col(\"AmountNum\") * 0.02).otherwise(F.lit(0)))"
+   }
+  },
+  {
+   "expression": "IIF([UnitsNum] = 0, 0, [AmountNum] / [UnitsNum])",
+   "sources": [
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"UnitsNum\") = 0 then 0 else Record.Field(_, \"AmountNum\") / Record.Field(_, \"UnitsNum\")",
+    "notebook": "F.when(F.col(\"UnitsNum\") == 0, F.lit(0)).otherwise(F.col(\"AmountNum\") / F.col(\"UnitsNum\"))"
+   }
+  },
+  {
+   "expression": "IIF([Variance] &gt;= 0, &quot;Above&quot;, &quot;Below&quot;)",
+   "sources": [
+    "workflow:alteryx-workflows/07_high_target_variance.yxmd"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"Variance\") >= 0 then \"Above\" else \"Below\"",
+    "notebook": "F.when(F.col(\"Variance\") >= 0, F.lit(\"Above\")).otherwise(F.lit(\"Below\"))"
+   }
+  },
+  {
+   "expression": "IIF([wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww] > 5, \"x\", \"y\")",
+   "sources": [
+    "special-case:conditional"
+   ],
+   "ladder_branch": "conditional",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IsNull( [A] ) OR [B] > 1",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"A\") = null) or (Record.Field(_, \"B\") > 1))",
+    "notebook": "(((F.col(\"A\")).isNull()) | (((F.col(\"B\")) > (F.lit(1)))))"
+   }
+  },
+  {
+   "expression": "IsNull([A b]) OR [B] = 'x'",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A b\") = null or ((Record.Field(_, \"B\") = \"x\"))",
+    "notebook": "F.col(\"A b\").isNull() | (((F.col(\"B\")) == (F.lit(\"x\"))))"
+   }
+  },
+  {
+   "expression": "IsNull([A])\nOR\n[B] > 1",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or (Record.Field(_, \"B\") > 1)",
+    "notebook": "F.col(\"A\").isNull() | (F.col(\"B\") > 1)"
+   }
+  },
+  {
+   "expression": "IsNull([A])  OR  [B] > 1",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or (Record.Field(_, \"B\") > 1)",
+    "notebook": "F.col(\"A\").isNull() | (F.col(\"B\") > 1)"
+   }
+  },
+  {
+   "expression": "IsNull([A]) AND [B] > 1",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"A\") = null) and (Record.Field(_, \"B\") > 1))",
+    "notebook": "(((F.col(\"A\")).isNull()) & (((F.col(\"B\")) > (F.lit(1)))))"
+   }
+  },
+  {
+   "expression": "IsNull([A]) OR ([B] > 1)",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or ((Record.Field(_, \"B\") > 1))",
+    "notebook": "F.col(\"A\").isNull() | (((F.col(\"B\")) > (F.lit(1))))"
+   }
+  },
+  {
+   "expression": "IsNull([A]) OR EvalDangerous([B])",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IsNull([A]) OR IsNull([B]) OR [C] > 1",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or (Record.Field(_, \"B\") = null or (Record.Field(_, \"C\") > 1))",
+    "notebook": "F.col(\"A\").isNull() | (F.col(\"B\").isNull() | (F.col(\"C\") > 1))"
+   }
+  },
+  {
+   "expression": "IsNull([A]) OR NOT [B]",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or ((not (Record.Field(_, \"B\"))))",
+    "notebook": "F.col(\"A\").isNull() | ((~(F.col(\"B\"))))"
+   }
+  },
+  {
+   "expression": "IsNull([A]) OR [B]",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or (Record.Field(_, \"B\"))",
+    "notebook": "F.col(\"A\").isNull() | (F.col(\"B\"))"
+   }
+  },
+  {
+   "expression": "IsNull([A]) OR [B] >\n1",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"A\") = null) or (Record.Field(_, \"B\") > 1))",
+    "notebook": "(((F.col(\"A\")).isNull()) | (((F.col(\"B\")) > (F.lit(1)))))"
+   }
+  },
+  {
+   "expression": "IsNull([A]) OR [B] > 1 AND [C] < 2",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or (((Record.Field(_, \"B\") > 1) and (Record.Field(_, \"C\") < 2)))",
+    "notebook": "F.col(\"A\").isNull() | (((((F.col(\"B\")) > (F.lit(1)))) & (((F.col(\"C\")) < (F.lit(2))))))"
+   }
+  },
+  {
+   "expression": "IsNull([A]) OR [B] > 1 OR IsNull([C])",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or (((Record.Field(_, \"B\") > 1) or (Record.Field(_, \"C\") = null)))",
+    "notebook": "F.col(\"A\").isNull() | (((((F.col(\"B\")) > (F.lit(1)))) | ((F.col(\"C\")).isNull())))"
+   }
+  },
+  {
+   "expression": "IsNull([A])OR [B] > 1",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"A\") = null) or (Record.Field(_, \"B\") > 1))",
+    "notebook": "(((F.col(\"A\")).isNull()) | (((F.col(\"B\")) > (F.lit(1)))))"
+   }
+  },
+  {
+   "expression": "IsNull([AmountNum]) OR [AmountNum] < 0",
+   "sources": [
+    "special-case:null_or",
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") = null or (Record.Field(_, \"AmountNum\") < 0)",
+    "notebook": "F.col(\"AmountNum\").isNull() | (F.col(\"AmountNum\") < 0)"
+   }
+  },
+  {
+   "expression": "LEN([A]) > 3",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.Length(Text.From(Record.Field(_, \"A\"))) > 3)",
+    "notebook": "((F.length(F.col(\"A\"))) > (F.lit(3)))"
+   }
+  },
+  {
+   "expression": "NOT [A]",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not (Record.Field(_, \"A\")))",
+    "notebook": "(~(F.col(\"A\")))"
+   }
+  },
+  {
+   "expression": "NULL",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "null",
+    "notebook": "F.lit(None)"
+   }
+  },
+  {
+   "expression": "RunCommand('unsafe')",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "TRUE",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "true",
+    "notebook": "F.lit(True)"
+   }
+  },
+  {
+   "expression": "ToNumber( [A] ) + ToNumber([B])",
+   "sources": [
+    "special-case:converted_arithmetic"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Number.From(Record.Field(_, \"A\")) + Number.From(Record.Field(_, \"B\")))",
+    "notebook": "(((F.col(\"A\")).cast('double')) + ((F.col(\"B\")).cast('double')))"
+   }
+  },
+  {
+   "expression": "ToNumber([A]",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\"))",
+    "notebook": "F.col(\"A\").cast('double')"
+   }
+  },
+  {
+   "expression": "ToNumber([A])",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\"))",
+    "notebook": "F.col(\"A\").cast('double')"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) != 3",
+   "sources": [
+    "special-case:converted_comparison"
+   ],
+   "ladder_branch": "converted_comparison",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) <> 3",
+    "notebook": "F.col(\"A\").cast('double') != 3"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) * 1.08",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) * 1.08",
+    "notebook": "F.col(\"A\").cast('double') * 1.08"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) - ToNumber([B])",
+   "sources": [
+    "special-case:converted_arithmetic"
+   ],
+   "ladder_branch": "converted_arithmetic",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) - Number.From(Record.Field(_, \"B\"))",
+    "notebook": "F.col(\"A\").cast('double') - F.col(\"B\").cast('double')"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) / ToNumber([B])",
+   "sources": [
+    "special-case:converted_arithmetic"
+   ],
+   "ladder_branch": "converted_arithmetic",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) / Number.From(Record.Field(_, \"B\"))",
+    "notebook": "F.col(\"A\").cast('double') / F.col(\"B\").cast('double')"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) / ToNumber([B]) * 2",
+   "sources": [
+    "special-case:converted_arithmetic"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Number.From(Record.Field(_, \"A\")) / Number.From(Record.Field(_, \"B\"))) * 2)",
+    "notebook": "(((((F.col(\"A\")).cast('double')) / ((F.col(\"B\")).cast('double')))) * (F.lit(2)))"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) <= -1.5",
+   "sources": [
+    "special-case:converted_comparison"
+   ],
+   "ladder_branch": "converted_comparison",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) <= -1.5",
+    "notebook": "F.col(\"A\").cast('double') <= -1.5"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) <> 3",
+   "sources": [
+    "special-case:converted_comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Number.From(Record.Field(_, \"A\")) <> 3)",
+    "notebook": "(((F.col(\"A\")).cast('double')) != (F.lit(3)))"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) = \"x\"",
+   "sources": [
+    "special-case:converted_comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Number.From(Record.Field(_, \"A\")) = \"x\")",
+    "notebook": "(((F.col(\"A\")).cast('double')) == (F.lit(\"x\")))"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) = 10",
+   "sources": [
+    "special-case:converted_comparison"
+   ],
+   "ladder_branch": "converted_comparison",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) = 10",
+    "notebook": "F.col(\"A\").cast('double') == 10"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) > - 1",
+   "sources": [
+    "special-case:converted_comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Number.From(Record.Field(_, \"A\")) > -1)",
+    "notebook": "(((F.col(\"A\")).cast('double')) > (F.lit(-1)))"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) > 0",
+   "sources": [
+    "special-case:converted_comparison"
+   ],
+   "ladder_branch": "converted_comparison",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) > 0",
+    "notebook": "F.col(\"A\").cast('double') > 0"
+   }
+  },
+  {
+   "expression": "ToNumber([A]) > 007",
+   "sources": [
+    "special-case:converted_comparison"
+   ],
+   "ladder_branch": "converted_comparison",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) > 007",
+    "notebook": "F.col(\"A\").cast('double') > 007"
+   }
+  },
+  {
+   "expression": "ToNumber([Amount])",
+   "sources": [
+    "workflow:alteryx-workflows/01_low_clean_orders.yxmd",
+    "workflow:alteryx-workflows/03_low_unique_customers.yxmd",
+    "workflow:alteryx-workflows/05_high_spend_by_tier.yxmd",
+    "workflow:alteryx-workflows/06_high_channel_crosstab.yxmd",
+    "workflow:alteryx-workflows/07_high_target_variance.yxmd",
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd",
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd",
+    "workflow:alteryx-workflows/11_multi_container_reconciliation.yxmd",
+    "workflow:alteryx-workflows/sample_container_sequence.yxmd",
+    "workflow:alteryx-workflows/sample_merge_append_joins.yxmd"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"Amount\"))",
+    "notebook": "F.col(\"Amount\").cast('double')"
+   }
+  },
+  {
+   "expression": "ToNumber([Amount]) * 1.08",
+   "sources": [
+    "workflow:alteryx-workflows/02_low_west_sample.yxmd"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"Amount\")) * 1.08",
+    "notebook": "F.col(\"Amount\").cast('double') * 1.08"
+   }
+  },
+  {
+   "expression": "ToNumber([Amount]) > 0",
+   "sources": [
+    "workflow:alteryx-workflows/sample_merge_append_joins.yxmd"
+   ],
+   "ladder_branch": "converted_comparison",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"Amount\")) > 0",
+    "notebook": "F.col(\"Amount\").cast('double') > 0"
+   }
+  },
+  {
+   "expression": "ToNumber([Left_Amount]) - ToNumber([Right_Amount])",
+   "sources": [
+    "workflow:alteryx-workflows/09_very_high_batch_reconcile.yxmd"
+   ],
+   "ladder_branch": "converted_arithmetic",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"Left_Amount\")) - Number.From(Record.Field(_, \"Right_Amount\"))",
+    "notebook": "F.col(\"Left_Amount\").cast('double') - F.col(\"Right_Amount\").cast('double')"
+   }
+  },
+  {
+   "expression": "ToNumber([TargetAmount])",
+   "sources": [
+    "workflow:alteryx-workflows/07_high_target_variance.yxmd",
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd",
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"TargetAmount\"))",
+    "notebook": "F.col(\"TargetAmount\").cast('double')"
+   }
+  },
+  {
+   "expression": "ToNumber([Units])",
+   "sources": [
+    "workflow:alteryx-workflows/05_high_spend_by_tier.yxmd",
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd",
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd",
+    "workflow:alteryx-workflows/sample_container_sequence.yxmd",
+    "workflow:alteryx-workflows/sample_merge_append_joins.yxmd"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"Units\"))",
+    "notebook": "F.col(\"Units\").cast('double')"
+   }
+  },
+  {
+   "expression": "Trim([A])",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.Trim(Text.From(Record.Field(_, \"A\")))",
+    "notebook": "F.trim(F.col(\"A\"))"
+   }
+  },
+  {
+   "expression": "UPPERCASE([Region])",
+   "sources": [
+    "special-case:uppercase"
+   ],
+   "ladder_branch": "uppercase",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"Region\")))",
+    "notebook": "F.upper(F.col(\"Region\"))"
+   }
+  },
+  {
+   "expression": "Upper([Region])",
+   "sources": [
+    "special-case:uppercase"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"Region\")))",
+    "notebook": "F.upper(F.col(\"Region\"))"
+   }
+  },
+  {
+   "expression": "Uppercase( [Region] )",
+   "sources": [
+    "special-case:uppercase"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"Region\")))",
+    "notebook": "F.upper(F.col(\"Region\"))"
+   }
+  },
+  {
+   "expression": "Uppercase(Region)",
+   "sources": [
+    "special-case:uppercase"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"Region\")))",
+    "notebook": "F.upper(F.col(\"Region\"))"
+   }
+  },
+  {
+   "expression": "Uppercase([Re[gion])",
+   "sources": [
+    "special-case:uppercase"
+   ],
+   "ladder_branch": "uppercase",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"Re[gion\")))",
+    "notebook": "F.upper(F.col(\"Re[gion\"))"
+   }
+  },
+  {
+   "expression": "Uppercase([Region])",
+   "sources": [
+    "special-case:uppercase",
+    "workflow:alteryx-workflows/09_very_high_batch_reconcile.yxmd"
+   ],
+   "ladder_branch": "uppercase",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"Region\")))",
+    "notebook": "F.upper(F.col(\"Region\"))"
+   }
+  },
+  {
+   "expression": "Uppercase([Region]) + \"-\" + [Code]",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From((Text.From(Text.Upper(Text.From(Record.Field(_, \"Region\")))) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"Code\")))",
+    "notebook": "F.concat((F.concat((F.upper(F.col(\"Region\"))).cast('string'), (F.lit(\"-\")).cast('string'))).cast('string'), (F.col(\"Code\")).cast('string'))"
+   }
+  },
+  {
+   "expression": "[#(lf)] > 0",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"#(#)(lf)\") > 0",
+    "notebook": "F.col(\"#(lf)\") > 0"
+   }
+  },
+  {
+   "expression": "[A b] * [C]",
+   "sources": [
+    "special-case:field_arithmetic"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A b\") * Record.Field(_, \"C\")",
+    "notebook": "F.col(\"A b\") * F.col(\"C\")"
+   }
+  },
+  {
+   "expression": "[A[B] = 1",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A[B\") = 1",
+    "notebook": "F.col(\"A[B\") == 1"
+   }
+  },
+  {
+   "expression": "[A]",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\")",
+    "notebook": "F.col(\"A\")"
+   }
+  },
+  {
+   "expression": "[A] != \"x\"",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") <> \"x\"",
+    "notebook": "F.col(\"A\") != \"x\""
+   }
+  },
+  {
+   "expression": "[A] * 2",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") * 2",
+    "notebook": "F.col(\"A\") * 2"
+   }
+  },
+  {
+   "expression": "[A] * 2.50",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") * 2.50",
+    "notebook": "F.col(\"A\") * 2.50"
+   }
+  },
+  {
+   "expression": "[A] * [B]",
+   "sources": [
+    "special-case:field_arithmetic"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") * Record.Field(_, \"B\")",
+    "notebook": "F.col(\"A\") * F.col(\"B\")"
+   }
+  },
+  {
+   "expression": "[A] + \"\" + [B] + \"\" + [C]",
+   "sources": [
+    "special-case:concatenation"
+   ],
+   "ladder_branch": "concatenation",
+   "expected": {
+    "dataflow": "Text.Combine({Text.From(Record.Field(_, \"A\")), Text.From(Record.Field(_, \"B\")), Text.From(Record.Field(_, \"C\"))}, \"\")",
+    "notebook": "F.concat_ws(\"\", F.col(\"A\"), F.col(\"B\"), F.col(\"C\"))"
+   }
+  },
+  {
+   "expression": "[A] + \"-\" + [B]",
+   "sources": [
+    "special-case:ast_fallback",
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From((Text.From(Record.Field(_, \"A\")) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"B\")))",
+    "notebook": "F.concat((F.concat(F.col(\"A\").cast('string'), F.lit(\"-\").cast('string'))).cast('string'), (F.col(\"B\")).cast('string'))"
+   }
+  },
+  {
+   "expression": "[A] + \"-\" + [B] + \"-\" + [C]",
+   "sources": [
+    "special-case:concatenation"
+   ],
+   "ladder_branch": "concatenation",
+   "expected": {
+    "dataflow": "Text.Combine({Text.From(Record.Field(_, \"A\")), Text.From(Record.Field(_, \"B\")), Text.From(Record.Field(_, \"C\"))}, \"-\")",
+    "notebook": "F.concat_ws(\"-\", F.col(\"A\"), F.col(\"B\"), F.col(\"C\"))"
+   }
+  },
+  {
+   "expression": "[A] + \"-\" + [B] + \"-\" + [C] + \"-\" + [D]",
+   "sources": [
+    "special-case:concatenation"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From((Text.From((Text.From((Text.From((Text.From((Text.From(Record.Field(_, \"A\")) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"B\")))) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"C\")))) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"D\")))",
+    "notebook": "F.concat((F.concat((F.concat((F.concat((F.concat((F.concat(F.col(\"A\").cast('string'), F.lit(\"-\").cast('string'))).cast('string'), (F.col(\"B\")).cast('string'))).cast('string'), (F.lit(\"-\")).cast('string'))).cast('string'), (F.col(\"C\")).cast('string'))).cast('string'), (F.lit(\"-\")).cast('string'))).cast('string'), (F.col(\"D\")).cast('string'))"
+   }
+  },
+  {
+   "expression": "[A] + \"-\" + [B] + \"_\" + [C]",
+   "sources": [
+    "special-case:concatenation"
+   ],
+   "ladder_branch": "concatenation",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "[A] + \"\\\\\" + [B] + \"\\\\\" + [C]",
+   "sources": [
+    "special-case:concatenation"
+   ],
+   "ladder_branch": "concatenation",
+   "expected": {
+    "dataflow": "Text.Combine({Text.From(Record.Field(_, \"A\")), Text.From(Record.Field(_, \"B\")), Text.From(Record.Field(_, \"C\"))}, \"\\\\\")",
+    "notebook": "F.concat_ws(\"\\\\\\\\\", F.col(\"A\"), F.col(\"B\"), F.col(\"C\"))"
+   }
+  },
+  {
+   "expression": "[A] + '-' + [B] + '-' + [C]",
+   "sources": [
+    "special-case:concatenation"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From((Text.From((Text.From((Text.From(Record.Field(_, \"A\")) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"B\")))) & Text.From(\"-\"))) & Text.From(Record.Field(_, \"C\")))",
+    "notebook": "F.concat((F.concat((F.concat((F.concat(F.col(\"A\").cast('string'), F.lit(\"-\").cast('string'))).cast('string'), (F.col(\"B\")).cast('string'))).cast('string'), (F.lit(\"-\")).cast('string'))).cast('string'), (F.col(\"C\")).cast('string'))"
+   }
+  },
+  {
+   "expression": "[A] + [B]",
+   "sources": [
+    "special-case:field_arithmetic"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") + Record.Field(_, \"B\")",
+    "notebook": "F.col(\"A\") + F.col(\"B\")"
+   }
+  },
+  {
+   "expression": "[A] - -3",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") - -3",
+    "notebook": "F.col(\"A\") - -3"
+   }
+  },
+  {
+   "expression": "[A] / [B]",
+   "sources": [
+    "special-case:field_arithmetic"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") / Record.Field(_, \"B\")",
+    "notebook": "F.col(\"A\") / F.col(\"B\")"
+   }
+  },
+  {
+   "expression": "[A] <> \"x\"",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"A\") <> \"x\")",
+    "notebook": "((F.col(\"A\")) != (F.lit(\"x\")))"
+   }
+  },
+  {
+   "expression": "[A] =  \"x\"",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = \"x\"",
+    "notebook": "F.col(\"A\") == \"x\""
+   }
+  },
+  {
+   "expression": "[A] = \"\"",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = \"\"",
+    "notebook": "F.col(\"A\") == \"\""
+   }
+  },
+  {
+   "expression": "[A] = \"a\\\\b\"",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = \"a\\\\b\"",
+    "notebook": "F.col(\"A\") == \"a\\\\\\\\b\""
+   }
+  },
+  {
+   "expression": "[A] = \"x\" AND [B] = 1",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"A\") = \"x\") and (Record.Field(_, \"B\") = 1))",
+    "notebook": "((((F.col(\"A\")) == (F.lit(\"x\")))) & (((F.col(\"B\")) == (F.lit(1)))))"
+   }
+  },
+  {
+   "expression": "[A] = \"x\\\"",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = \"x\\\"",
+    "notebook": "F.col(\"A\") == \"x\\\\\""
+   }
+  },
+  {
+   "expression": "[A] = 'x'",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"A\") = \"x\")",
+    "notebook": "((F.col(\"A\")) == (F.lit(\"x\")))"
+   }
+  },
+  {
+   "expression": "[A] = - 1",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"A\") = -1)",
+    "notebook": "((F.col(\"A\")) == (F.lit(-1)))"
+   }
+  },
+  {
+   "expression": "[A] = 007",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = 007",
+    "notebook": "F.col(\"A\") == 007"
+   }
+  },
+  {
+   "expression": "[A] > 0",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") > 0",
+    "notebook": "F.col(\"A\") > 0"
+   }
+  },
+  {
+   "expression": "[A] > 1 OR [B] < 2",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"A\") > 1) or (Record.Field(_, \"B\") < 2))",
+    "notebook": "((((F.col(\"A\")) > (F.lit(1)))) | (((F.col(\"B\")) < (F.lit(2)))))"
+   }
+  },
+  {
+   "expression": "[A] >= -2.5",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") >= -2.5",
+    "notebook": "F.col(\"A\") >= -2.5"
+   }
+  },
+  {
+   "expression": "[A])",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\")",
+    "notebook": "F.col(\"A\")"
+   }
+  },
+  {
+   "expression": "[A]+\"|\"+[B]+\"|\"+[C]",
+   "sources": [
+    "special-case:concatenation"
+   ],
+   "ladder_branch": "concatenation",
+   "expected": {
+    "dataflow": "Text.Combine({Text.From(Record.Field(_, \"A\")), Text.From(Record.Field(_, \"B\")), Text.From(Record.Field(_, \"C\"))}, \"|\")",
+    "notebook": "F.concat_ws(\"|\", F.col(\"A\"), F.col(\"B\"), F.col(\"C\"))"
+   }
+  },
+  {
+   "expression": "[A]-[B]",
+   "sources": [
+    "special-case:field_arithmetic"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") - Record.Field(_, \"B\")",
+    "notebook": "F.col(\"A\") - F.col(\"B\")"
+   }
+  },
+  {
+   "expression": "[A]=\"x\"",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = \"x\"",
+    "notebook": "F.col(\"A\") == \"x\""
+   }
+  },
+  {
+   "expression": "[AmountDelta] != \"0\"",
+   "sources": [
+    "workflow:alteryx-workflows/09_very_high_batch_reconcile.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountDelta\") <> \"0\"",
+    "notebook": "F.col(\"AmountDelta\") != \"0\""
+   }
+  },
+  {
+   "expression": "[AmountNum] &gt; \"0\"",
+   "sources": [
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") > \"0\"",
+    "notebook": "F.col(\"AmountNum\") > \"0\""
+   }
+  },
+  {
+   "expression": "[AmountNum] * (1 + ToNumber([TaxRate]))",
+   "sources": [
+    "workflow:alteryx-workflows/sample_merge_append_joins.yxmd"
+   ],
+   "ladder_branch": "tax_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") * (1 + Number.From(Record.Field(_, \"TaxRate\")))",
+    "notebook": "F.col(\"AmountNum\") * (F.lit(1) + F.col(\"TaxRate\").cast('double'))"
+   }
+  },
+  {
+   "expression": "[AmountNum] * 0.02",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") * 0.02",
+    "notebook": "F.col(\"AmountNum\") * 0.02"
+   }
+  },
+  {
+   "expression": "[AmountNum] * 0.05",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") * 0.05",
+    "notebook": "F.col(\"AmountNum\") * 0.05"
+   }
+  },
+  {
+   "expression": "[AmountNum] * [UnitsNum]",
+   "sources": [
+    "workflow:alteryx-workflows/sample_container_sequence.yxmd"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") * Record.Field(_, \"UnitsNum\")",
+    "notebook": "F.col(\"AmountNum\") * F.col(\"UnitsNum\")"
+   }
+  },
+  {
+   "expression": "[AmountNum] / [UnitsNum]",
+   "sources": [
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") / Record.Field(_, \"UnitsNum\")",
+    "notebook": "F.col(\"AmountNum\") / F.col(\"UnitsNum\")"
+   }
+  },
+  {
+   "expression": "[AmountNum] < 0",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") < 0",
+    "notebook": "F.col(\"AmountNum\") < 0"
+   }
+  },
+  {
+   "expression": "[AmountNum] > 0",
+   "sources": [
+    "workflow:alteryx-workflows/sample_container_sequence.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"AmountNum\") > 0",
+    "notebook": "F.col(\"AmountNum\") > 0"
+   }
+  },
+  {
+   "expression": "[Amount] * ( 1 + ToNumber([Rate]))",
+   "sources": [
+    "special-case:tax_arithmetic"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"Amount\") * (1 + Number.From(Record.Field(_, \"Rate\"))))",
+    "notebook": "((F.col(\"Amount\")) * (((F.lit(1)) + ((F.col(\"Rate\")).cast('double')))))"
+   }
+  },
+  {
+   "expression": "[Amount] * (1 + ToNumber([Rate]) )",
+   "sources": [
+    "special-case:tax_arithmetic"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"Amount\") * (1 + Number.From(Record.Field(_, \"Rate\"))))",
+    "notebook": "((F.col(\"Amount\")) * (((F.lit(1)) + ((F.col(\"Rate\")).cast('double')))))"
+   }
+  },
+  {
+   "expression": "[Amount] * (1 + ToNumber([Rate]))",
+   "sources": [
+    "special-case:tax_arithmetic"
+   ],
+   "ladder_branch": "tax_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") * (1 + Number.From(Record.Field(_, \"Rate\")))",
+    "notebook": "F.col(\"Amount\") * (F.lit(1) + F.col(\"Rate\").cast('double'))"
+   }
+  },
+  {
+   "expression": "[Amount] * (1 + tonumber([Rate]))",
+   "sources": [
+    "special-case:tax_arithmetic"
+   ],
+   "ladder_branch": "tax_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") * (1 + Number.From(Record.Field(_, \"Rate\")))",
+    "notebook": "F.col(\"Amount\") * (F.lit(1) + F.col(\"Rate\").cast('double'))"
+   }
+  },
+  {
+   "expression": "[Amount] * (1.0 + ToNumber([Rate]))",
+   "sources": [
+    "special-case:tax_arithmetic"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"Amount\") * (1.0 + Number.From(Record.Field(_, \"Rate\"))))",
+    "notebook": "((F.col(\"Amount\")) * (((F.lit(1.0)) + ((F.col(\"Rate\")).cast('double')))))"
+   }
+  },
+  {
+   "expression": "[Amount] > 0",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") > 0",
+    "notebook": "F.col(\"Amount\") > 0"
+   }
+  },
+  {
+   "expression": "[Amount] > 10",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") > 10",
+    "notebook": "F.col(\"Amount\") > 10"
+   }
+  },
+  {
+   "expression": "[Amount]*(1+ToNumber([Rate]))",
+   "sources": [
+    "special-case:tax_arithmetic"
+   ],
+   "ladder_branch": "tax_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\") * (1 + Number.From(Record.Field(_, \"Rate\")))",
+    "notebook": "F.col(\"Amount\") * (F.lit(1) + F.col(\"Rate\").cast('double'))"
+   }
+  },
+  {
+   "expression": "[CustomerID] + &quot;|&quot; + [SKU] + &quot;|&quot; + [OrderDate]",
+   "sources": [
+    "workflow:alteryx-workflows/09_very_high_batch_reconcile.yxmd"
+   ],
+   "ladder_branch": "concatenation",
+   "expected": {
+    "dataflow": "Text.Combine({Text.From(Record.Field(_, \"CustomerID\")), Text.From(Record.Field(_, \"SKU\")), Text.From(Record.Field(_, \"OrderDate\"))}, \"|\")",
+    "notebook": "F.concat_ws(\"|\", F.col(\"CustomerID\"), F.col(\"SKU\"), F.col(\"OrderDate\"))"
+   }
+  },
+  {
+   "expression": "[Gap] >= 0",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Gap\") >= 0",
+    "notebook": "F.col(\"Gap\") >= 0"
+   }
+  },
+  {
+   "expression": "[Id] = 1 AND [Normalized] != \"z\"",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"Id\") = 1) and (Record.Field(_, \"Normalized\") <> \"z\"))",
+    "notebook": "((((F.col(\"Id\")) == (F.lit(1)))) & (((F.col(\"Normalized\")) != (F.lit(\"z\")))))"
+   }
+  },
+  {
+   "expression": "[QualityFlag] = \"Valid\"",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"QualityFlag\") = \"Valid\"",
+    "notebook": "F.col(\"QualityFlag\") == \"Valid\""
+   }
+  },
+  {
+   "expression": "[Region] = \"West\"",
+   "sources": [
+    "workflow:alteryx-workflows/02_low_west_sample.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Region\") = \"West\"",
+    "notebook": "F.col(\"Region\") == \"West\""
+   }
+  },
+  {
+   "expression": "[Status] = \"Active\"",
+   "sources": [
+    "special-case:comparison",
+    "workflow:alteryx-workflows/sample_container_sequence.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Status\") = \"Active\"",
+    "notebook": "F.col(\"Status\") == \"Active\""
+   }
+  },
+  {
+   "expression": "[Sum_AmountNum] - [TargetAmount]",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Sum_AmountNum\") - Record.Field(_, \"TargetAmount\")",
+    "notebook": "F.col(\"Sum_AmountNum\") - F.col(\"TargetAmount\")"
+   }
+  },
+  {
+   "expression": "[Sum_AmountNum] / [TargetAmount]",
+   "sources": [
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Sum_AmountNum\") / Record.Field(_, \"TargetAmount\")",
+    "notebook": "F.col(\"Sum_AmountNum\") / F.col(\"TargetAmount\")"
+   }
+  },
+  {
+   "expression": "[Sum_Amount] - [TargetAmount]",
+   "sources": [
+    "workflow:alteryx-workflows/07_high_target_variance.yxmd"
+   ],
+   "ladder_branch": "field_arithmetic",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Sum_Amount\") - Record.Field(_, \"TargetAmount\")",
+    "notebook": "F.col(\"Sum_Amount\") - F.col(\"TargetAmount\")"
+   }
+  },
+  {
+   "expression": "[Tier] = \"Gold\"",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Tier\") = \"Gold\"",
+    "notebook": "F.col(\"Tier\") == \"Gold\""
+   }
+  },
+  {
+   "expression": "[Tier] = \"Silver\"",
+   "sources": [
+    "workflow:alteryx-workflows/10_very_high_sales_pipeline.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Tier\") = \"Silver\"",
+    "notebook": "F.col(\"Tier\") == \"Silver\""
+   }
+  },
+  {
+   "expression": "[UnitsNum] = 0",
+   "sources": [
+    "workflow:alteryx-workflows/08_very_high_customer_attainment.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"UnitsNum\") = 0",
+    "notebook": "F.col(\"UnitsNum\") == 0"
+   }
+  },
+  {
+   "expression": "[Variance] >= 0",
+   "sources": [
+    "workflow:alteryx-workflows/07_high_target_variance.yxmd"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Variance\") >= 0",
+    "notebook": "F.col(\"Variance\") >= 0"
+   }
+  },
+  {
+   "expression": "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] = 1",
+   "sources": [
+    "special-case:comparison"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "iif([A] > 5, \"High\", \"Low\")",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"A\") > 5 then \"High\" else \"Low\"",
+    "notebook": "F.when(F.col(\"A\") > 5, F.lit(\"High\")).otherwise(F.lit(\"Low\"))"
+   }
+  },
+  {
+   "expression": "isnull([A]) or [A] = \"x\"",
+   "sources": [
+    "special-case:null_or"
+   ],
+   "ladder_branch": "null_or",
+   "expected": {
+    "dataflow": "Record.Field(_, \"A\") = null or (Record.Field(_, \"A\") = \"x\")",
+    "notebook": "F.col(\"A\").isNull() | (F.col(\"A\") == \"x\")"
+   }
+  },
+  {
+   "expression": "tonumber([A]) / 4",
+   "sources": [
+    "special-case:formula"
+   ],
+   "ladder_branch": "formula",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) / 4",
+    "notebook": "F.col(\"A\").cast('double') / 4"
+   }
+  },
+  {
+   "expression": "tonumber([A])*ToNumber([B])",
+   "sources": [
+    "special-case:converted_arithmetic"
+   ],
+   "ladder_branch": "converted_arithmetic",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"A\")) * Number.From(Record.Field(_, \"B\"))",
+    "notebook": "F.col(\"A\").cast('double') * F.col(\"B\").cast('double')"
+   }
+  }
+ ]
+}

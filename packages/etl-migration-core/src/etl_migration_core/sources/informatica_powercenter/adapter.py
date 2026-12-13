@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 from pathlib import Path
 from typing import Literal
 from xml.etree.ElementTree import Element
@@ -29,6 +30,9 @@ from etl_migration_core.sources.base import SourceMatch
 from etl_migration_core.sources.io import SourceTooLargeError, read_bounded
 
 MAX_EXPORT_BYTES = 100 * 1024 * 1024
+MAX_XML_DEPTH = 64
+MAX_XML_ELEMENTS = 500_000
+MAX_MAPPLET_DEPTH = 5
 
 
 class PowerCenterSourceAdapter:
@@ -72,12 +76,7 @@ class PowerCenterSourceAdapter:
             content = read_bounded(path, MAX_EXPORT_BYTES)
         except SourceTooLargeError as error:
             raise ValueError("PowerCenter export exceeds the parser size limit") from error
-        root = ElementTree.fromstring(
-            content,
-            forbid_dtd=False,
-            forbid_entities=True,
-            forbid_external=True,
-        )
+        root = _parse_export(content)
         if root.tag != "POWERMART":
             raise ValueError("PowerCenter export root must be POWERMART")
         repository = root.find("REPOSITORY")
@@ -95,6 +94,34 @@ class PowerCenterSourceAdapter:
             source_sha256=hashlib.sha256(content).hexdigest(),
             assets=tuple(assets),
         )
+
+
+def _parse_export(content: bytes) -> Element:
+    """Parse with defusedxml while bounding nesting depth and element count."""
+    root: Element | None = None
+    depth = -1
+    elements = 0
+    for event, element in ElementTree.iterparse(
+        io.BytesIO(content),
+        events=("start", "end"),
+        forbid_dtd=False,
+        forbid_entities=True,
+        forbid_external=True,
+    ):
+        if event == "start":
+            depth += 1
+            elements += 1
+            if root is None:
+                root = element
+            if depth > MAX_XML_DEPTH or elements > MAX_XML_ELEMENTS:
+                raise ValueError(
+                    "PowerCenter export XML nesting or element count exceeds parser limits"
+                )
+        else:
+            depth -= 1
+    if root is None:
+        raise ValueError("PowerCenter export has no XML root")
+    return root
 
 
 def _folder_assets(folder: Element, display_path: str) -> list[EtlAsset]:
@@ -507,6 +534,9 @@ def _workflow_graph(
     return EtlGraph(kind=GraphKind.ORCHESTRATION, nodes=nodes, edges=edges)
 
 
+_MappletWalk = tuple[tuple[dict[str, JsonValue], ...], frozenset[str], frozenset[str]]
+
+
 def _db_key(value: str | None) -> str:
     text = (value or "").strip()
     if text.startswith("$"):
@@ -528,6 +558,13 @@ def _capacity_metadata(
     databases: set[str] = set()
     indirect_instances: set[str] = set()
     mapplet_steps: list[JsonValue] = []
+    connector_targets: dict[str, list[str]] = {}
+    if sessions:
+        for mapping in mappings:
+            for connector in mapping.findall("CONNECTOR"):
+                connector_targets.setdefault(connector.get("FROMINSTANCE", ""), []).append(
+                    connector.get("TOINSTANCE", "")
+                )
 
     for session in sessions:
         file_types: dict[str, str] = {}
@@ -536,7 +573,9 @@ def _capacity_metadata(
             for attr in ext.findall(".//ATTRIBUTE"):
                 if attr.get("NAME") == "Source filetype" and inst:
                     file_types[inst] = attr.get("VALUE", "")
-            conn = ext.find("CONNECTIONREFERENCE") or ext.find(".//CONNECTIONREFERENCE")
+            conn = ext.find("CONNECTIONREFERENCE")
+            if conn is None:
+                conn = ext.find(".//CONNECTIONREFERENCE")
             if conn is None:
                 continue
             kind = (
@@ -550,15 +589,16 @@ def _capacity_metadata(
                 for token in ("relational", "odbc", "oracle", "sql", "application")
             ):
                 databases.add(key)
-        for mapping in mappings:
-            for conn in mapping.findall("CONNECTOR"):
-                source_name = conn.get("FROMINSTANCE", "")
-                if "indirect" in file_types.get(source_name, "").casefold():
-                    indirect_instances.add(conn.get("TOINSTANCE", ""))
+        for instance_name, file_type in file_types.items():
+            if "indirect" in file_type.casefold():
+                indirect_instances.update(connector_targets.get(instance_name, ()))
 
-    def walk_mapplet(container: Element, depth: int) -> None:
-        if depth > 5:
-            return
+    walked: dict[tuple[str, int], _MappletWalk] = {}
+
+    def walk_mapplet(container: Element, depth: int) -> _MappletWalk:
+        steps: list[dict[str, JsonValue]] = []
+        found_databases: set[str] = set()
+        truncated: set[str] = set()
         local_transforms = {
             item.get("NAME", ""): item
             for item in container.findall("TRANSFORMATION")
@@ -570,12 +610,24 @@ def _capacity_metadata(
             trans_name = inst.get("TRANSFORMATION_NAME", inst_name)
             if trans_type.casefold() == "mapplet":
                 nested = mapplets.get(trans_name)
-                if nested is not None:
-                    walk_mapplet(nested, depth + 1)
+                if nested is None:
+                    continue
+                if depth + 1 > MAX_MAPPLET_DEPTH:
+                    truncated.add(trans_name)
+                    continue
+                key = (trans_name, depth + 1)
+                if key not in walked:
+                    walked[key] = walk_mapplet(nested, depth + 1)
+                nested_steps, nested_databases, nested_truncated = walked[key]
+                steps.extend(dict(step) for step in nested_steps)
+                found_databases.update(nested_databases)
+                truncated.update(nested_truncated)
                 continue
             if depth == 0:
                 continue
-            definition = local_transforms.get(trans_name) or reusables.get(trans_name)
+            definition = local_transforms.get(trans_name)
+            if definition is None:
+                definition = reusables.get(trans_name)
             native_type = (
                 definition.get("TYPE", trans_type)
                 if definition is not None
@@ -594,17 +646,22 @@ def _capacity_metadata(
                     if attr.get("NAME") == "Connection Information":
                         db_key = _db_key(attr.get("VALUE"))
                         if db_key:
-                            databases.add(db_key)
-            mapplet_steps.append(
+                            found_databases.add(db_key)
+            steps.append(
                 {
                     "operation": native_type.casefold().replace(" ", "_"),
                     "template_name": template,
                     "input_groups": len(groups) or 2,
                 }
             )
+        return tuple(steps), frozenset(found_databases), frozenset(truncated)
 
+    truncated_mapplets: set[str] = set()
     for mapping in mappings:
-        walk_mapplet(mapping, 0)
+        steps, found_databases, truncated = walk_mapplet(mapping, 0)
+        mapplet_steps.extend(steps)
+        databases.update(found_databases)
+        truncated_mapplets.update(truncated)
 
     command_tasks = 0
     if workflow is not None:
@@ -617,9 +674,13 @@ def _capacity_metadata(
 
     db_values: list[JsonValue] = [*sorted(databases)]
     indirect_values: list[JsonValue] = [*sorted(indirect_instances)]
-    return {
+    metadata: dict[str, JsonValue] = {
         "databases": db_values,
         "indirect_instances": indirect_values,
         "mapplet_steps": mapplet_steps,
         "command_tasks": command_tasks,
     }
+    if truncated_mapplets:
+        # Diagnostic: nesting beyond MAX_MAPPLET_DEPTH (or a cycle) was not expanded.
+        metadata["mapplet_depth_exceeded"] = [*sorted(truncated_mapplets)]
+    return metadata

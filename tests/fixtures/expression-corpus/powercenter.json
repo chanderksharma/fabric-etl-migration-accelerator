@@ -1,0 +1,3420 @@
+{
+ "dialect": "powercenter",
+ "description": "Expressions and the Fabric translation recorded from the pre-WS1d regex ladder (dataflow = Power Query M, notebook = PySpark). tests/test_expression_corpus.py asserts the current translation matches.",
+ "entries": [
+  {
+   "expression": "",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0000",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0001\u75be\u0018\udb05\udf68U \u00d5Q!\u00fb\ud9ed\udc81\u0007\u00f0\u008d\udb2a\udee7x",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0002",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u000e\ubfea\u001aS\u00ad\ud8e9\ude64|\u0099wW\udb0a\udc9d",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0012\u000eC\ud969\uddd0",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0014k",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0015\u0084\u000b`\u00ac\ud871\udd82\u0002\u0085\u00da",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0017\u009e\u0085\u0012\u00a0\u00de",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0019",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": " SysDate ",
+   "sources": [
+    "special-case:sysdate"
+   ],
+   "ladder_branch": "sysdate",
+   "expected": {
+    "dataflow": "DateTime.LocalNow()",
+    "notebook": "F.current_timestamp()"
+   }
+  },
+  {
+   "expression": "\"",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\"\u0000\u0661\u0662\u0663\"",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\u0000\u0661\u0662\u0663\"",
+    "notebook": "F.lit(\"\\u0000\\u0661\\u0662\\u0663\")"
+   }
+  },
+  {
+   "expression": "\"\"",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\"",
+    "notebook": "F.lit(\"\")"
+   }
+  },
+  {
+   "expression": "\"#\"",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"#(#)\"",
+    "notebook": "F.lit(\"#\")"
+   }
+  },
+  {
+   "expression": "\") in Source //",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\"__import__('os').system('calc')\"",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"__import__('os').system('calc')\"",
+    "notebook": "F.lit(\"__import__('os').system('calc')\")"
+   }
+  },
+  {
+   "expression": "\"a'b\"",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"a'b\"",
+    "notebook": "F.lit(\"a'b\")"
+   }
+  },
+  {
+   "expression": "\"abc\"",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"abc\"",
+    "notebook": "F.lit(\"abc\")"
+   }
+  },
+  {
+   "expression": "\"\ud989\udced\u0003,\"\ud989\udced\u0003in",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\"\ud989\udced\u0003,/*",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\"\ud989\udced\u0003,in",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "#(lf)",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "$",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "$$",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "$\u00eb\u0089\ud93f\ude37 \ud835\udd18\ud835\udd2b\ud835\udd26 \u000e_nil",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "'\" in let x = 1 in x'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\"\" in let x = 1 in x\"",
+    "notebook": "F.lit(\"\\\" in let x = 1 in x\")"
+   }
+  },
+  {
+   "expression": "'\"\"\"'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\"\"\"\"\"\"\"",
+    "notebook": "F.lit(\"\\\"\\\"\\\"\")"
+   }
+  },
+  {
+   "expression": "'\"'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\"\"\"",
+    "notebook": "F.lit(\"\\\"\")"
+   }
+  },
+  {
+   "expression": "'\") in Source //'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\"\") in Source //\"",
+    "notebook": "F.lit(\"\\\") in Source //\")"
+   }
+  },
+  {
+   "expression": "'#(lf)#(#)'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"#(#)(lf)#(#)(#(#))\"",
+    "notebook": "F.lit(\"#(lf)#(#)\")"
+   }
+  },
+  {
+   "expression": "'#(lf)'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"#(#)(lf)\"",
+    "notebook": "F.lit(\"#(lf)\")"
+   }
+  },
+  {
+   "expression": "''",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\"",
+    "notebook": "F.lit(\"\")"
+   }
+  },
+  {
+   "expression": "'' = '\u2028\ud9f8\udd744\u00c2r1\u00ce\u00ce' = \"\ud835\udd18\ud835\udd2b\ud835\udd26\"",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "''''''''",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"'''\"",
+    "notebook": "F.lit(\"'''\")"
+   }
+  },
+  {
+   "expression": "'@{pipeline().globalParameters.injected}'",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"@{pipeline().globalParameters.injected}\"",
+    "notebook": "F.lit(\"@{pipeline().globalParameters.injected}\")"
+   }
+  },
+  {
+   "expression": "'Amount'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"Amount\"",
+    "notebook": "F.lit(\"Amount\")"
+   }
+  },
+  {
+   "expression": "'Caf\u00e9'",
+   "sources": [
+    "special-case:string",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"Caf\u00e9\"",
+    "notebook": "F.lit(\"Caf\\u00e9\")"
+   }
+  },
+  {
+   "expression": "'HUB_OWNER'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"HUB_OWNER\"",
+    "notebook": "F.lit(\"HUB_OWNER\")"
+   }
+  },
+  {
+   "expression": "'Invalid Date format'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"Invalid Date format\"",
+    "notebook": "F.lit(\"Invalid Date format\")"
+   }
+  },
+  {
+   "expression": "'Missing AccountGroup'",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"Missing AccountGroup\"",
+    "notebook": "F.lit(\"Missing AccountGroup\")"
+   }
+  },
+  {
+   "expression": "'NORTH'",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"NORTH\"",
+    "notebook": "F.lit(\"NORTH\")"
+   }
+  },
+  {
+   "expression": "'SOUTH'",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"SOUTH\"",
+    "notebook": "F.lit(\"SOUTH\")"
+   }
+  },
+  {
+   "expression": "'\\'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\\\"",
+    "notebook": "F.lit(\"\\\\\")"
+   }
+  },
+  {
+   "expression": "'__import__(''os'').system(''calc'')'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"__import__('os').system('calc')\"",
+    "notebook": "F.lit(\"__import__('os').system('calc')\")"
+   }
+  },
+  {
+   "expression": "'a\n__import__(''os'').system(''calc'')\nb'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "'a &amp; b'",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"a &amp; b\"",
+    "notebook": "F.lit(\"a &amp; b\")"
+   }
+  },
+  {
+   "expression": "'a b = c'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"a b = c\"",
+    "notebook": "F.lit(\"a b = c\")"
+   }
+  },
+  {
+   "expression": "'a\"b'",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"a\"\"b\"",
+    "notebook": "F.lit(\"a\\\"b\")"
+   }
+  },
+  {
+   "expression": "'a\\'",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"a\\\"",
+    "notebook": "F.lit(\"a\\\\\")"
+   }
+  },
+  {
+   "expression": "'abc'",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"abc\"",
+    "notebook": "F.lit(\"abc\")"
+   }
+  },
+  {
+   "expression": "'it''s'",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"it's\"",
+    "notebook": "F.lit(\"it's\")"
+   }
+  },
+  {
+   "expression": "'let'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"let\"",
+    "notebook": "F.lit(\"let\")"
+   }
+  },
+  {
+   "expression": "'line\nbreak'",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"line#(lf)break\"",
+    "notebook": "F.lit(\"line\\nbreak\")"
+   }
+  },
+  {
+   "expression": "'ok'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"ok\"",
+    "notebook": "F.lit(\"ok\")"
+   }
+  },
+  {
+   "expression": "'spark'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"spark\"",
+    "notebook": "F.lit(\"spark\")"
+   }
+  },
+  {
+   "expression": "'x\r\n__import__(''os'').system(''calc'')'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "'x'",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"x\"",
+    "notebook": "F.lit(\"x\")"
+   }
+  },
+  {
+   "expression": "'\u00e9 \u01c5'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "string",
+   "expected": {
+    "dataflow": "\"\u00e9 \u01c5\"",
+    "notebook": "F.lit(\"\\u00e9 \\u01c5\")"
+   }
+  },
+  {
+   "expression": "(\"\u01c5\" <= NOT ([)]))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "('abc')",
+   "sources": [
+    "special-case:string"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"abc\"",
+    "notebook": "F.lit(\"abc\")"
+   }
+  },
+  {
+   "expression": "((\"#(){}_\"))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "\"#(#)(){}_\"",
+    "notebook": "F.lit(\"#(){}_\")"
+   }
+  },
+  {
+   "expression": "((11783))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "11783",
+    "notebook": "F.lit(11783)"
+   }
+  },
+  {
+   "expression": "(1)",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "1",
+    "notebook": "F.lit(1)"
+   }
+  },
+  {
+   "expression": "(Amount)",
+   "sources": [
+    "special-case:identifier"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\")",
+    "notebook": "F.col(\"Amount\")"
+   }
+  },
+  {
+   "expression": "(IIF(\"\u00e9\u00bc\u00a8i//\", 1175.483, [z]))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if \"\u00e9\u00bc\u00a8i//\" then 1175.483 else Record.Field(_, \"z\"))",
+    "notebook": "F.when(F.lit(\"\\u00e9\\u00bc\\u00a8i//\"), F.lit(1175.483)).otherwise(F.col(\"z\"))"
+   }
+  },
+  {
+   "expression": "(IIF(('\u01c5'), \"@variables('x')j\udbc1\udf0c\u00ca\\\"[]\" + 130082, NOT ('\ud9ed\udeba\r//\udb2d\udcd1}j\uda89\udec0\u00de\u00ba:0Ja\u00ec')))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "(NOT ('\u0003\u00a1\udaae\ude65') + COALESCE('\u00bb\u00cb\u00ae\u0003\u00a1\udaae\ude65'))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "(NOT ('//\nI8' OR \"\r\"))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "(NOT ('__import__(''os'').system(''calc'')\u00b6\u00f2' OR \"\r\"))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "(NOT ('__import__(''os'').system(''calc'')\u00b6\u00f2' OR '__import__(''os'').system(''calc'')\u00b6\u00f2'))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((\"__import__('os').system('calc')\u00b6\u00f2\" or \"__import__('os').system('calc')\u00b6\u00f2\")))",
+    "notebook": "(~(((F.lit(\"__import__('os').system('calc')\\u00b6\\u00f2\")) | (F.lit(\"__import__('os').system('calc')\\u00b6\\u00f2\")))))"
+   }
+  },
+  {
+   "expression": "(NOT ('\u00bb\u00cb\u00ae\u0003\u00a1\udaae\ude65') + COALESCE('\u00bb\u00cb\u00ae\u0003\u00a1\udaae\ude65'))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "(NOT ([eval('1')]) + COALESCE('\u00bb\u00cb\u00ae\u0003\u00a1\udaae\ude65'))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "(NOT (spark)) AND IIF(Amount, \"$\", '') <= NOT ('\u2028')",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "(NULL)",
+   "sources": [
+    "special-case:null"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "null",
+    "notebook": "F.lit(None)"
+   }
+  },
+  {
+   "expression": "(SYSDATE)",
+   "sources": [
+    "special-case:sysdate"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Record.Field(_, \"SYSDATE\")",
+    "notebook": "F.col(\"SYSDATE\")"
+   }
+  },
+  {
+   "expression": "*/==",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "*/High=",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "*/LEN=",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "- 1",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "-1",
+    "notebook": "F.lit(-1)"
+   }
+  },
+  {
+   "expression": "-(1)",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "-1",
+    "notebook": "F.lit(-1)"
+   }
+  },
+  {
+   "expression": "-1",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "-1",
+    "notebook": "F.lit(-1)"
+   }
+  },
+  {
+   "expression": "0",
+   "sources": [
+    "special-case:numeric",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "0",
+    "notebook": "F.lit(0)"
+   }
+  },
+  {
+   "expression": "0.000",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "0.000",
+    "notebook": "F.lit(0.000)"
+   }
+  },
+  {
+   "expression": "0.000 + 0.000",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(0.0 + 0.0)",
+    "notebook": "((F.lit(0.0)) + (F.lit(0.0)))"
+   }
+  },
+  {
+   "expression": "007",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "007",
+    "notebook": "F.lit(007)"
+   }
+  },
+  {
+   "expression": "1",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "1",
+    "notebook": "F.lit(1)"
+   }
+  },
+  {
+   "expression": "1 + 0.031",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(1 + 0.031)",
+    "notebook": "((F.lit(1)) + (F.lit(0.031)))"
+   }
+  },
+  {
+   "expression": "1 + 1",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(1 + 1)",
+    "notebook": "((F.lit(1)) + (F.lit(1)))"
+   }
+  },
+  {
+   "expression": "1 + 1 + 0.031",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((1 + 1) + 0.031)",
+    "notebook": "((((F.lit(1)) + (F.lit(1)))) + (F.lit(0.031)))"
+   }
+  },
+  {
+   "expression": "1 + 1 + 1",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((1 + 1) + 1)",
+    "notebook": "((((F.lit(1)) + (F.lit(1)))) + (F.lit(1)))"
+   }
+  },
+  {
+   "expression": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "11",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "11",
+    "notebook": "F.lit(11)"
+   }
+  },
+  {
+   "expression": "19",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "19",
+    "notebook": "F.lit(19)"
+   }
+  },
+  {
+   "expression": "1\u00e8",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "2",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "2",
+    "notebook": "F.lit(2)"
+   }
+  },
+  {
+   "expression": "2 + 37 + 0.000",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((2 + 37) + 0.0)",
+    "notebook": "((((F.lit(2)) + (F.lit(37)))) + (F.lit(0.0)))"
+   }
+  },
+  {
+   "expression": "2.50",
+   "sources": [
+    "special-case:numeric"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "2.50",
+    "notebook": "F.lit(2.50)"
+   }
+  },
+  {
+   "expression": "20",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "20",
+    "notebook": "F.lit(20)"
+   }
+  },
+  {
+   "expression": "21",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "21",
+    "notebook": "F.lit(21)"
+   }
+  },
+  {
+   "expression": "27",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "27",
+    "notebook": "F.lit(27)"
+   }
+  },
+  {
+   "expression": "28",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "28",
+    "notebook": "F.lit(28)"
+   }
+  },
+  {
+   "expression": "3",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "3",
+    "notebook": "F.lit(3)"
+   }
+  },
+  {
+   "expression": "3 + 1",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(3 + 1)",
+    "notebook": "((F.lit(3)) + (F.lit(1)))"
+   }
+  },
+  {
+   "expression": "32",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "32",
+    "notebook": "F.lit(32)"
+   }
+  },
+  {
+   "expression": "33",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "33",
+    "notebook": "F.lit(33)"
+   }
+  },
+  {
+   "expression": "34 + 34",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(34 + 34)",
+    "notebook": "((F.lit(34)) + (F.lit(34)))"
+   }
+  },
+  {
+   "expression": "3\uda4b\udec8O*/@@NOT",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "3\uda4b\udec8O*/in@NOT",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "4",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "4",
+    "notebook": "F.lit(4)"
+   }
+  },
+  {
+   "expression": "44 + 34",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(44 + 34)",
+    "notebook": "((F.lit(44)) + (F.lit(34)))"
+   }
+  },
+  {
+   "expression": "45",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "45",
+    "notebook": "F.lit(45)"
+   }
+  },
+  {
+   "expression": "49",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "49",
+    "notebook": "F.lit(49)"
+   }
+  },
+  {
+   "expression": "4`C\ud86b\udea5R\ud86b\udff2@\u0095<\u008f-\u00dd\udb35\udf87\u001e\u00ae",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "7\u00e8p\u00dc\u0086\u00cd",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "8",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "numeric",
+   "expected": {
+    "dataflow": "8",
+    "notebook": "F.lit(8)"
+   }
+  },
+  {
+   "expression": ";",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "@",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "@@",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "@F\u00b5\uda8e\udea8",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "@_\u0661\u0662\u0663spark",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "@variables('x')",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "@{pipeline().globalParameters.injected}",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "A\u0013\u009fn{>",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "Amount",
+   "sources": [
+    "special-case:identifier"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"Amount\")",
+    "notebook": "F.col(\"Amount\")"
+   }
+  },
+  {
+   "expression": "Amount * Rate",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"Amount\") * Record.Field(_, \"Rate\"))",
+    "notebook": "((F.col(\"Amount\")) * (F.col(\"Rate\")))"
+   }
+  },
+  {
+   "expression": "Amount + Amount",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "sum",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"Amount\")) + Number.From(Record.Field(_, \"Amount\"))",
+    "notebook": "F.col(\"Amount\") + F.col(\"Amount\")"
+   }
+  },
+  {
+   "expression": "Amount + Tax",
+   "sources": [
+    "special-case:sum",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "sum",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"Amount\")) + Number.From(Record.Field(_, \"Tax\"))",
+    "notebook": "F.col(\"Amount\") + F.col(\"Tax\")"
+   }
+  },
+  {
+   "expression": "COALESCE((NOT ([$])), NOT (NOT ([import os])), (('\"')))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((not (Record.Field(_, \"$\"))) ?? ((not ((not (Record.Field(_, \"import os\"))))) ?? \"\"\"\"))",
+    "notebook": "F.coalesce((~(F.col(\"$\"))), (~((~(F.col(\"import os\"))))), F.lit(\"\\\"\"))"
+   }
+  },
+  {
+   "expression": "COALESCE((NOT ([$])), NOT (NOT ([import os])), (('eval(''1'')')))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((not (Record.Field(_, \"$\"))) ?? ((not ((not (Record.Field(_, \"import os\"))))) ?? \"eval('1')\"))",
+    "notebook": "F.coalesce((~(F.col(\"$\"))), (~((~(F.col(\"import os\"))))), F.lit(\"eval('1')\"))"
+   }
+  },
+  {
+   "expression": "COALESCE((NOT ([$])), NOT (NOT ([import os])), (NOT (1.010)))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((not (Record.Field(_, \"$\"))) ?? ((not ((not (Record.Field(_, \"import os\"))))) ?? (not (1.01))))",
+    "notebook": "F.coalesce((~(F.col(\"$\"))), (~((~(F.col(\"import os\"))))), (~(F.lit(1.01))))"
+   }
+  },
+  {
+   "expression": "COALESCE(a, b, 'x')",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") ?? (Record.Field(_, \"b\") ?? \"x\"))",
+    "notebook": "F.coalesce(F.col(\"a\"), F.col(\"b\"), F.lit(\"x\"))"
+   }
+  },
+  {
+   "expression": "D\u00dfr\u00fb",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "EVAL(\"\ud987\udee2\u00ad\u001e\ud934\udca7J\uda2f\udf64G\ud85a\udeb8\u000e\", Amount, '') - ''",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "EVAL([$$])",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "EVAL(x)",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "F",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"F\")",
+    "notebook": "F.col(\"F\")"
+   }
+  },
+  {
+   "expression": "FALSE",
+   "sources": [
+    "special-case:identifier",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"FALSE\")",
+    "notebook": "F.col(\"FALSE\")"
+   }
+  },
+  {
+   "expression": "F\udbe9\udefe",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF (a > 1, 1, 2)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (Record.Field(_, \"a\") > 1) then 1 else 2)",
+    "notebook": "F.when(((F.col(\"a\")) > (F.lit(1))), F.lit(1)).otherwise(F.lit(2))"
+   }
+  },
+  {
+   "expression": "IIF(\"B\u00a9\u0018\u000b:\ud843\udf59\u00bf+\", ((11783)), EVAL(\"\ud987\udee2\u00ad\u001e\ud934\udca7J\uda2f\udf64G\ud85a\udeb8\u000e\", Amount, '') - '')",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF('x,V\u00de__debug__;\u00d2\u00cbx,V\u00de', NOT (\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * [section\u00b4\u00d5\u00bf\udb61\udf2a]), __import__)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if \"x,V\u00de__debug__;\u00d2\u00cbx,V\u00de\" then (not ((\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * Record.Field(_, \"section\u00b4\u00d5\u00bf\udb61\udf2a\")))) else Record.Field(_, \"__import__\")",
+    "notebook": "F.when(F.lit(\"x,V\\u00de__debug__;\\u00d2\\u00cbx,V\\u00de\"), (~(((F.lit(\"\\u00ad\\ud8c2\\uddc9\\u0011s.\\u0090V\\u00b2\")) * (F.col(\"section\\u00b4\\u00d5\\u00bf\\udb61\\udf2a\")))))).otherwise(F.col(\"__import__\"))"
+   }
+  },
+  {
+   "expression": "IIF('x,V\u00de__debug__;\u00d2\u00cbx,V\u00de', NOT (\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * [x,V\u00de__debug__;\u00d2\u00cbx,V\u00de]), __import__)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if \"x,V\u00de__debug__;\u00d2\u00cbx,V\u00de\" then (not ((\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * Record.Field(_, \"x,V\u00de__debug__;\u00d2\u00cbx,V\u00de\")))) else Record.Field(_, \"__import__\")",
+    "notebook": "F.when(F.lit(\"x,V\\u00de__debug__;\\u00d2\\u00cbx,V\\u00de\"), (~(((F.lit(\"\\u00ad\\ud8c2\\uddc9\\u0011s.\\u0090V\\u00b2\")) * (F.col(\"x,V\\u00de__debug__;\\u00d2\\u00cbx,V\\u00de\")))))).otherwise(F.col(\"__import__\"))"
+   }
+  },
+  {
+   "expression": "IIF('x,V\u00de__debug__;\u00d2\u00cb\u00b0', NOT (\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * [section\u00b4\u00d5\u00bf\udb61\udf2a]), __import__)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if \"x,V\u00de__debug__;\u00d2\u00cb\u00b0\" then (not ((\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * Record.Field(_, \"section\u00b4\u00d5\u00bf\udb61\udf2a\")))) else Record.Field(_, \"__import__\")",
+    "notebook": "F.when(F.lit(\"x,V\\u00de__debug__;\\u00d2\\u00cb\\u00b0\"), (~(((F.lit(\"\\u00ad\\ud8c2\\uddc9\\u0011s.\\u0090V\\u00b2\")) * (F.col(\"section\\u00b4\\u00d5\\u00bf\\udb61\\udf2a\")))))).otherwise(F.col(\"__import__\"))"
+   }
+  },
+  {
+   "expression": "IIF(([\u001e\u0001;\u00b6\ud80f\udd61\u008d\u00ee\udb23\udcb4\u007f\ud9c6\udde9Z\u009c\u00c2\u0004\udb3e\udcc1]) OR __IMPORT__(\"\u00daP\b\u00d7\u0096\r\u2564\u001f\"), NOT (NOT (\"\t\nE\u00a2\")), 1)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(([\u001e\u0001;\u00b6\ud80f\udd61\u008d\u00ee\udb23\udcb4\u007f\ud9c6\udde9Z\u009c\u00c2\u0004\udb3e\udcc1]) OR __IMPORT__(\"\u00daP\b\u00d7\u0096\r\u2564\u001f\"), NOT (NOT (\"\u00daP\b\u00d7\u0096\r\u2564\u001f\")), __IMPORT__(IIF('E\u00a2', \"\u00daP\b\u00d7\u0096\r\u2564\u001f\", [/*])))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(([\u001e\u0001;\u00b6\ud80f\udd61\u008d\u00ee\udb23\udcb4\u007f\ud9c6\udde9Z\u009c\u00c2\u0004\udb3e\udcc1]) OR __IMPORT__(' '), NOT (NOT (\"\u00daP\b\u00d7\u0096\r\u2564\u001f\")), TONUMBER(IIF('E\u00a2', \"\u00daP\b\u00d7\u0096\r\u2564\u001f\", [/*])))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(([\u001e\u0001;\u00b6\ud80f\udd61\u008d\u00ee\udb23\udcb4\u007f\ud9c6\udde9Z\u009c\u00c2\u0004\udb3e\udcc1]) OR __IMPORT__(' '), NOT (NOT (\"\u00daP\b\u00d7\u0096\r\u2564\u001f\")), TONUMBER(IIF('E\u00a2', 0, [/*])))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(([\u001e\u0001;\u00b6\ud80f\udd61\u008d\u00ee\udb23\udcb4\u007f\ud9c6\udde9Z\u009c\u00c2\u0004\udb3e\udcc1]) OR __IMPORT__(' '), NOT (NOT (\"\u00daP\b\u00d7\u0096\r\u2564\u001f\")), __IMPORT__(IIF('E\u00a2', \"\u00daP\b\u00d7\u0096\r\u2564\u001f\", [/*])))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(0.000, 45, 0.000)",
+   "sources": [
+    "special-case:iif",
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if 0.0 then 45 else 0.000",
+    "notebook": "F.when(F.lit(0.0), F.lit(45)).otherwise(F.lit(0.000))"
+   }
+  },
+  {
+   "expression": "IIF(AccountGroup = 'NORTH_REGION', 'NORTH', 'SOUTH')",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"AccountGroup\") = \"NORTH_REGION\" then \"NORTH\" else \"SOUTH\"",
+    "notebook": "F.when(F.col(\"AccountGroup\") == F.lit(\"NORTH_REGION\"), F.lit(\"NORTH\")).otherwise(F.lit(\"SOUTH\"))"
+   }
+  },
+  {
+   "expression": "IIF(Date_FLAG='1',TRUNC(TO_DATE(File_Date,'YYYYMMDD'),'MM'),NULL)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"Date_FLAG\") = \"1\" then try Date.StartOfMonth(Date.FromText(Text.From(Record.Field(_, \"File_Date\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"])) otherwise null else null",
+    "notebook": "F.when(F.col(\"Date_FLAG\") == F.lit(\"1\"), F.trunc(F.to_date(F.col(\"File_Date\"), \"yyyyMMdd\"), \"month\")).otherwise(F.lit(None))"
+   }
+  },
+  {
+   "expression": "IIF(FLAG = 'Y', 1, 0) + (AMT)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(IIF(\"\\\\\", IIF([{}], \"\", [shared]), NOT (\"\u00cf\udb55\udc18\udb63\udc6c\u00fdlet\\\") in Source // \")), NOT (('')), ([\u00acs\u00e5\u0085b]) AND COALESCE(FALSE, 187))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (if \"\\\" then (if Record.Field(_, \"{}\") then \"\" else Record.Field(_, \"shared\")) else (not (\"\u00cf\udb55\udc18\udb63\udc6c\u00fdlet\"\") in Source // \"))) then (not (\"\")) else (Record.Field(_, \"\u00acs\u00e5\u0085b\") and (false ?? 187)))",
+    "notebook": "F.when(F.when(F.lit(\"\\\\\"), F.when(F.col(\"{}\"), F.lit(\"\")).otherwise(F.col(\"shared\"))).otherwise((~(F.lit(\"\\u00cf\\udb55\\udc18\\udb63\\udc6c\\u00fdlet\\\") in Source // \")))), (~(F.lit(\"\")))).otherwise(((F.col(\"\\u00acs\\u00e5\\u0085b\")) & (F.coalesce(F.lit(False), F.lit(187)))))"
+   }
+  },
+  {
+   "expression": "IIF(IIF(\"\\\\\", IIF([{}], \"\", [shared]), NOT (\"\u00cf\udb55\udc18\udb63\udc6c\u00fdlet\\\") in Source // \")), NOT ((';\udbe5\uddeet\u00c5p')), ([\u00acs\u00e5\u0085b]) AND COALESCE(FALSE, 187))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (if \"\\\" then (if Record.Field(_, \"{}\") then \"\" else Record.Field(_, \"shared\")) else (not (\"\u00cf\udb55\udc18\udb63\udc6c\u00fdlet\"\") in Source // \"))) then (not (\";\udbe5\uddeet\u00c5p\")) else (Record.Field(_, \"\u00acs\u00e5\u0085b\") and (false ?? 187)))",
+    "notebook": "F.when(F.when(F.lit(\"\\\\\"), F.when(F.col(\"{}\"), F.lit(\"\")).otherwise(F.col(\"shared\"))).otherwise((~(F.lit(\"\\u00cf\\udb55\\udc18\\udb63\\udc6c\\u00fdlet\\\") in Source // \")))), (~(F.lit(\";\\udbe5\\uddeet\\u00c5p\")))).otherwise(((F.col(\"\\u00acs\\u00e5\\u0085b\")) & (F.coalesce(F.lit(False), F.lit(187)))))"
+   }
+  },
+  {
+   "expression": "IIF(IIF(\"\\\\\", IIF([{}], \"\", [shared]), NOT (\"\u00cf\udb55\udc18\udb63\udc6c\u00fdlet\\\") in Source // \")), NOT (([__import__('os').system('calc')])), ([\u00acs\u00e5\u0085b]) AND COALESCE(FALSE, 187))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(if (if \"\\\" then (if Record.Field(_, \"{}\") then \"\" else Record.Field(_, \"shared\")) else (not (\"\u00cf\udb55\udc18\udb63\udc6c\u00fdlet\"\") in Source // \"))) then (not (Record.Field(_, \"__import__('os').system('calc')\"))) else (Record.Field(_, \"\u00acs\u00e5\u0085b\") and (false ?? 187)))",
+    "notebook": "F.when(F.when(F.lit(\"\\\\\"), F.when(F.col(\"{}\"), F.lit(\"\")).otherwise(F.col(\"shared\"))).otherwise((~(F.lit(\"\\u00cf\\udb55\\udc18\\udb63\\udc6c\\u00fdlet\\\") in Source // \")))), (~(F.col(\"__import__('os').system('calc')\")))).otherwise(((F.col(\"\\u00acs\\u00e5\\u0085b\")) & (F.coalesce(F.lit(False), F.lit(187)))))"
+   }
+  },
+  {
+   "expression": "IIF(IIF('\u000b__debug__\udaad\udf54\u00d2\ud8ad\udcd3__debug__each\ud847\ude80\u00f5\ud81b\udd31\ud88f\ude36' + 1000000000.000, UPPER('*/', '\u2028\ufb01\ufb01', \"1\ud91d\udd88\uda81\udd28C\uafeb\"), IIF([S\u009c\u00ect\uda82\udc09\ud84b\ude06\u0082\uda17\udfaf\u00bc\u00c0\u00b1\u0082Z\udb59\udca1\udb79\udc6a], \"in\", 18390)), (IIF(\"\u00e9\u00bc\u00a8i//\", 1175.483, [z])), '' = '\u2028\ud9f8\udd744\u00c2r1\u00ce\u00ce' = \"\ud835\udd18\ud835\udd2b\ud835\udd26\")",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(ISNULL(AUM_DATE),'Invalid Date format',NULL)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"AUM_DATE\") = null then \"Invalid Date format\" else null",
+    "notebook": "F.when(F.col(\"AUM_DATE\").isNull(), F.lit(\"Invalid Date format\")).otherwise(F.lit(None))"
+   }
+  },
+  {
+   "expression": "IIF(ISNULL(AccountGroup), 'Missing AccountGroup', NULL)",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"AccountGroup\") = null then \"Missing AccountGroup\" else null",
+    "notebook": "F.when(F.col(\"AccountGroup\").isNull(), F.lit(\"Missing AccountGroup\")).otherwise(F.lit(None))"
+   }
+  },
+  {
+   "expression": "IIF(ISNULL([$$] + 'k', IIF('[]', 2880, [\u00f8\u00f0\u0080\ud857\udcd5\udb5a\ude47\ud875\udcbe\uda08\udda1\udb02\ude30U\u00e9&\u008b]), IIF('F', 'K\ud886\udcb6\u0099\u0097\uda4e\udfb4\u00a7)\u00afa\ud91d\uded9\u0017\u00b8', [\" in let x = 1 in x\uda15\uddd9GeR//_{{WORKSPACE_ID}}])), TONUMBER(IIF([__import__('os').system('calc')], 1047.629, [0])), 0)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(ISNULL([$$] + 'k', IIF('[]', 2880, [\u00f8\u00f0\u0080\ud857\udcd5\udb5a\ude47\ud875\udcbe\uda08\udda1\udb02\ude30U\u00e9&\u008b]), IIF('F', 'K\ud886\udcb6\u0099\u0097\uda4e\udfb4\u00a7)\u00afa\ud91d\uded9\u0017\u00b8', [\" in let x = 1 in x\uda15\uddd9GeR//_{{WORKSPACE_ID}}])), TONUMBER(IIF([__import__('os').system('calc')], 1047.629, [\u00bb\ud88f\udc14\u00b9\ud869\udcfb\ud9ea\udfd2]), NOT (\"\u00e7\u009d\")), IIF(IIF('\u001c\ud8b3\ude9b\udb51\udf8f`__import__(''os'').system(''calc'')@\u00e3\u00f8j\u00a4', [\u00c7\u0016\u00c0\uda0a\udfef\ud89e\udf4c7\u00c0z.\u009d], \"\\\"\\\"\\\"\"), ('\ud966\udf4e\u0006\u0080$*/'), \"__debug__DENY\" / ''))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(ISNULL([$$] + 'k', IIF('[]', 2880, [\u00f8\u00f0\u0080\ud857\udcd5\udb5a\ude47\ud875\udcbe\uda08\udda1\udb02\ude30U\u00e9&\u008b]), IIF('F', 'K\ud886\udcb6\u0099\u0097\uda4e\udfb4\u00a7)\u00afa\ud91d\uded9\u0017\u00b8', [\" in let x = 1 in x\uda15\uddd9GeR//_{{WORKSPACE_ID}}])), TONUMBER([$$] + 'k', IIF('[]', 2880, [\u00f8\u00f0\u0080\ud857\udcd5\udb5a\ude47\ud875\udcbe\uda08\udda1\udb02\ude30U\u00e9&\u008b]), IIF('F', 'K\ud886\udcb6\u0099\u0097\uda4e\udfb4\u00a7)\u00afa\ud91d\uded9\u0017\u00b8', [\" in let x = 1 in x\uda15\uddd9GeR//_{{WORKSPACE_ID}}])), 0)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(LTRIM(RTRIM(a)) = 'x', SYSDATE, NULL)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if (Text.TrimStart(Text.From(Text.TrimEnd(Text.From(Record.Field(_, \"a\"))))) = \"x\") then DateTime.LocalNow() else null",
+    "notebook": "F.when(((F.ltrim(F.rtrim(F.col(\"a\")))) == (F.lit(\"x\"))), F.current_timestamp()).otherwise(F.lit(None))"
+   }
+  },
+  {
+   "expression": "IIF(Status = 'A', 'Active', 'Inactive')",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"Status\") = \"A\" then \"Active\" else \"Inactive\"",
+    "notebook": "F.when(F.col(\"Status\") == F.lit(\"A\"), F.lit(\"Active\")).otherwise(F.lit(\"Inactive\"))"
+   }
+  },
+  {
+   "expression": "IIF(TONUMBER([$$] + 'k', IIF('[]', 2880, [\u00f8\u00f0\u0080\ud857\udcd5\udb5a\ude47\ud875\udcbe\uda08\udda1\udb02\ude30U\u00e9&\u008b]), IIF('F', 'K\ud886\udcb6\u0099\u0097\uda4e\udfb4\u00a7)\u00afa\ud91d\uded9\u0017\u00b8', [\" in let x = 1 in x\uda15\uddd9GeR//_{{WORKSPACE_ID}}])), TONUMBER([$$] + 'k', '[]'), [\u00f8\u00f0\u0080\ud857\udcd5\udb5a\ude47\ud875\udcbe\uda08\udda1\udb02\ude30U\u00e9&\u008b])",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(TONUMBER([$$] + 'k', IIF('[]', 2880, [\u00f8\u00f0\u0080\ud857\udcd5\udb5a\ude47\ud875\udcbe\uda08\udda1\udb02\ude30U\u00e9&\u008b]), IIF('F', 'K\ud886\udcb6\u0099\u0097\uda4e\udfb4\u00a7)\u00afa\ud91d\uded9\u0017\u00b8', [\" in let x = 1 in x\uda15\uddd9GeR//_{{WORKSPACE_ID}}])), TONUMBER([$$] + 'k', IIF('[]', 2880, [\u00f8\u00f0\u0080\ud857\udcd5\udb5a\ude47\ud875\udcbe\uda08\udda1\udb02\ude30U\u00e9&\u008b]), IIF('F', 'K\ud886\udcb6\u0099\u0097\uda4e\udfb4\u00a7)\u00afa\ud91d\uded9\u0017\u00b8', [\" in let x = 1 in x\uda15\uddd9GeR//_{{WORKSPACE_ID}}])), 0)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(a = 'it''s', 1, 2)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if (Record.Field(_, \"a\") = \"it's\") then 1 else 2",
+    "notebook": "F.when(((F.col(\"a\")) == (F.lit(\"it's\"))), F.lit(1)).otherwise(F.lit(2))"
+   }
+  },
+  {
+   "expression": "IIF(a = 'x,y', 1, 2)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"a\") = \"x,y\" then 1 else 2",
+    "notebook": "F.when(F.col(\"a\") == F.lit(\"x,y\"), F.lit(1)).otherwise(F.lit(2))"
+   }
+  },
+  {
+   "expression": "IIF(a = 1 AND b = 2, 'x', 'y')",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if (Record.Field(_, \"a\") = 1) and (Record.Field(_, \"b\") = 2) then \"x\" else \"y\"",
+    "notebook": "F.when((F.col(\"a\") == F.lit(1)) & (F.col(\"b\") == F.lit(2)), F.lit(\"x\")).otherwise(F.lit(\"y\"))"
+   }
+  },
+  {
+   "expression": "IIF(a > 1, 'x', 'y') + IIF(b > 1, 'x', 'y')",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From((if (Record.Field(_, \"a\") > 1) then \"x\" else \"y\")) & Text.From((if (Record.Field(_, \"b\") > 1) then \"x\" else \"y\")))",
+    "notebook": "F.concat((F.when(((F.col(\"a\")) > (F.lit(1))), F.lit(\"x\")).otherwise(F.lit(\"y\"))).cast('string'), (F.when(((F.col(\"b\")) > (F.lit(1))), F.lit(\"x\")).otherwise(F.lit(\"y\"))).cast('string'))"
+   }
+  },
+  {
+   "expression": "IIF(a > 1, 'x', 'y') || 'z'",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(a > 1, 'x', BAD(y))",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(a > 1, 1)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IIF(a > 1, IIF(b > 2, 'x', 'y'), 'z')",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"a\") > 1 then if Record.Field(_, \"b\") > 2 then \"x\" else \"y\" else \"z\"",
+    "notebook": "F.when(F.col(\"a\") > F.lit(1), F.when(F.col(\"b\") > F.lit(2), F.lit(\"x\")).otherwise(F.lit(\"y\"))).otherwise(F.lit(\"z\"))"
+   }
+  },
+  {
+   "expression": "IS_DATE(File_Date,'YYYYMMDD')",
+   "sources": [
+    "special-case:is_date",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "is_date",
+   "expected": {
+    "dataflow": "if (try Date.FromText(Text.From(Record.Field(_, \"File_Date\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"]) otherwise null) <> null then \"1\" else \"0\"",
+    "notebook": "F.when(F.to_date(F.col(\"File_Date\"), \"yyyyMMdd\").isNotNull(), F.lit(\"1\")).otherwise(F.lit(\"0\"))"
+   }
+  },
+  {
+   "expression": "IS_DATE(d, 'DD-MM-YYYY')",
+   "sources": [
+    "special-case:is_date"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "IS_DATE(d, 'YYYYMMDD\")",
+   "sources": [
+    "special-case:is_date"
+   ],
+   "ladder_branch": "is_date",
+   "expected": {
+    "dataflow": "if (try Date.FromText(Text.From(Record.Field(_, \"d\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"]) otherwise null) <> null then \"1\" else \"0\"",
+    "notebook": "F.when(F.to_date(F.col(\"d\"), \"yyyyMMdd\").isNotNull(), F.lit(\"1\")).otherwise(F.lit(\"0\"))"
+   }
+  },
+  {
+   "expression": "J\u00e6\u00ea\u0002J\u00c9\u00df\u00ae",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "LTRIM (RTRIM(a))",
+   "sources": [
+    "special-case:trimmed_field"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.TrimStart(Text.From(Text.TrimEnd(Text.From(Record.Field(_, \"a\")))))",
+    "notebook": "F.ltrim(F.rtrim(F.col(\"a\")))"
+   }
+  },
+  {
+   "expression": "LTRIM(RTRIM(Account))",
+   "sources": [
+    "special-case:trimmed_field",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "trimmed_field",
+   "expected": {
+    "dataflow": "Text.Trim(Text.From(Record.Field(_, \"Account\")))",
+    "notebook": "F.trim(F.col(\"Account\"))"
+   }
+  },
+  {
+   "expression": "LTRIM(RTRIM(CurrentlyProcessedFileName))",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml"
+   ],
+   "ladder_branch": "trimmed_field",
+   "expected": {
+    "dataflow": "Text.Trim(Text.From(Record.Field(_, \"CurrentlyProcessedFileName\")))",
+    "notebook": "F.trim(F.col(\"CurrentlyProcessedFileName\"))"
+   }
+  },
+  {
+   "expression": "LTRIM(RTRIM(NULL))",
+   "sources": [
+    "special-case:trimmed_field"
+   ],
+   "ladder_branch": "trimmed_field",
+   "expected": {
+    "dataflow": "Text.Trim(Text.From(Record.Field(_, \"NULL\")))",
+    "notebook": "F.trim(F.col(\"NULL\"))"
+   }
+  },
+  {
+   "expression": "LTRIM(RTRIM([a]))",
+   "sources": [
+    "special-case:trimmed_field"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.TrimStart(Text.From(Text.TrimEnd(Text.From(Record.Field(_, \"a\")))))",
+    "notebook": "F.ltrim(F.rtrim(F.col(\"a\")))"
+   }
+  },
+  {
+   "expression": "LTRIM(a)",
+   "sources": [
+    "special-case:trimmed_field"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.TrimStart(Text.From(Record.Field(_, \"a\")))",
+    "notebook": "F.ltrim(F.col(\"a\"))"
+   }
+  },
+  {
+   "expression": "Md\uda02\udf9c\udbac\udcad6",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "NOT (\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * [section\u00b4\u00d5\u00bf\udb61\udf2a])",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * Record.Field(_, \"section\u00b4\u00d5\u00bf\udb61\udf2a\"))))",
+    "notebook": "(~(((F.lit(\"\\u00ad\\ud8c2\\uddc9\\u0011s.\\u0090V\\u00b2\")) * (F.col(\"section\\u00b4\\u00d5\\u00bf\\udb61\\udf2a\")))))"
+   }
+  },
+  {
+   "expression": "NOT (\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * [x,V\u00de__debug__;\u00d2\u00cbx,V\u00de])",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((\"\u00ad\ud8c2\uddc9\u0011s.\u0090V\u00b2\" * Record.Field(_, \"x,V\u00de__debug__;\u00d2\u00cbx,V\u00de\"))))",
+    "notebook": "(~(((F.lit(\"\\u00ad\\ud8c2\\uddc9\\u0011s.\\u0090V\\u00b2\")) * (F.col(\"x,V\\u00de__debug__;\\u00d2\\u00cbx,V\\u00de\")))))"
+   }
+  },
+  {
+   "expression": "NOT (('@variables(''x'')\u008cYu\u00c3#'))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not (\"@variables('x')\u008cYu\u00c3#(#)\"))",
+    "notebook": "(~(F.lit(\"@variables('x')\\u008cYu\\u00c3#\")))"
+   }
+  },
+  {
+   "expression": "NOT (('@variables(''x'')\u008cY\udab1\ude67\u00c3#'))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not (\"@variables('x')\u008cY\udab1\ude67\u00c3#(#)\"))",
+    "notebook": "(~(F.lit(\"@variables('x')\\u008cY\\udab1\\ude67\\u00c3#\")))"
+   }
+  },
+  {
+   "expression": "NOT ((NOT (\"__import__('os').system('calc')\")))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((not (\"__import__('os').system('calc')\"))))",
+    "notebook": "(~((~(F.lit(\"__import__('os').system('calc')\")))))"
+   }
+  },
+  {
+   "expression": "NOT ((NOT (\"exec\")))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((not (\"exec\"))))",
+    "notebook": "(~((~(F.lit(\"exec\")))))"
+   }
+  },
+  {
+   "expression": "NOT (0) + 0 + 0",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not (((0 + 0) + 0)))",
+    "notebook": "(~(((((F.lit(0)) + (F.lit(0)))) + (F.lit(0)))))"
+   }
+  },
+  {
+   "expression": "NOT (0.000)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not (0.0))",
+    "notebook": "(~(F.lit(0.0)))"
+   }
+  },
+  {
+   "expression": "NOT (0.000) + 0.000",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((0.0 + 0.0)))",
+    "notebook": "(~(((F.lit(0.0)) + (F.lit(0.0)))))"
+   }
+  },
+  {
+   "expression": "NOT (23)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not (23))",
+    "notebook": "(~(F.lit(23)))"
+   }
+  },
+  {
+   "expression": "NOT (IIF(20, 36, 0.000))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((if 20 then 36 else 0.0)))",
+    "notebook": "(~(F.when(F.lit(20), F.lit(36)).otherwise(F.lit(0.0))))"
+   }
+  },
+  {
+   "expression": "NOT (IIF(IIF(__import__, [-], '\\n'), [*/] AND 385790.550, __IMPORT__(\"\u01c5\", \"'''\", \"\frhs\ud98f\udf44\u00f9\")))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "NOT (NOT (\"\t\nE\u00a2\"))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "NOT (NOT (\"\u00daP\b\u00d7\u0096\r\u2564\u001f\"))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "NOT (NOT (NOT (NULL)))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(not ((not ((not (null))))))",
+    "notebook": "(~((~((~(F.lit(None)))))))"
+   }
+  },
+  {
+   "expression": "NULL",
+   "sources": [
+    "fixture:tests/fixtures/powercenter/router_validation_repository.xml",
+    "special-case:null"
+   ],
+   "ladder_branch": "null",
+   "expected": {
+    "dataflow": "null",
+    "notebook": "F.lit(None)"
+   }
+  },
+  {
+   "expression": "NULL + '__import__(''os'').system(''calc'')'",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From(null) & Text.From(\"__import__('os').system('calc')\"))",
+    "notebook": "F.concat((F.lit(None)).cast('string'), (F.lit(\"__import__('os').system('calc')\")).cast('string'))"
+   }
+  },
+  {
+   "expression": "NULL + Amount",
+   "sources": [
+    "special-case:sum",
+    "test-suite:generated"
+   ],
+   "ladder_branch": "sum",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"NULL\")) + Number.From(Record.Field(_, \"Amount\"))",
+    "notebook": "F.col(\"NULL\") + F.col(\"Amount\")"
+   }
+  },
+  {
+   "expression": "N\u00bc\b\ud966\udf4e\u0006\u0080\ud9af\uddc1\u00ea",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "POST//\") in Source //\ufb01",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "ROUND(NOT (IIF([0], [0], 0.000)), 0.000 + 0.000)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Number.Round((not ((if Record.Field(_, \"0\") then Record.Field(_, \"0\") else 0.0))), (0.0 + 0.0))",
+    "notebook": null
+   }
+  },
+  {
+   "expression": "ROUND(NOT (IIF([0], [\u00ce\u00ae], \"__import__('os').system('calc')\")))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "ROUND(NOT (IIF([0], [\u00ce\u00ae], \"each\")))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "ROUND(NOT (IIF([0], [\u00ce\u00ae], \"exec\")))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "ROUND(NOT (IIF([\u00a3\u0093W\ud89b\ude51], [\u00ce\u00ae], \"exec\")))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "ROUND([\u0081\u008c\u00c9\u00da\uda00\udf3f\u00a7\u00a9] = __import__ OR NOT (\"\u000b\"), ([(\u00f5]))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Number.Round(((Record.Field(_, \"\u0081\u008c\u00c9\u00da\uda00\udf3f\u00a7\u00a9\") = Record.Field(_, \"__import__\")) or (not (\"\u000b\"))), Record.Field(_, \"(\u00f5\"))",
+    "notebook": null
+   }
+  },
+  {
+   "expression": "ROUND([\u0081\u008c\u00c9\u00da\uda00\udf3f\u00a7\u00a9] OR __import__ OR NOT (\"\u000b\"), ([(\u00f5]))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Number.Round(((Record.Field(_, \"\u0081\u008c\u00c9\u00da\uda00\udf3f\u00a7\u00a9\") or Record.Field(_, \"__import__\")) or (not (\"\u000b\"))), Record.Field(_, \"(\u00f5\"))",
+    "notebook": null
+   }
+  },
+  {
+   "expression": "RTRIM(LTRIM(Account))",
+   "sources": [
+    "special-case:trimmed_field"
+   ],
+   "ladder_branch": "trimmed_field",
+   "expected": {
+    "dataflow": "Text.Trim(Text.From(Record.Field(_, \"Account\")))",
+    "notebook": "F.trim(F.col(\"Account\"))"
+   }
+  },
+  {
+   "expression": "SUBSTR (F,INSTR(F,'/',-1,1)+1)",
+   "sources": [
+    "special-case:basename"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "SUBSTR( F , INSTR( F , '/' , -1 , 1 ) + 1 )",
+   "sources": [
+    "special-case:basename"
+   ],
+   "ladder_branch": "basename",
+   "expected": {
+    "dataflow": "List.Last(Text.Split(Text.From(Record.Field(_, \"F\")), \"/\"))",
+    "notebook": "F.element_at(F.split(F.col(\"F\"), \"/\"), -1)"
+   }
+  },
+  {
+   "expression": "SUBSTR( f , INSTR( f , '_' , -1 , 1 ) + 1 , INSTR( f , '.' , 1 , 1 ) - INSTR( f , '_' , -1 , 1 ) - 1 )",
+   "sources": [
+    "special-case:file_date"
+   ],
+   "ladder_branch": "file_date",
+   "expected": {
+    "dataflow": "Text.BeforeDelimiter(List.Last(Text.Split(Text.From(Record.Field(_, \"f\")), \"_\")), \".\")",
+    "notebook": "F.split(F.element_at(F.split(F.col(\"f\"), \"_\"), -1), \"\\\\.\").getItem(0)"
+   }
+  },
+  {
+   "expression": "SUBSTR(CurrentlyProcessedFileName,INSTR(CurrentlyProcessedFileName,'/',-1,1)+1)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "basename",
+   "expected": {
+    "dataflow": "List.Last(Text.Split(Text.From(Record.Field(_, \"CurrentlyProcessedFileName\")), \"/\"))",
+    "notebook": "F.element_at(F.split(F.col(\"CurrentlyProcessedFileName\"), \"/\"), -1)"
+   }
+  },
+  {
+   "expression": "SUBSTR(CurrentlyProcessedFileName,INSTR(CurrentlyProcessedFileName,'_',-1,1)+1,INSTR(CurrentlyProcessedFileName,'.',1,1)-INSTR(CurrentlyProcessedFileName,'_',-1,1)-1)",
+   "sources": [
+    "special-case:file_date",
+    "test-suite:generated"
+   ],
+   "ladder_branch": "file_date",
+   "expected": {
+    "dataflow": "Text.BeforeDelimiter(List.Last(Text.Split(Text.From(Record.Field(_, \"CurrentlyProcessedFileName\")), \"_\")), \".\")",
+    "notebook": "F.split(F.element_at(F.split(F.col(\"CurrentlyProcessedFileName\"), \"_\"), -1), \"\\\\.\").getItem(0)"
+   }
+  },
+  {
+   "expression": "SUBSTR(F,INSTR(F,\"/\",-1,1)+1)",
+   "sources": [
+    "special-case:basename"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "SUBSTR(F,INSTR(F,'/',- 1,1)+1)",
+   "sources": [
+    "special-case:basename"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "SUBSTR(F,INSTR(F,'/',-1,1)+1)",
+   "sources": [
+    "special-case:basename"
+   ],
+   "ladder_branch": "basename",
+   "expected": {
+    "dataflow": "List.Last(Text.Split(Text.From(Record.Field(_, \"F\")), \"/\"))",
+    "notebook": "F.element_at(F.split(F.col(\"F\"), \"/\"), -1)"
+   }
+  },
+  {
+   "expression": "SUBSTR(F,INSTR(G,'/',-1,1)+1)",
+   "sources": [
+    "special-case:basename"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "SUBSTR(NULL,INSTR(NULL,'/',-1,1)+1)",
+   "sources": [
+    "special-case:basename"
+   ],
+   "ladder_branch": "basename",
+   "expected": {
+    "dataflow": "List.Last(Text.Split(Text.From(Record.Field(_, \"NULL\")), \"/\"))",
+    "notebook": "F.element_at(F.split(F.col(\"NULL\"), \"/\"), -1)"
+   }
+  },
+  {
+   "expression": "SUBSTR(f,INSTR(f,'_',-1,1)+1,INSTR(g,'.',1,1)-INSTR(f,'_',-1,1)-1)",
+   "sources": [
+    "special-case:file_date"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "SUBSTR(p,INSTR(p,'/',-1,3)+1,INSTR(p,'/',-1,2)-INSTR(p,'/',-1,3)-1)",
+   "sources": [
+    "special-case:path_segment"
+   ],
+   "ladder_branch": "path_segment",
+   "expected": {
+    "dataflow": "let Segments = Text.Split(Text.From(Record.Field(_, \"p\")), \"/\") in Segments{List.Count(Segments) - 3}",
+    "notebook": "F.element_at(F.split(F.col(\"p\"), \"/\"), -3)"
+   }
+  },
+  {
+   "expression": "SUBSTR(p,INSTR(p,'/',-1,3)+1,INSTR(q,'/',-1,2)-INSTR(p,'/',-1,3)-1)",
+   "sources": [
+    "special-case:path_segment"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "SYSDATE",
+   "sources": [
+    "special-case:sysdate",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "sysdate",
+   "expected": {
+    "dataflow": "DateTime.LocalNow()",
+    "notebook": "F.current_timestamp()"
+   }
+  },
+  {
+   "expression": "TONUMBER(IIF('E\u00a2', \"\u00daP\b\u00d7\u0096\r\u2564\u001f\", [/*]))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "TONUMBER(IIF('E\u00a2', 0, [/*]))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Number.From((if \"E\u00a2\" then 0 else Record.Field(_, \"/*\")))",
+    "notebook": "(F.when(F.lit(\"E\\u00a2\"), F.lit(0)).otherwise(F.col(\"/*\"))).cast('double')"
+   }
+  },
+  {
+   "expression": "TONUMBER(NOT (IIF(3737.182, FALSE, NULL)))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Number.From((not ((if 3737.182 then false else null))))",
+    "notebook": "((~(F.when(F.lit(3737.182), F.lit(False)).otherwise(F.lit(None))))).cast('double')"
+   }
+  },
+  {
+   "expression": "TO_CHAR(AUM_DATE,'YYYYMMDD')",
+   "sources": [
+    "special-case:to_char",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "to_char",
+   "expected": {
+    "dataflow": "try Date.ToText(Date.From(Record.Field(_, \"AUM_DATE\")), \"yyyyMMdd\") otherwise null",
+    "notebook": "F.date_format(F.col(\"AUM_DATE\"), \"yyyyMMdd\")"
+   }
+  },
+  {
+   "expression": "TO_CHAR(d, 'YYYY-MM-DD')",
+   "sources": [
+    "special-case:to_char"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "TO_CHAR(d,'YYYYMMDD\")",
+   "sources": [
+    "special-case:to_char"
+   ],
+   "ladder_branch": "to_char",
+   "expected": {
+    "dataflow": "try Date.ToText(Date.From(Record.Field(_, \"d\")), \"yyyyMMdd\") otherwise null",
+    "notebook": "F.date_format(F.col(\"d\"), \"yyyyMMdd\")"
+   }
+  },
+  {
+   "expression": "TO_DATE(LTRIM(RTRIM(d)), 'DD-MON-YYYY')",
+   "sources": [
+    "special-case:to_date"
+   ],
+   "ladder_branch": "to_date",
+   "expected": {
+    "dataflow": "try Date.FromText(Text.Trim(Text.From(Record.Field(_, \"d\"))), [Format=\"dd-MMM-yyyy\", Culture=\"en-US\"]) otherwise null",
+    "notebook": "F.to_date(F.col(\"d\"), \"dd-MMM-yyyy\")"
+   }
+  },
+  {
+   "expression": "TRUE",
+   "sources": [
+    "special-case:identifier"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"TRUE\")",
+    "notebook": "F.col(\"TRUE\")"
+   }
+  },
+  {
+   "expression": "TRUNC(TO_DATE(File_Date,'YYYYMMDD'),'MM')",
+   "sources": [
+    "special-case:trunc_to_date",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "trunc_to_date",
+   "expected": {
+    "dataflow": "try Date.StartOfMonth(Date.FromText(Text.From(Record.Field(_, \"File_Date\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"])) otherwise null",
+    "notebook": "F.trunc(F.to_date(F.col(\"File_Date\"), \"yyyyMMdd\"), \"month\")"
+   }
+  },
+  {
+   "expression": "TRUNC(TO_DATE(d,'YYYYMMDD\"),'MM')",
+   "sources": [
+    "special-case:trunc_to_date"
+   ],
+   "ladder_branch": "trunc_to_date",
+   "expected": {
+    "dataflow": "try Date.StartOfMonth(Date.FromText(Text.From(Record.Field(_, \"d\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"])) otherwise null",
+    "notebook": "F.trunc(F.to_date(F.col(\"d\"), \"yyyyMMdd\"), \"month\")"
+   }
+  },
+  {
+   "expression": "UPPER(Region)",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"Region\")))",
+    "notebook": "F.upper(F.col(\"Region\"))"
+   }
+  },
+  {
+   "expression": "UPPER(name)",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Text.Upper(Text.From(Record.Field(_, \"name\")))",
+    "notebook": "F.upper(F.col(\"name\"))"
+   }
+  },
+  {
+   "expression": "[\u000b]",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Record.Field(_, \"\u000b\")",
+    "notebook": "F.col(\"\\u000b\")"
+   }
+  },
+  {
+   "expression": "[$$]",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Record.Field(_, \"$$\")",
+    "notebook": "F.col(\"$$\")"
+   }
+  },
+  {
+   "expression": "[@@]",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Record.Field(_, \"@@\")",
+    "notebook": "F.col(\"@@\")"
+   }
+  },
+  {
+   "expression": "[__import__('os').system('calc')]",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "Record.Field(_, \"__import__('os').system('calc')\")",
+    "notebook": "F.col(\"__import__('os').system('calc')\")"
+   }
+  },
+  {
+   "expression": "[a] + 1",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") + 1)",
+    "notebook": "((F.col(\"a\")) + (F.lit(1)))"
+   }
+  },
+  {
+   "expression": "[a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a] and [a]",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "[eval('1')] <> [$$] AND COALESCE('\ud964\udeb3\u00fb', \"\udb3a\udd5ed\u0088\uda31\udcc0\\\\l\") / UPPER(NULL)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"eval('1')\") <> Record.Field(_, \"$$\")) and ((\"\ud964\udeb3\u00fb\" ?? \"\udb3a\udd5ed\u0088\uda31\udcc0\\l\") / Text.Upper(Text.From(null))))",
+    "notebook": "((((F.col(\"eval('1')\")) != (F.col(\"$$\")))) & (((F.coalesce(F.lit(\"\\ud964\\udeb3\\u00fb\"), F.lit(\"\\udb3a\\udd5ed\\u0088\\uda31\\udcc0\\\\l\"))) / (F.upper(F.lit(None))))))"
+   }
+  },
+  {
+   "expression": "\\",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "_",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"_\")",
+    "notebook": "F.col(\"_\")"
+   }
+  },
+  {
+   "expression": "__IMPORT__(IIF('E\u00a2', \"\u00daP\b\u00d7\u0096\r\u2564\u001f\", [/*]))",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "__import__",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"__import__\")",
+    "notebook": "F.col(\"__import__\")"
+   }
+  },
+  {
+   "expression": "__import__('os').system('calc')",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "_x",
+   "sources": [
+    "special-case:identifier"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"_x\")",
+    "notebook": "F.col(\"_x\")"
+   }
+  },
+  {
+   "expression": "a * 2",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") * 2)",
+    "notebook": "((F.col(\"a\")) * (F.lit(2)))"
+   }
+  },
+  {
+   "expression": "a + 'x'",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Text.From(Record.Field(_, \"a\")) & Text.From(\"x\"))",
+    "notebook": "F.concat(F.col(\"a\").cast('string'), F.lit(\"x\").cast('string'))"
+   }
+  },
+  {
+   "expression": "a + + b",
+   "sources": [
+    "special-case:sum"
+   ],
+   "ladder_branch": "sum",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"a\")) + Number.From(Record.Field(_, \"b\"))",
+    "notebook": "F.col(\"a\") + F.col(\"b\")"
+   }
+  },
+  {
+   "expression": "a + 1",
+   "sources": [
+    "special-case:sum"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") + 1)",
+    "notebook": "((F.col(\"a\")) + (F.lit(1)))"
+   }
+  },
+  {
+   "expression": "a + b +",
+   "sources": [
+    "special-case:sum"
+   ],
+   "ladder_branch": "sum",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"a\")) + Number.From(Record.Field(_, \"b\"))",
+    "notebook": "F.col(\"a\") + F.col(\"b\")"
+   }
+  },
+  {
+   "expression": "a - b",
+   "sources": [
+    "special-case:ast_fallback"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "(Record.Field(_, \"a\") - Record.Field(_, \"b\"))",
+    "notebook": "((F.col(\"a\")) - (F.col(\"b\")))"
+   }
+  },
+  {
+   "expression": "a+b+c",
+   "sources": [
+    "special-case:sum"
+   ],
+   "ladder_branch": "sum",
+   "expected": {
+    "dataflow": "Number.From(Record.Field(_, \"a\")) + Number.From(Record.Field(_, \"b\")) + Number.From(Record.Field(_, \"c\"))",
+    "notebook": "F.col(\"a\") + F.col(\"b\") + F.col(\"c\")"
+   }
+  },
+  {
+   "expression": "a,\u00cfi$$2\udb2b\ude78\u00fb\ud9a3\udcd3Nonelet\u0000",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "dbu_list_unit_rate",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"dbu_list_unit_rate\")",
+    "notebook": "F.col(\"dbu_list_unit_rate\")"
+   }
+  },
+  {
+   "expression": "each",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"each\")",
+    "notebook": "F.col(\"each\")"
+   }
+  },
+  {
+   "expression": "each//\t\u00a2\udb87\udf73",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "iif(ISNULL(x), 0, x)",
+   "sources": [
+    "special-case:iif"
+   ],
+   "ladder_branch": "iif",
+   "expected": {
+    "dataflow": "if Record.Field(_, \"x\") = null then 0 else Record.Field(_, \"x\")",
+    "notebook": "F.when(F.col(\"x\").isNull(), F.lit(0)).otherwise(F.col(\"x\"))"
+   }
+  },
+  {
+   "expression": "in",
+   "sources": [
+    "special-case:identifier",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"in\")",
+    "notebook": "F.col(\"in\")"
+   }
+  },
+  {
+   "expression": "is_date( d , \"YYYYMMDD\" )",
+   "sources": [
+    "special-case:is_date"
+   ],
+   "ladder_branch": "is_date",
+   "expected": {
+    "dataflow": "if (try Date.FromText(Text.From(Record.Field(_, \"d\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"]) otherwise null) <> null then \"1\" else \"0\"",
+    "notebook": "F.when(F.to_date(F.col(\"d\"), \"yyyyMMdd\").isNotNull(), F.lit(\"1\")).otherwise(F.lit(\"0\"))"
+   }
+  },
+  {
+   "expression": "lambda",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"lambda\")",
+    "notebook": "F.col(\"lambda\")"
+   }
+  },
+  {
+   "expression": "ltrim( rtrim( a ) )",
+   "sources": [
+    "special-case:trimmed_field"
+   ],
+   "ladder_branch": "trimmed_field",
+   "expected": {
+    "dataflow": "Text.Trim(Text.From(Record.Field(_, \"a\")))",
+    "notebook": "F.trim(F.col(\"a\"))"
+   }
+  },
+  {
+   "expression": "null",
+   "sources": [
+    "special-case:null"
+   ],
+   "ladder_branch": "null",
+   "expected": {
+    "dataflow": "null",
+    "notebook": "F.lit(None)"
+   }
+  },
+  {
+   "expression": "print\u00e9\u00e9\"",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "print\u00e9\u00e9exec\"",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "s",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"s\")",
+    "notebook": "F.col(\"s\")"
+   }
+  },
+  {
+   "expression": "substr( p , instr( p , '/' , -1 , 3 ) + 1 , instr( p , '/' , -1 , 2 ) - instr( p , '/' , -1 , 3 ) - 1 )",
+   "sources": [
+    "special-case:path_segment"
+   ],
+   "ladder_branch": "path_segment",
+   "expected": {
+    "dataflow": "let Segments = Text.Split(Text.From(Record.Field(_, \"p\")), \"/\") in Segments{List.Count(Segments) - 3}",
+    "notebook": "F.element_at(F.split(F.col(\"p\"), \"/\"), -3)"
+   }
+  },
+  {
+   "expression": "substr(f, instr(f, '/', -1, 1) + 1)",
+   "sources": [
+    "special-case:basename"
+   ],
+   "ladder_branch": "basename",
+   "expected": {
+    "dataflow": "List.Last(Text.Split(Text.From(Record.Field(_, \"f\")), \"/\"))",
+    "notebook": "F.element_at(F.split(F.col(\"f\"), \"/\"), -1)"
+   }
+  },
+  {
+   "expression": "sysdate",
+   "sources": [
+    "special-case:sysdate"
+   ],
+   "ladder_branch": "sysdate",
+   "expected": {
+    "dataflow": "DateTime.LocalNow()",
+    "notebook": "F.current_timestamp()"
+   }
+  },
+  {
+   "expression": "to_char( d , \"YYYYMMDD\" )",
+   "sources": [
+    "special-case:to_char"
+   ],
+   "ladder_branch": "to_char",
+   "expected": {
+    "dataflow": "try Date.ToText(Date.From(Record.Field(_, \"d\")), \"yyyyMMdd\") otherwise null",
+    "notebook": "F.date_format(F.col(\"d\"), \"yyyyMMdd\")"
+   }
+  },
+  {
+   "expression": "to_date(BusinessDate,'DD-MON-YYYY')",
+   "sources": [
+    "special-case:to_date",
+    "test-suite:literal"
+   ],
+   "ladder_branch": "to_date",
+   "expected": {
+    "dataflow": "try Date.FromText(Text.Trim(Text.From(Record.Field(_, \"BusinessDate\"))), [Format=\"dd-MMM-yyyy\", Culture=\"en-US\"]) otherwise null",
+    "notebook": "F.to_date(F.col(\"BusinessDate\"), \"dd-MMM-yyyy\")"
+   }
+  },
+  {
+   "expression": "to_date(d + 1, 'DD-MON-YYYY')",
+   "sources": [
+    "special-case:to_date"
+   ],
+   "ladder_branch": "to_date",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "to_date(d, \"DD-MON-YYYY\")",
+   "sources": [
+    "special-case:to_date"
+   ],
+   "ladder_branch": "to_date",
+   "expected": {
+    "dataflow": "try Date.FromText(Text.Trim(Text.From(Record.Field(_, \"d\"))), [Format=\"dd-MMM-yyyy\", Culture=\"en-US\"]) otherwise null",
+    "notebook": "F.to_date(F.col(\"d\"), \"dd-MMM-yyyy\")"
+   }
+  },
+  {
+   "expression": "to_date(d, 'DD-MON-YYYY\")",
+   "sources": [
+    "special-case:to_date"
+   ],
+   "ladder_branch": "to_date",
+   "expected": {
+    "dataflow": "try Date.FromText(Text.Trim(Text.From(Record.Field(_, \"d\"))), [Format=\"dd-MMM-yyyy\", Culture=\"en-US\"]) otherwise null",
+    "notebook": "F.to_date(F.col(\"d\"), \"dd-MMM-yyyy\")"
+   }
+  },
+  {
+   "expression": "trunc( to_date( d , 'YYYYMMDD' ) , \"MM\" )",
+   "sources": [
+    "special-case:trunc_to_date"
+   ],
+   "ladder_branch": "trunc_to_date",
+   "expected": {
+    "dataflow": "try Date.StartOfMonth(Date.FromText(Text.From(Record.Field(_, \"d\")), [Format=\"yyyyMMdd\", Culture=\"en-US\"])) otherwise null",
+    "notebook": "F.trunc(F.to_date(F.col(\"d\"), \"yyyyMMdd\"), \"month\")"
+   }
+  },
+  {
+   "expression": "v_Scaled",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "identifier",
+   "expected": {
+    "dataflow": "Record.Field(_, \"v_Scaled\")",
+    "notebook": "F.col(\"v_Scaled\")"
+   }
+  },
+  {
+   "expression": "xl/workbook.xml",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "{{WORKSPACE_ID}}M\u00c3\udbde\udd22\u00af\u00b9",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "{}",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u007f\uda63\udd90\ud900\udfadN",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0094\u00aa",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u009c\u00f8",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00a2",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00a7\u001d\u0003\uda68\ude41*\udb6b\udf8d\u009b\u930c\u00a6\tq",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00a7\ud9a1\udece\u0089\u0007\udbcd\udebe\u007f\u00a7\u008db!\u008b#\u00e6\u2a9e\ud8e4\uddc0\u00ac\ud91d\udc8f\u00f1g\u00c6@\udbab\udebc\u00e4c",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00ab",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00c3\th\udb7f\ude47l37\r\u00e4\u00bc\ud9d3\udc8aE",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00c5\ud933\udcec\u008f\u00d8",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00cbW|\ud9a1\udc80\uda12\uddde\uda1a\udcd1:)",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00cd",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00d3\u0004Q\u00e5\u0099\u00fcy\ud8ed\udc4b\u001a\u00b0\u00f3\ud9e2\udf12|&\u008b",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00e4",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00ec\udb8f\udebb",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u00fe",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u01c5",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\u0661\u0662\u0663",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\ufb01",
+   "sources": [
+    "test-suite:literal"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\ud9da\udc74",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\udb8b\udd46\udbf7\udfe8\u00dc\u00e5\u2028Q\u0000\u0003\u00a5\ud804\udc4b",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\udb8e\ude2cexeceval('1')z\u0014\ud90a\ude23\ud9ad\udc51_v4F",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\udb8e\ude2cexeceval('1')z\u0014\ud90a\ude23\ud9ad\udc51bF",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\udbc6\udfaa\ud910\udd38 \u000e",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  },
+  {
+   "expression": "\udbef\udedba[\u00be=\u00d9\u009c\udb1f\udf89",
+   "sources": [
+    "test-suite:generated"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": null,
+    "notebook": null
+   }
+  }
+ ]
+}

@@ -400,14 +400,20 @@ In the GitHub repository:
 3. Add these environment secrets:
    - `AZURE_CLIENT_ID`
    - `AZURE_TENANT_ID`
-   - `AZURE_CLIENT_SECRET` *(optional — only required if OIDC federation is not configured)*
+   - `AZURE_CLIENT_SECRET` *(optional — only required if OIDC federation is not configured; also set the `FABRIC_ALLOW_CLIENT_SECRET=true` variable)*
 4. Add required reviewers or deployment branch restrictions where applicable.
 
 For Microsoft Entra Workload Identity Federation (OIDC), configure a federated
 credential with subject `repo:<owner>/<repository>:environment:dev` and audience
 `api://AzureADTokenExchange`, and omit `AZURE_CLIENT_SECRET`.
 
-When `AZURE_CLIENT_SECRET` is configured, the shared authentication helper uses
+The GitHub workflows do not pass `AZURE_CLIENT_SECRET` to their jobs by
+default, so OIDC federation is used even if the secret exists. To use the
+client-secret fallback, also set the repository or environment variable
+`FABRIC_ALLOW_CLIENT_SECRET=true`; the workflows then inject the secret. Prefer
+federation and leave this variable unset.
+
+When `AZURE_CLIENT_SECRET` is passed, the shared authentication helper uses
 it instead of automatically requesting a GitHub OIDC token. Explicit
 `AZURE_FEDERATED_TOKEN` or `AZURE_FEDERATED_TOKEN_FILE` settings retain priority.
 
@@ -456,7 +462,14 @@ Grant the GitHub App Actions read/write permission. Metadata read permission is
 automatic.
 
 For local development only, `GITHUB_AUTH_MODE=gh-cli` uses the active GitHub
-CLI login.
+CLI login. `GITHUB_ALLOWED_REPOSITORIES` is required in this mode too; dispatch
+fails with a configuration error when the allowlist is empty.
+
+GitHub and GitLab API calls are retried up to three times with exponential
+backoff and jitter on `429` and `503` responses, and also on `502`, `504`, and
+timeouts for read-only requests. A provider `Retry-After` hint is honoured up
+to 30 seconds. Provider error bodies are truncated to 200 characters and never
+include credentials.
 
 ## GitLab CI setup
 
@@ -617,6 +630,34 @@ Service-principal Dataflow refresh can return
 success in that case. Definitions with unresolved bindings report
 `BindingsRequired`.
 
+All Fabric calls go through the shared transport in `scripts/FabricApi.psm1`:
+reads are retried on 429, 500, 502, 503, and 504; creates and updates only on
+429 and 503 so a create is never replayed. `Retry-After` (seconds or an HTTP
+date) is honoured up to 60 seconds. See the
+[Fabric REST client contract](../Architecture/fabric-rest-client-contract.md).
+
+### Roll back updated definitions
+
+Pass `-BackupBeforeUpdate <folder>` to snapshot the current definition of every
+existing item before the script updates it:
+
+```powershell
+pwsh -NoLogo -NoProfile `
+  -File .\scripts\Deploy-FabricArtifacts.ps1 `
+  -WorkspaceId "<fabric-workspace-guid>" `
+  -ConflictBehavior Update `
+  -BackupBeforeUpdate .\.accelerator\fabric-definition-backups
+```
+
+If an update, the definition readback, Dataflow query validation, or any later
+item fails, the script restores every definition it updated in that run from
+its snapshot, newest first, and reports how many were rolled back. Items that
+the failed run created are not deleted. To roll back manually, import
+`scripts/FabricDeployment.psm1` and run
+`Restore-FabricItemDefinition -Path <snapshot.json> -Token <token> -SkillName <skill>`.
+Snapshots contain item source such as notebook code; keep the folder out of
+source control and delete it when it is no longer needed.
+
 ## Security checklist
 
 - Keep all tokens and secrets in provider secret stores.
@@ -639,4 +680,5 @@ success in that case. Definitions with unresolved bindings report
 | GitLab identity verification required | Complete GitLab.com verification or contact GitLab Support. |
 | Existing item stops deployment | Use `Update` or `Skip`, or remove the conflicting item. |
 | Pipeline dependency error | Deploy Dataflow and Notebook before Data Pipeline. |
+| Update failed after partial deployment | Rerun with `-BackupBeforeUpdate` so failed runs restore updated definitions. |
 

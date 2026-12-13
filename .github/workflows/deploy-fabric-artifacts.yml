@@ -60,6 +60,9 @@ on:
 
 permissions:
   contents: read
+  # Fabric authentication uses GitHub OIDC federation (scripts/FabricApi.psm1).
+  # AZURE_CLIENT_SECRET is injected only when the FABRIC_ALLOW_CLIENT_SECRET
+  # repository variable is 'true' (documented fallback for tenants without federation).
   id-token: write
 
 concurrency:
@@ -107,7 +110,7 @@ jobs:
         env:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_CLIENT_SECRET: ${{ vars.FABRIC_ALLOW_CLIENT_SECRET == 'true' && secrets.AZURE_CLIENT_SECRET || '' }}
           FABRIC_WORKSPACE_ID: ${{ inputs.FABRIC_WORKSPACE_ID }}
           INPUT_DEPLOYMENT_ID: ${{ inputs.deployment_id }}
           INPUT_ARTIFACT_ROOT: ${{ inputs.artifact_root }}
@@ -147,7 +150,7 @@ jobs:
         env:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_CLIENT_SECRET: ${{ vars.FABRIC_ALLOW_CLIENT_SECRET == 'true' && secrets.AZURE_CLIENT_SECRET || '' }}
           FABRIC_WORKSPACE_ID: ${{ inputs.FABRIC_WORKSPACE_ID }}
           INPUT_VARIABLE_LIBRARY_NAME: ${{ vars.FABRIC_VARIABLE_LIBRARY_NAME }}
           INPUT_DEV_VALUE_SET_NAME: ${{ vars.FABRIC_DEV_VALUE_SET_NAME }}

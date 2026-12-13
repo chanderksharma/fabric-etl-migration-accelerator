@@ -1,6 +1,183 @@
 import { describe, expect, it } from "vitest";
 
-import { estimateCapacity } from "@/lib/capacity-estimate";
+import capacityCatalog from "@/lib/capacity-catalog.generated.json";
+import {
+  estimateCapacity,
+  sparkBurstCu,
+  type CapacitySettings,
+  type CapacityWorkflow,
+} from "@/lib/capacity-estimate";
+import capacityVectors from "../../../../tests/fixtures/characterization/capacity-vectors.json";
+
+interface VectorProfile {
+  profile_kind?: "alteryx" | "informatica";
+  counts?: Record<string, number>;
+  heavy_steps?: number;
+  notebook_steps?: number;
+  pipeline_steps?: number;
+  total_steps?: number;
+  covered_by_linked_mapping?: boolean;
+}
+
+interface VectorWorkflow {
+  path: string;
+  recommended_target: string;
+  target_components?: string[];
+  profile: VectorProfile | null;
+  input: Record<string, number | boolean | null> | null;
+}
+
+interface FabricCase {
+  name: string;
+  settings: Record<string, number | string>;
+  workflows: VectorWorkflow[];
+  expected: {
+    monthly_cu_hours: number;
+    scenarios: {
+      name: string;
+      required_cu: number;
+      recommended_sku: string;
+      payg_monthly_usd: number | null;
+      one_year_ri_monthly_usd: number | null;
+    }[];
+    workflows: {
+      workflow_path: string;
+      status: string;
+      model_basis: string | null;
+      cu_seconds_per_run: number | null;
+      monthly_cu_hours: number | null;
+    }[];
+  };
+}
+
+const fabricCases = (capacityVectors as unknown as { fabric_cases: FabricCase[] }).fabric_cases;
+const projectionVariation = (capacityVectors as unknown as {
+  default_settings: { projection_variation: number };
+}).default_settings.projection_variation;
+// Python CapacitySettings fields the app model exposes, and those it does not model at all.
+const SHARED_SETTINGS: Record<string, keyof CapacitySettings> = {
+  days_per_month: "daysPerMonth",
+  peak_concurrency_percent: "peakConcurrencyPercent",
+  spark_billing_mode: "sparkBillingMode",
+  target_utilization: "targetUtilization",
+};
+const PYTHON_ONLY_PORTFOLIO_SETTINGS = new Set(["balance_weight", "capacity_floor_cu"]);
+
+function toAppWorkflow(workflow: VectorWorkflow): CapacityWorkflow {
+  const profile = workflow.profile ?? {};
+  const weights =
+    capacityCatalog.complexityWeights[profile.profile_kind === "informatica" ? "informatica" : "alteryx"];
+  const counts = profile.counts ?? {};
+  const complexityUnits = Object.entries(weights).reduce(
+    (total, [key, weight]) => total + (counts[key] ?? 0) * weight,
+    0,
+  );
+  const input = workflow.input ?? {};
+  return {
+    workflowPath: workflow.path,
+    recommendedTarget: workflow.recommended_target,
+    toolCount: 0,
+    complexityScore: 0,
+    refreshIntervalMinutes: (input.refresh_interval_minutes as number | undefined) ?? undefined,
+    sourceRowsPerRun: (input.source_rows_per_run as number | undefined) ?? undefined,
+    sparkVcores: (input.spark_vcores as number | undefined) ?? undefined,
+    notebookRuntimeSeconds: (input.notebook_runtime_seconds as number | null | undefined) ?? null,
+    profile: {
+      profileKind: profile.profile_kind ?? "alteryx",
+      targetComponents: (workflow.target_components ?? []).join(", "),
+      complexityUnits,
+      destCount: counts.dest ?? 0,
+      heavySteps: profile.heavy_steps ?? 0,
+      notebookSteps: profile.notebook_steps ?? 0,
+      pipelineSteps: profile.pipeline_steps ?? 0,
+      totalSteps: profile.total_steps ?? 0,
+      coveredByLinkedMapping: profile.covered_by_linked_mapping ?? false,
+    },
+  };
+}
+
+function expectRelClose(actual: number | null | undefined, expected: number | null): void {
+  if (expected === null) {
+    expect(actual ?? null).toBeNull();
+    return;
+  }
+  expect(actual).not.toBeNull();
+  expect(Math.abs((actual as number) - expected)).toBeLessThanOrEqual(Math.abs(expected) * 1e-9);
+}
+
+function appSettings(fabricCase: FabricCase): Partial<CapacitySettings> {
+  const settings: Partial<CapacitySettings> = {};
+  for (const [key, value] of Object.entries(fabricCase.settings)) {
+    const appKey = SHARED_SETTINGS[key];
+    if (appKey) Object.assign(settings, { [appKey]: value });
+  }
+  return settings;
+}
+
+// The app model has no source-platform/target eligibility exclusions (Python excludes
+// unsupported platforms, missing profiles and non-Fabric targets) and no capacity floor or
+// balance weight. Portfolio scenarios are compared only where those differences cannot apply.
+function portfolioCovered(fabricCase: FabricCase): boolean {
+  return (
+    fabricCase.expected.workflows.every((workflow) => workflow.status !== "excluded") &&
+    Object.keys(fabricCase.settings).every((key) => !PYTHON_ONLY_PORTFOLIO_SETTINGS.has(key))
+  );
+}
+
+describe("estimateCapacity parity with tests/fixtures/characterization/capacity-vectors.json", () => {
+  it("only skips the cases that rely on Python-only exclusions or settings", () => {
+    for (const fabricCase of fabricCases) {
+      for (const key of Object.keys(fabricCase.settings)) {
+        expect(key in SHARED_SETTINGS || PYTHON_ONLY_PORTFOLIO_SETTINGS.has(key)).toBe(true);
+      }
+    }
+    expect(fabricCases.filter((item) => !portfolioCovered(item)).map((item) => item.name)).toEqual([
+      "informatica_exclusions_missing_profile_linked_mapping_and_unsupported",
+      "mixed_portfolio_spark_heavy_capacity_floor",
+    ]);
+  });
+
+  it.each(fabricCases.map((item) => [item.name, item] as const))(
+    "matches per-workflow CU contributions for %s",
+    (_name, fabricCase) => {
+      const result = estimateCapacity(
+        fabricCase.workflows.map(toAppWorkflow),
+        appSettings(fabricCase),
+      );
+      fabricCase.expected.workflows.forEach((expected, index) => {
+        if (expected.status === "excluded") return;
+        const actual = result.workflows[index];
+        expect(actual.workflowPath).toBe(expected.workflow_path);
+        expect(actual.basis).toBe(expected.model_basis);
+        // The app reports projected CU-seconds; Python reports the unprojected value.
+        expectRelClose(
+          actual.cuSecondsPerRun,
+          (expected.cu_seconds_per_run as number) * (1 + projectionVariation),
+        );
+        expectRelClose(actual.monthlyCuHours, expected.monthly_cu_hours);
+      });
+    },
+  );
+
+  it.each(fabricCases.filter(portfolioCovered).map((item) => [item.name, item] as const))(
+    "matches portfolio scenarios and prices for %s",
+    (_name, fabricCase) => {
+      const result = estimateCapacity(
+        fabricCase.workflows.map(toAppWorkflow),
+        appSettings(fabricCase),
+      );
+      expectRelClose(result.monthlyCuHours, fabricCase.expected.monthly_cu_hours);
+      result.scenarios.forEach((scenario, index) => {
+        const expected = fabricCase.expected.scenarios[index];
+        expect(scenario.name).toBe(expected.name);
+        expectRelClose(scenario.requiredCu, expected.required_cu);
+        expect(scenario.recommendedSku).toBe(expected.recommended_sku);
+        expect(scenario.paygMonthlyUsd).toBe(expected.payg_monthly_usd);
+        expect(scenario.oneYearRiMonthlyUsd).toBe(expected.one_year_ri_monthly_usd);
+      });
+    },
+  );
+});
 
 describe("estimateCapacity", () => {
   it("returns ordered scenario recommendations and workflow contributions in fallback mode", () => {
@@ -221,6 +398,15 @@ describe("estimateCapacity", () => {
 
     expect(result.scenarios[0].recommendedSku).toBe("F16");
     expect(result.scenarios[0].requiredCu).toBeCloseTo(64 / 6, 5);
+  });
+
+  it("derives the Spark burst divisor from the catalog tier table (ADR-003)", () => {
+    for (let vcores = 0.5; vcores <= 1200; vcores += 0.5) {
+      expect(sparkBurstCu(vcores)).toBe(vcores <= 20 ? vcores / 10 : vcores / 6);
+    }
+    expect(sparkBurstCu(0)).toBe(0);
+    expect(sparkBurstCu(60000)).toBe(10000);
+    expect(capacityCatalog.overflowLabel).toBe("Multiple capacities (>F8192)");
   });
 
   it("returns No demand when portfolio and interactive users are both empty", () => {

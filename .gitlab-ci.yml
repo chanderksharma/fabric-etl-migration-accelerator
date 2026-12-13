@@ -1,0 +1,114 @@
+# Manual and API-triggered Fabric operations. Push pipelines are ignored.
+# FABRIC_OPERATION selects Deploy (default, used by accelerator API dispatch),
+# CreatePipeline, or Promote. See docs/Guides/fabric-ci-cd-setup.md.
+workflow:
+  name: 'Fabric $FABRIC_OPERATION ($DEPLOYMENT_ID)'
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "api"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
+variables:
+  FABRIC_OPERATION:
+    value: "Deploy"
+    options: ["Deploy", "CreatePipeline", "Promote"]
+    description: Fabric operation to run
+  DEPLOYMENT_ID:
+    value: "manual"
+    description: Correlation ID supplied by the deployment API or operator
+  FABRIC_WORKSPACE_ID:
+    value: ""
+    description: Development Fabric workspace ID for artifact deployment
+  ARTIFACT_ROOT:
+    value: "generated-fabric-workflows"
+    description: Repository-relative generated artifact root
+  TARGET:
+    value: "Both"
+    options: ["Both", "Bundle", "Dataflow", "Notebook", "DataPipeline"]
+    description: Fabric item type to deploy
+  WORKFLOW_FILTER:
+    value: "*"
+    description: Workflow folder name or relative-path wildcard
+  CONFLICT_BEHAVIOR:
+    value: "Update"
+    options: ["Fail", "Skip", "Update"]
+    description: Behavior when an item with the same type and name exists
+  DRY_RUN:
+    value: "false"
+    options: ["false", "true"]
+    description: Preview without modifying Fabric
+  FABRIC_EXPECTED_COMMIT:
+    value: ""
+    description: Optional full lowercase 40-character commit SHA to verify before deployment
+  FABRIC_PUBLICATION_MANIFEST_SHA256:
+    value: ""
+    description: Optional SHA-256 hash of the verified publication manifest
+  PIPELINE_NAME:
+    value: ""
+    description: Fabric deployment pipeline display name (CreatePipeline)
+  PIPELINE_DESCRIPTION:
+    value: "Fabric deployment pipeline managed by the accelerator"
+    description: Description used only when creating a pipeline (CreatePipeline)
+  DEV_WORKSPACE_NAME:
+    value: ""
+    description: Exact existing Development workspace name (CreatePipeline)
+  TEST_WORKSPACE_NAME:
+    value: ""
+    description: Exact existing Test workspace name (CreatePipeline)
+  PROD_WORKSPACE_NAME:
+    value: ""
+    description: Exact existing Production workspace name (CreatePipeline)
+  PIPELINE_ADMIN_GROUP:
+    value: ""
+    description: Optional configured Entra group name or object ID for pipeline Admin (CreatePipeline)
+  TARGET_STAGE:
+    value: "Test"
+    options: ["Test", "Production"]
+    description: Adjacent Fabric Deployment Pipeline target stage (Promote)
+  PROMOTION_SCOPE:
+    value: "Selected"
+    options: ["Selected", "All"]
+    description: Selected items by default; All explicitly includes the source stage (Promote)
+  SELECTED_ITEMS:
+    value: "[]"
+    description: 'JSON array, for example [{"name":"Notebook_1","type":"Notebook"}] (Promote)'
+  DEPENDENCIES_REVIEWED:
+    value: "false"
+    options: ["false", "true"]
+    description: Confirm Selected items include dependencies or target dependencies exist (Promote)
+  DEPLOYMENT_NOTE:
+    value: "Promote validated accelerator-generated Fabric items"
+    description: Fabric Deployment Pipeline audit note (Promote)
+  USE_PREVIEW_DEPLOYMENT_PLAN:
+    value: "false"
+    options: ["false", "true"]
+    description: Use the configured preview Deployment Plan (Promote)
+
+stages:
+  - deploy
+  - provision
+  - plan
+  - promote
+
+include:
+  - local: .gitlab/ci/deploy-fabric-artifacts.yml
+  - local: .gitlab/ci/create-fabric-deployment-pipeline.yml
+  - local: .gitlab/ci/promote-fabric-alm.yml
+
+# Shared Windows PowerShell 7 job template. Without AZURE_CLIENT_SECRET, the GitLab
+# ID token is exported as AZURE_FEDERATED_TOKEN for Entra workload identity federation.
+.fabric_job:
+  tags:
+    - fabric-deploy-windows
+  id_tokens:
+    FABRIC_OIDC_TOKEN:
+      aud: $CI_SERVER_URL
+  before_script:
+    - |
+      $ErrorActionPreference = 'Stop'
+      if ([string]::IsNullOrWhiteSpace($env:AZURE_CLIENT_SECRET)) {
+        if ([string]::IsNullOrWhiteSpace($env:FABRIC_OIDC_TOKEN)) {
+          throw 'FABRIC_OIDC_TOKEN is required when AZURE_CLIENT_SECRET is not configured'
+        }
+        $env:AZURE_FEDERATED_TOKEN = $env:FABRIC_OIDC_TOKEN
+      }

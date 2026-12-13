@@ -28,12 +28,21 @@
     Optional Microsoft Entra tenant for UseBrowserLogin. Defaults to AZURE_TENANT_ID.
 .PARAMETER DryRun
     Validates and lists local envelopes without authenticating or mutating Fabric.
+.PARAMETER BackupBeforeUpdate
+    Optional folder for definition snapshots. Before each existing item is updated, its
+    current definition is saved there (getDefinition). If the update or any later step of
+    the run fails, every definition updated in this run is restored from its snapshot
+    (updateDefinition) in reverse order. Items created by the failed run are not deleted.
+    Snapshots contain item source; keep the folder outside source control.
 .EXAMPLE
     ./scripts/Deploy-FabricArtifacts.ps1 -Target Dataflow `
         -WorkflowFilter 'alteryx-workflows/02_low_west_sample'
 .EXAMPLE
     ./scripts/Deploy-FabricArtifacts.ps1 -WorkspaceId $env:FABRIC_WORKSPACE_ID `
         -UseBrowserLogin
+.EXAMPLE
+    ./scripts/Deploy-FabricArtifacts.ps1 -WorkspaceId $env:FABRIC_WORKSPACE_ID `
+        -BackupBeforeUpdate ./.accelerator/fabric-definition-backups
 .NOTES
     Supports Microsoft Entra Workload Identity Federation (OIDC via GitHub Actions,
     AZURE_FEDERATED_TOKEN_FILE, or AZURE_FEDERATED_TOKEN) with AZURE_CLIENT_ID and
@@ -43,6 +52,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $false)]
+    [AllowEmptyString()]
+    [ValidatePattern('^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')]
     [string]$WorkspaceId = $env:FABRIC_WORKSPACE_ID,
 
     [Parameter(Mandatory = $false)]
@@ -71,12 +82,36 @@ param(
     [string]$TenantId = $env:AZURE_TENANT_ID,
 
     [Parameter(Mandatory = $false)]
-    [switch]$DryRun
+    [switch]$DryRun,
+
+    [Parameter(Mandatory = $false)]
+    [string]$BackupBeforeUpdate
 )
 
 $ErrorActionPreference = 'Stop'
 $FabricApi = 'https://api.fabric.microsoft.com/v1'
+$ArtifactTargets = @{
+    Dataflow     = @{
+        Collection       = 'dataflows'
+        SkillName        = 'dataflows-cli'
+        UpdateMetadata   = $true
+        DefinitionFormat = ''
+    }
+    DataPipeline = @{
+        Collection       = 'dataPipelines'
+        SkillName        = 'dataflows-cli'
+        UpdateMetadata   = $false
+        DefinitionFormat = ''
+    }
+    Notebook     = @{
+        Collection       = 'notebooks'
+        SkillName        = 'spark-cli'
+        UpdateMetadata   = $false
+        DefinitionFormat = 'ipynb'
+    }
+}
 
+Import-Module (Join-Path $PSScriptRoot 'FabricDeployment.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'FabricApi.psm1') -Force
 
 #region Functions
@@ -273,50 +308,6 @@ function Get-DeploymentCandidates {
         @{ Expression = { $Order[$_.Target] } }, RelativeDirectory
 }
 
-function Get-FabricItems {
-    <#
-    .SYNOPSIS
-        Lists all Fabric items of one supported target type.
-    .OUTPUTS
-        PSCustomObject Fabric items.
-    #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [ValidateNotNullOrEmpty()]
-        [string]$Workspace,
-
-        [Parameter(Mandatory = $true)]
-        [ValidateSet('Dataflow', 'Notebook', 'DataPipeline')]
-        [string]$ItemTarget,
-
-        [Parameter(Mandatory = $true)]
-        [ValidateNotNullOrEmpty()]
-        [string]$Token
-    )
-
-    $Collection = if ($ItemTarget -eq 'Dataflow') {
-        'dataflows'
-    }
-    elseif ($ItemTarget -eq 'DataPipeline') {
-        'dataPipelines'
-    }
-    else {
-        'notebooks'
-    }
-    $SkillName = if ($ItemTarget -eq 'Notebook') { 'spark-cli' } else { 'dataflows-cli' }
-    $NextUri = "$FabricApi/workspaces/$Workspace/$Collection"
-    while ($NextUri) {
-        $Page = Invoke-FabricRequest -Method Get -Uri $NextUri -Token $Token `
-            -SkillName $SkillName
-        foreach ($Item in @($Page.value)) {
-            $Item
-        }
-        $NextUri = [string]$Page.continuationUri
-    }
-}
-
 function Confirm-FabricDefinition {
     <#
     .SYNOPSIS
@@ -347,24 +338,10 @@ function Confirm-FabricDefinition {
         [string]$Token
     )
 
-    if ($ItemTarget -eq 'Dataflow') {
-        $Uri = "$FabricApi/workspaces/$Workspace/dataflows/$ItemId/getDefinition"
-        $SkillName = 'dataflows-cli'
-        $Definition = Invoke-FabricRequest -Method Post -Uri $Uri -Token $Token `
-            -SkillName $SkillName -FetchResult
-    }
-    elseif ($ItemTarget -eq 'DataPipeline') {
-        $Uri = "$FabricApi/workspaces/$Workspace/dataPipelines/$ItemId/getDefinition"
-        $SkillName = 'dataflows-cli'
-        $Definition = Invoke-FabricRequest -Method Post -Uri $Uri -Token $Token `
-            -SkillName $SkillName -FetchResult
-    }
-    else {
-        $Uri = "$FabricApi/workspaces/$Workspace/notebooks/$ItemId/getDefinition?format=ipynb"
-        $SkillName = 'spark-cli'
-        $Definition = Invoke-FabricRequest -Method Post -Uri $Uri -Token $Token `
-            -SkillName $SkillName -Body '{}' -FetchResult
-    }
+    $Settings = $ArtifactTargets[$ItemTarget]
+    $Definition = Get-FabricItemDefinition -WorkspaceId $Workspace `
+        -Collection $Settings.Collection -ItemId $ItemId `
+        -Format $Settings.DefinitionFormat -Token $Token -SkillName $Settings.SkillName
 
     $PartPaths = @($Definition.definition.parts.path)
     $MissingParts = @($ExpectedParts | Where-Object { $_ -notin $PartPaths })
@@ -406,22 +383,13 @@ function Test-FabricDataflowQuery {
     )
     try {
         $Body = @{ QueryName = $QueryName } | ConvertTo-Json -Compress
-        $Response = Invoke-WebRequest -Method Post `
-            -Uri "$FabricApi/workspaces/$Workspace/dataflows/$ItemId/executeQuery" `
-            -Headers @{
-                Authorization       = "Bearer $Token"
-                'x-ms-fabric-skill' = 'dataflows-cli'
-                'Content-Type'      = 'application/json'
-            } `
-            -Body $Body -OutFile $OutputPath -SkipHttpErrorCheck
-        if ($Response.StatusCode -lt 200 -or $Response.StatusCode -ge 300) {
-            $ErrorText = if (Test-Path -LiteralPath $OutputPath) {
-                [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($OutputPath))
-            }
-            else {
-                [string]$Response.Content
-            }
-            throw "executeQuery failed ($($Response.StatusCode)) for '$QueryName': $ErrorText"
+        try {
+            $null = Invoke-FabricRequest -Method Post `
+                -Uri "$FabricApi/workspaces/$Workspace/dataflows/$ItemId/executeQuery" `
+                -Token $Token -SkillName 'dataflows-cli' -Body $Body -OutFile $OutputPath
+        }
+        catch {
+            throw "executeQuery failed for '$QueryName': $($_.Exception.Message)"
         }
         $Bytes = [IO.File]::ReadAllBytes($OutputPath)
         if ($Bytes.Length -lt 4) {
@@ -439,6 +407,48 @@ function Test-FabricDataflowQuery {
     finally {
         Remove-Item -LiteralPath $OutputPath -Force -ErrorAction SilentlyContinue
     }
+}
+
+function Restore-FabricDeploymentBackups {
+    <#
+    .SYNOPSIS
+        Restores definition snapshots taken by this run, newest first.
+    .OUTPUTS
+        System.String rollback summary.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$Backups,
+
+        [Parameter(Mandatory = $true)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Token
+    )
+
+    $Restored = 0
+    $Failures = [Collections.Generic.List[string]]::new()
+    for ($Index = $Backups.Count - 1; $Index -ge 0; $Index--) {
+        $Entry = $Backups[$Index]
+        try {
+            $null = Restore-FabricItemDefinition -Path $Entry.Backup.Path `
+                -Token $Token -SkillName $Entry.SkillName
+            $Restored++
+        }
+        catch {
+            $Failures.Add(
+                "$($Entry.Backup.DisplayName) ($($Entry.Backup.ItemId)) from " +
+                "$($Entry.Backup.Path): $($_.Exception.Message)"
+            )
+        }
+    }
+    $Summary = "Rolled back $Restored of $($Backups.Count) updated definition(s)."
+    if ($Failures.Count -gt 0) {
+        $Summary += " Restore manually with Restore-FabricItemDefinition: $($Failures -join '; ')"
+    }
+    return $Summary
 }
 
 function Invoke-FabricDeployment {
@@ -464,83 +474,85 @@ function Invoke-FabricDeployment {
 
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
-        [string]$Token
+        [string]$Token,
+
+        [Parameter(Mandatory = $false)]
+        [string]$BackupDirectory
     )
 
     $ExistingByTarget = @{}
     $DeployedByDirectory = @{}
+    $Backups = [Collections.Generic.List[object]]::new()
     foreach ($ItemTarget in @($Candidates.Target | Sort-Object -Unique)) {
-        $ExistingByTarget[$ItemTarget] = @(Get-FabricItems -Workspace $Workspace `
-            -ItemTarget $ItemTarget -Token $Token)
+        $Settings = $ArtifactTargets[$ItemTarget]
+        $ExistingByTarget[$ItemTarget] = @(
+            Get-FabricCollection -Uri "$FabricApi/workspaces/$Workspace/$($Settings.Collection)" `
+                -Token $Token -SkillName $Settings.SkillName
+        )
     }
 
-    foreach ($Candidate in $Candidates) {
-        $Matches = @(
-            $ExistingByTarget[$Candidate.Target] |
-                Where-Object displayName -eq $Candidate.DisplayName
-        )
-        if ($Matches.Count -gt 1) {
-            throw "Multiple $($Candidate.Target) items named '$($Candidate.DisplayName)' exist"
-        }
+    try {
+        foreach ($Candidate in $Candidates) {
+            $Settings = $ArtifactTargets[$Candidate.Target]
+            $ExistingMatches = @(
+                $ExistingByTarget[$Candidate.Target] |
+                    Where-Object displayName -eq $Candidate.DisplayName
+            )
+            if ($ExistingMatches.Count -gt 1) {
+                throw "Multiple $($Candidate.Target) items named '$($Candidate.DisplayName)' exist"
+            }
 
-        $SkillName = if ($Candidate.Target -eq 'Notebook') {
-            'spark-cli'
-        }
-        else {
-            'dataflows-cli'
-        }
-        $DeploymentPayload = $Candidate.Payload |
-            ConvertTo-Json -Depth 100 -Compress |
-            ConvertFrom-Json
-        if ($Candidate.Target -eq 'DataPipeline') {
-            $Dependencies = $DeployedByDirectory[$Candidate.RelativeDirectory]
-            $ContentPart = $DeploymentPayload.definition.parts |
-                Where-Object path -eq 'pipeline-content.json' |
-                Select-Object -First 1
-            $Content = [Text.Encoding]::UTF8.GetString(
-                [Convert]::FromBase64String([string]$ContentPart.payload)
-            )
-            $NeedsDataflow = $Content.Contains('{{DATAFLOW_ITEM_ID}}')
-            $NeedsNotebook = $Content.Contains('{{NOTEBOOK_ITEM_ID}}')
-            if (
-                ($NeedsDataflow -and (-not $Dependencies -or -not $Dependencies.Dataflow)) -or
-                ($NeedsNotebook -and (-not $Dependencies -or -not $Dependencies.Notebook))
-            ) {
-                throw "Pipeline dependencies were not deployed for '$($Candidate.RelativeDirectory)'"
-            }
-            $Content = $Content.Replace('{{WORKSPACE_ID}}', $Workspace)
-            if ($NeedsDataflow) {
-                $Content = $Content.Replace(
-                    '{{DATAFLOW_ITEM_ID}}',
-                    [string]$Dependencies.Dataflow
+            $DeploymentPayload = $Candidate.Payload |
+                ConvertTo-Json -Depth 100 -Compress |
+                ConvertFrom-Json
+            if ($Candidate.Target -eq 'DataPipeline') {
+                $Dependencies = $DeployedByDirectory[$Candidate.RelativeDirectory]
+                $ContentPart = $DeploymentPayload.definition.parts |
+                    Where-Object path -eq 'pipeline-content.json' |
+                    Select-Object -First 1
+                $Content = [Text.Encoding]::UTF8.GetString(
+                    [Convert]::FromBase64String([string]$ContentPart.payload)
+                )
+                $NeedsDataflow = $Content.Contains('{{DATAFLOW_ITEM_ID}}')
+                $NeedsNotebook = $Content.Contains('{{NOTEBOOK_ITEM_ID}}')
+                if (
+                    ($NeedsDataflow -and (-not $Dependencies -or -not $Dependencies.Dataflow)) -or
+                    ($NeedsNotebook -and (-not $Dependencies -or -not $Dependencies.Notebook))
+                ) {
+                    throw "Pipeline dependencies were not deployed for '$($Candidate.RelativeDirectory)'"
+                }
+                $Content = $Content.Replace('{{WORKSPACE_ID}}', $Workspace)
+                if ($NeedsDataflow) {
+                    $Content = $Content.Replace(
+                        '{{DATAFLOW_ITEM_ID}}',
+                        [string]$Dependencies.Dataflow
+                    )
+                }
+                if ($NeedsNotebook) {
+                    $Content = $Content.Replace(
+                        '{{NOTEBOOK_ITEM_ID}}',
+                        [string]$Dependencies.Notebook
+                    )
+                }
+                $ContentPart.payload = [Convert]::ToBase64String(
+                    [Text.Encoding]::UTF8.GetBytes($Content)
                 )
             }
-            if ($NeedsNotebook) {
-                $Content = $Content.Replace(
-                    '{{NOTEBOOK_ITEM_ID}}',
-                    [string]$Dependencies.Notebook
-                )
+            if (-not $DeployedByDirectory.ContainsKey($Candidate.RelativeDirectory)) {
+                $DeployedByDirectory[$Candidate.RelativeDirectory] = @{}
             }
-            $ContentPart.payload = [Convert]::ToBase64String(
-                [Text.Encoding]::UTF8.GetBytes($Content)
-            )
-        }
-        $Action = 'Created'
-        if ($Matches.Count -eq 1) {
-            if ($OnConflict -eq 'Fail') {
+            $ExistingItem = if ($ExistingMatches.Count -eq 1) { $ExistingMatches[0] } else { $null }
+            if ($null -ne $ExistingItem -and $OnConflict -eq 'Fail') {
                 throw "$($Candidate.Target) '$($Candidate.DisplayName)' already exists"
             }
-            if ($OnConflict -eq 'Skip') {
-                if (-not $DeployedByDirectory.ContainsKey($Candidate.RelativeDirectory)) {
-                    $DeployedByDirectory[$Candidate.RelativeDirectory] = @{}
-                }
+            if ($null -ne $ExistingItem -and $OnConflict -eq 'Skip') {
                 $DeployedByDirectory[$Candidate.RelativeDirectory][$Candidate.Target] = (
-                    [string]$Matches[0].id
+                    [string]$ExistingItem.id
                 )
                 [pscustomobject]@{
                     Target      = $Candidate.Target
                     DisplayName = $Candidate.DisplayName
-                    ItemId      = [string]$Matches[0].id
+                    ItemId      = [string]$ExistingItem.id
                     Action      = 'Skipped'
                     Parts       = @()
                     RefreshStatus = 'NotRequested'
@@ -548,77 +560,71 @@ function Invoke-FabricDeployment {
                 continue
             }
 
-            $ItemId = [string]$Matches[0].id
-            $UpdateBody = @{ definition = $DeploymentPayload.definition } |
-                ConvertTo-Json -Depth 100 -Compress
-            $UpdateUri = if ($Candidate.Target -eq 'Dataflow') {
-                "$FabricApi/workspaces/$Workspace/dataflows/$ItemId/updateDefinition?updateMetadata=true"
+            $Deployed = Set-FabricItemDefinition -WorkspaceId $Workspace `
+                -Collection $Settings.Collection -Payload $DeploymentPayload `
+                -DisplayName $Candidate.DisplayName -ExistingItem $ExistingItem `
+                -ConflictBehavior Update -UpdateMetadata:$Settings.UpdateMetadata `
+                -CreateThroughItemsEndpoint -BackupDirectory $BackupDirectory `
+                -DefinitionFormat $Settings.DefinitionFormat `
+                -Token $Token -SkillName $Settings.SkillName
+            $ItemId = [string]$Deployed.id
+            if ($null -ne $Deployed.backup) {
+                $Backups.Add([pscustomobject]@{
+                    Backup    = $Deployed.backup
+                    SkillName = $Settings.SkillName
+                })
             }
-            elseif ($Candidate.Target -eq 'DataPipeline') {
-                "$FabricApi/workspaces/$Workspace/dataPipelines/$ItemId/updateDefinition"
-            }
-            else {
-                "$FabricApi/workspaces/$Workspace/notebooks/$ItemId/updateDefinition"
-            }
-            $null = Invoke-FabricRequest -Method Post -Uri $UpdateUri -Token $Token `
-                -SkillName $SkillName -Body $UpdateBody
-            $Action = 'Updated'
-        }
-        else {
-            $CreateBody = $DeploymentPayload | ConvertTo-Json -Depth 100 -Compress
-            $null = Invoke-FabricRequest -Method Post `
-                -Uri "$FabricApi/workspaces/$Workspace/items" -Token $Token `
-                -SkillName $SkillName -Body $CreateBody
-            $CreatedMatches = @(
-                Get-FabricItems -Workspace $Workspace -ItemTarget $Candidate.Target `
-                    -Token $Token |
-                    Where-Object displayName -eq $Candidate.DisplayName
-            )
-            if ($CreatedMatches.Count -ne 1) {
-                throw "Expected one created item named '$($Candidate.DisplayName)', found $($CreatedMatches.Count)"
-            }
-            $ItemId = [string]$CreatedMatches[0].id
-            $ExistingByTarget[$Candidate.Target] += $CreatedMatches[0]
-        }
-        if (-not $DeployedByDirectory.ContainsKey($Candidate.RelativeDirectory)) {
-            $DeployedByDirectory[$Candidate.RelativeDirectory] = @{}
-        }
-        $DeployedByDirectory[$Candidate.RelativeDirectory][$Candidate.Target] = $ItemId
-
-        $Parts = @(Confirm-FabricDefinition -Workspace $Workspace -ItemId $ItemId `
-            -ItemTarget $Candidate.Target -ExpectedParts $Candidate.ExpectedParts `
-            -Token $Token)
-        $RefreshStatus = 'NotApplicable'
-        if ($Candidate.Target -eq 'Dataflow') {
-            if (-not $Candidate.RuntimeReady) {
-                $RefreshStatus = 'BindingsRequired'
-                Write-Warning (
-                    "Dataflow definition deployed without runtime validation. " +
-                    "Resolve required bindings first: " +
-                    "$($Candidate.RequiredBindings -join ', ')"
-                )
-            }
-            else {
-                foreach ($QueryName in $Candidate.ValidationQueryNames) {
-                    $null = Test-FabricDataflowQuery -Workspace $Workspace `
-                        -ItemId $ItemId -QueryName $QueryName -Token $Token
+            $Action = if ($Deployed.action -eq 'updated') { 'Updated' } else { 'Created' }
+            if ($Action -eq 'Created') {
+                $ExistingByTarget[$Candidate.Target] += [pscustomobject]@{
+                    id          = $ItemId
+                    displayName = $Candidate.DisplayName
                 }
-                $RefreshStatus = 'SPNQueriesValidated'
-                Write-Warning (
-                    "Fabric blocks SPN-triggered Dataflow refresh. " +
-                    "Saved queries were validated with executeQuery; refresh requires " +
-                    "an authorized user or another supported orchestration identity."
-                )
+            }
+            $DeployedByDirectory[$Candidate.RelativeDirectory][$Candidate.Target] = $ItemId
+
+            $Parts = @(Confirm-FabricDefinition -Workspace $Workspace -ItemId $ItemId `
+                -ItemTarget $Candidate.Target -ExpectedParts $Candidate.ExpectedParts `
+                -Token $Token)
+            $RefreshStatus = 'NotApplicable'
+            if ($Candidate.Target -eq 'Dataflow') {
+                if (-not $Candidate.RuntimeReady) {
+                    $RefreshStatus = 'BindingsRequired'
+                    Write-Warning (
+                        "Dataflow definition deployed without runtime validation. " +
+                        "Resolve required bindings first: " +
+                        "$($Candidate.RequiredBindings -join ', ')"
+                    )
+                }
+                else {
+                    foreach ($QueryName in $Candidate.ValidationQueryNames) {
+                        $null = Test-FabricDataflowQuery -Workspace $Workspace `
+                            -ItemId $ItemId -QueryName $QueryName -Token $Token
+                    }
+                    $RefreshStatus = 'SPNQueriesValidated'
+                    Write-Warning (
+                        "Fabric blocks SPN-triggered Dataflow refresh. " +
+                        "Saved queries were validated with executeQuery; refresh requires " +
+                        "an authorized user or another supported orchestration identity."
+                    )
+                }
+            }
+            [pscustomobject]@{
+                Target      = $Candidate.Target
+                DisplayName = $Candidate.DisplayName
+                ItemId      = $ItemId
+                Action      = $Action
+                Parts       = $Parts
+                RefreshStatus = $RefreshStatus
             }
         }
-        [pscustomobject]@{
-            Target      = $Candidate.Target
-            DisplayName = $Candidate.DisplayName
-            ItemId      = $ItemId
-            Action      = $Action
-            Parts       = $Parts
-            RefreshStatus = $RefreshStatus
+    }
+    catch {
+        if ($Backups.Count -eq 0) {
+            throw
         }
+        $Rollback = Restore-FabricDeploymentBackups -Backups $Backups.ToArray() -Token $Token
+        throw "$($_.Exception.Message) $Rollback"
     }
 }
 
@@ -708,11 +714,21 @@ if ($MyInvocation.InvocationName -ne '.') {
             if ([string]::IsNullOrWhiteSpace($WorkspaceId)) {
                 throw 'WorkspaceId or FABRIC_WORKSPACE_ID is required'
             }
+            # Parameter validation does not run on the FABRIC_WORKSPACE_ID default.
+            Assert-FabricGuid -Name 'WorkspaceId or FABRIC_WORKSPACE_ID' -Value $WorkspaceId
+            $BackupDirectory = ''
+            if (-not [string]::IsNullOrWhiteSpace($BackupBeforeUpdate)) {
+                $BackupDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
+                    $BackupBeforeUpdate
+                )
+                $null = New-Item -ItemType Directory -Path $BackupDirectory -Force
+            }
             $AccessToken = Get-FabricAccessToken -UseAzCli:$UseAzCli `
                 -UseBrowserLogin:$UseBrowserLogin -TenantId $TenantId
             $Results = @(
                 Invoke-FabricDeployment -Workspace $WorkspaceId -Candidates $Candidates `
-                    -OnConflict $ConflictBehavior -Token $AccessToken
+                    -OnConflict $ConflictBehavior -Token $AccessToken `
+                    -BackupDirectory $BackupDirectory
             )
         }
 

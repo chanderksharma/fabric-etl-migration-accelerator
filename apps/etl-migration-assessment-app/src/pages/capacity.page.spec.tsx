@@ -52,7 +52,7 @@ describe("CapacityPage", () => {
       {
         SourcePath: "UBS_Databricks.xlsx",
         PlatformId: "fabric",
-        ModelVersion: "1.3.0",
+        ModelVersion: "1.4.0",
         Status: "provisional",
         StatusDetail: "PROVISIONAL (2 invalid rows auto-excluded)",
         ConfidenceWarning: "WARNING: 2 invalid rows auto-excluded",
@@ -127,7 +127,7 @@ describe("CapacityPage", () => {
     mocks.recordsByQuery.set(workflows.sourceCapacity, [
       {
         SourcePath: "UBS_Databricks.xlsx",
-        ModelVersion: "1.3.0",
+        ModelVersion: "1.4.0",
         Status: "provisional",
         RecommendedTier: "F64",
         BalancedTier: "F64",
@@ -161,7 +161,7 @@ describe("CapacityPage", () => {
     mocks.recordsByQuery.set(workflows.sourceCapacity, [
       {
         SourcePath: "UBS_Databricks.xlsx",
-        ModelVersion: "1.3.0",
+        ModelVersion: "1.4.0",
         Status: "blocked",
         StatusDetail: "BLOCKED - no valid runs",
         RecommendedTier: "",

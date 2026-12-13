@@ -7,7 +7,7 @@ import io
 import json
 import zipfile
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import BinaryIO, Literal, TypedDict
 
 from accelerator.runtime.identity import sha256_file
 
@@ -87,6 +87,12 @@ def check_tree(root: Path, expected: PublicationManifest | dict[str, object]) ->
 def build_archive(root: Path, manifest: PublicationManifest) -> bytes:
     """Package only manifest-listed files, re-checking each against its recorded digest."""
     output = io.BytesIO()
+    write_archive(root, manifest, output)
+    return output.getvalue()
+
+
+def write_archive(root: Path, manifest: PublicationManifest, output: BinaryIO) -> None:
+    """Write the deterministic archive to a seekable binary stream, one file at a time."""
     with zipfile.ZipFile(output, "w") as archive:
         for entry in manifest["files"]:
             content = (root / entry["path"]).read_bytes()
@@ -99,7 +105,6 @@ def build_archive(root: Path, manifest: PublicationManifest) -> bytes:
         if json.loads(manifest_content) != manifest:
             raise ValueError("Artifact publication has changed while packaging")
         _add(archive, MANIFEST_NAME, manifest_content)
-    return output.getvalue()
 
 
 def _add(archive: zipfile.ZipFile, name: str, content: bytes) -> None:

@@ -23,6 +23,8 @@ def create_default_target_registry(
     A broken installed plugin is recorded in ``plugin_results`` instead of preventing
     the built-in providers from loading. ``plugin_allowlist=None`` applies the
     ``ACCELERATOR_PLUGIN_ALLOWLIST`` policy (every installed plugin when it is unset).
+    Like the source registry, a registry that loaded entry points is frozen, so the
+    provider set cannot change after startup.
     """
     registry = TargetPlatformRegistry(
         (
@@ -32,6 +34,8 @@ def create_default_target_registry(
     )
     if load_entry_points:
         registry.load_entry_points(
-            allowlist=effective_plugin_allowlist(plugin_allowlist), on_error=plugin_errors
+            allowlist=effective_plugin_allowlist(plugin_allowlist),
+            on_error=plugin_errors,
+            freeze=True,
         )
     return registry

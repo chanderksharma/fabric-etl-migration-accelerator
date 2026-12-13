@@ -9,7 +9,27 @@
 $script:FabricApiBaseUri = 'https://api.fabric.microsoft.com/v1'
 $script:FabricApiAllowedHost = 'api.fabric.microsoft.com'
 $script:MaxRetryAfterSeconds = 60
+$script:DefaultRetryAfterSeconds = 5
 $script:DefaultRequestTimeoutSeconds = 60
+$script:MaxRequestAttempts = 6
+$script:MaxLroPolls = 120
+$script:MaxErrorBodyLength = 1000
+$script:MinRedactedTokenLength = 8
+# GET is idempotent, so transient server errors are retried. Mutations are retried only on
+# throttling (429) and 503, which Fabric guarantees were not applied, to avoid duplicate creates.
+$script:IdempotentRetryStatusCodes = @(429, 500, 502, 503, 504)
+$script:MutationRetryStatusCodes = @(429, 503)
+$script:TokenRequestTimeoutSeconds = 30
+$script:TokenRequestMaxAttempts = 3
+$script:UtcNowProvider = { [DateTimeOffset]::UtcNow }
+$script:HttpDatePattern = (
+    '^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (?<day>\d{2}) ' +
+    '(?<month>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?<year>\d{4}) ' +
+    '(?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2}) GMT$'
+)
+$script:HttpDateMonths = @(
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+)
 $script:BrowserSessionConnected = $false
 
 function Get-BoundedRetryDelay {
@@ -20,11 +40,41 @@ function Get-BoundedRetryDelay {
         [object]$RetryAfterHeader
     )
 
-    $Text = [string]($RetryAfterHeader | Select-Object -First 1)
-    if ($Text -match '^\d+$' -and [int]$Text -gt 0) {
-        return [Math]::Min([int]$Text, $script:MaxRetryAfterSeconds)
+    $Text = "$($RetryAfterHeader | Select-Object -First 1)".Trim()
+    if ($Text -match '^[0-9]+$') {
+        $Digits = $Text.TrimStart('0')
+        if ($Digits.Length -eq 0) {
+            return $script:DefaultRetryAfterSeconds
+        }
+        if ($Digits.Length -gt 9) {
+            return $script:MaxRetryAfterSeconds
+        }
+        return [Math]::Min([int]$Digits, $script:MaxRetryAfterSeconds)
     }
-    return 5
+
+    $DateMatch = [regex]::Match($Text, $script:HttpDatePattern)
+    if ($DateMatch.Success) {
+        try {
+            $Target = [DateTimeOffset]::new(
+                [int]$DateMatch.Groups['year'].Value,
+                [Array]::IndexOf($script:HttpDateMonths, $DateMatch.Groups['month'].Value) + 1,
+                [int]$DateMatch.Groups['day'].Value,
+                [int]$DateMatch.Groups['hour'].Value,
+                [int]$DateMatch.Groups['minute'].Value,
+                [int]$DateMatch.Groups['second'].Value,
+                [TimeSpan]::Zero
+            )
+        }
+        catch {
+            return $script:DefaultRetryAfterSeconds
+        }
+        $Now = [DateTimeOffset](& $script:UtcNowProvider)
+        $Seconds = [Math]::Ceiling(($Target - $Now).TotalSeconds)
+        if ($Seconds -gt 0) {
+            return [int][Math]::Min($Seconds, $script:MaxRetryAfterSeconds)
+        }
+    }
+    return $script:DefaultRetryAfterSeconds
 }
 
 function Resolve-FabricOperationUri {
@@ -39,7 +89,7 @@ function Resolve-FabricOperationUri {
     )
 
     if (-not [string]::IsNullOrWhiteSpace($OperationId)) {
-        if ($OperationId -notmatch '^[A-Za-z0-9._-]+$') {
+        if ($OperationId -notmatch '^[A-Za-z0-9._-]+\z') {
             throw "Fabric returned an invalid x-ms-operation-id header: $OperationId"
         }
         return "$script:FabricApiBaseUri/operations/$OperationId"
@@ -50,7 +100,8 @@ function Resolve-FabricOperationUri {
         if (
             $Resolved.Scheme -ne 'https' -or
             -not $Resolved.Host.Equals($script:FabricApiAllowedHost, [StringComparison]::OrdinalIgnoreCase) -or
-            -not $Resolved.IsDefaultPort
+            -not $Resolved.IsDefaultPort -or
+            -not [string]::IsNullOrEmpty($Resolved.UserInfo)
         ) {
             throw "Refusing to poll Fabric LRO Location outside https://$($script:FabricApiAllowedHost): $($Resolved.AbsoluteUri)"
         }
@@ -64,16 +115,113 @@ function Format-FabricErrorBody {
     [OutputType([string])]
     param(
         [Parameter(Mandatory = $false)]
-        [string]$Content
+        [string]$Content,
+
+        [Parameter(Mandatory = $false)]
+        [string]$Token
     )
 
     if ([string]::IsNullOrEmpty($Content)) {
         return ''
     }
-    if ($Content.Length -le 1000) {
+    # Redact an echoed bearer token; very short strings are not plausible tokens.
+    if ($null -ne $Token -and $Token.Length -ge $script:MinRedactedTokenLength) {
+        $Content = $Content.Replace($Token, '[REDACTED]')
+    }
+    if ($Content.Length -le $script:MaxErrorBodyLength) {
         return $Content
     }
-    return $Content.Substring(0, 1000) + '...'
+    return $Content.Substring(0, $script:MaxErrorBodyLength) + '...'
+}
+
+function Get-FabricTelemetrySkillName {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SkillName
+    )
+
+    if ($env:FABRIC_SKILL_TELEMETRY_OVERRIDE -match '^[a-z0-9-]+$') {
+        return $env:FABRIC_SKILL_TELEMETRY_OVERRIDE
+    }
+    return $SkillName
+}
+
+function Invoke-FabricHttpWithRetry {
+    <#
+    .SYNOPSIS
+        Sends one Fabric HTTP request, retrying bounded times on the given status codes.
+    .OUTPUTS
+        The final Invoke-WebRequest response.
+    #>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [hashtable]$Arguments,
+
+        [Parameter(Mandatory = $true)]
+        [int[]]$RetryableStatusCodes
+    )
+
+    $Response = $null
+    for ($Attempt = 1; $Attempt -le $script:MaxRequestAttempts; $Attempt++) {
+        $Response = Invoke-WebRequest @Arguments
+        if (
+            [int]$Response.StatusCode -notin $RetryableStatusCodes -or
+            $Attempt -eq $script:MaxRequestAttempts
+        ) {
+            break
+        }
+        $ThrottleDelay = Get-BoundedRetryDelay -RetryAfterHeader $Response.Headers.'Retry-After'
+        Start-Sleep -Seconds $ThrottleDelay
+    }
+    return $Response
+}
+
+function Invoke-FabricTokenRequest {
+    <#
+    .SYNOPSIS
+        Calls an identity endpoint with a timeout and bounded retries for transient failures.
+    .OUTPUTS
+        Parsed identity endpoint response.
+    #>
+    [CmdletBinding()]
+    [OutputType([object])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [hashtable]$Arguments,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Purpose
+    )
+
+    for ($Attempt = 1; ; $Attempt++) {
+        try {
+            return Invoke-RestMethod @Arguments -TimeoutSec $script:TokenRequestTimeoutSeconds
+        }
+        catch {
+            $StatusCode = $null
+            $ResponseProperty = $_.Exception.PSObject.Properties['Response']
+            if ($null -ne $ResponseProperty -and $null -ne $ResponseProperty.Value) {
+                $StatusCode = [int]$ResponseProperty.Value.StatusCode
+            }
+            # No status means a timeout or network failure; 408/429/5xx are transient.
+            $IsTransient = (
+                $null -eq $StatusCode -or
+                $StatusCode -in @(408, 429) -or
+                $StatusCode -ge 500
+            )
+            if (-not $IsTransient) {
+                throw
+            }
+            if ($Attempt -ge $script:TokenRequestMaxAttempts) {
+                throw "$Purpose failed after $Attempt attempts: $($_.Exception.Message)"
+            }
+            Start-Sleep -Seconds ([Math]::Min([Math]::Pow(2, $Attempt), 10))
+        }
+    }
 }
 
 function Connect-FabricBrowserSession {
@@ -211,7 +359,8 @@ function Get-FabricAccessToken {
         $Separator = if ($env:ACTIONS_ID_TOKEN_REQUEST_URL.Contains('?')) { '&' } else { '?' }
         $OidcUri = "$($env:ACTIONS_ID_TOKEN_REQUEST_URL)${Separator}audience=api://AzureADTokenExchange"
         $OidcHeaders = @{ Authorization = ('Bearer ' + $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN) }
-        $OidcResponse = Invoke-RestMethod -Method Get -Uri $OidcUri -Headers $OidcHeaders
+        $OidcResponse = Invoke-FabricTokenRequest -Purpose 'GitHub Actions OIDC token request' `
+            -Arguments @{ Method = 'Get'; Uri = $OidcUri; Headers = $OidcHeaders }
         $FederatedToken = [string]$OidcResponse.value
     }
 
@@ -231,19 +380,34 @@ function Get-FabricAccessToken {
         throw 'Configure Entra OIDC federation (GitHub Actions id-token, AZURE_FEDERATED_TOKEN_FILE, or AZURE_FEDERATED_TOKEN) or AZURE_CLIENT_SECRET.'
     }
 
-    $Response = Invoke-RestMethod -Method Post `
-        -Uri "https://login.microsoftonline.com/$env:AZURE_TENANT_ID/oauth2/v2.0/token" `
-        -ContentType 'application/x-www-form-urlencoded' `
-        -Body $TokenBody
-    return [string]$Response.access_token
+    $Response = Invoke-FabricTokenRequest -Purpose 'Microsoft Entra token request' -Arguments @{
+        Method      = 'Post'
+        Uri         = "https://login.microsoftonline.com/$env:AZURE_TENANT_ID/oauth2/v2.0/token"
+        ContentType = 'application/x-www-form-urlencoded'
+        Body        = $TokenBody
+    }
+    $AccessToken = [string]$Response.access_token
+    if ([string]::IsNullOrWhiteSpace($AccessToken)) {
+        throw 'Microsoft Entra token response did not include an access token.'
+    }
+    return $AccessToken
 }
 
 function Invoke-FabricRequest {
     <#
     .SYNOPSIS
-        Calls Fabric REST with telemetry and bounded long-running-operation polling.
+        Calls Fabric REST with telemetry, bounded retries, and bounded long-running-operation polling.
+    .DESCRIPTION
+        The only Fabric REST transport used by the deployment scripts. GET requests are
+        retried on 429/500/502/503/504; mutations only on 429/503. Retry-After accepts
+        delta-seconds or an HTTP-date and is capped at 60 seconds. A 202 response is polled
+        through x-ms-operation-id or a same-origin Location for at most 120 polls.
+    .PARAMETER OutFile
+        Streams a successful response body to this file instead of parsing JSON and returns
+        the file. Long-running-operation polling is not performed in this mode; a failed
+        response's partial file is removed.
     .OUTPUTS
-        Parsed JSON response or null.
+        Parsed JSON response, null, or System.IO.FileInfo when OutFile is used.
     #>
     [CmdletBinding()]
     [OutputType([object])]
@@ -271,20 +435,16 @@ function Invoke-FabricRequest {
         [switch]$FetchResult,
 
         [Parameter(Mandatory = $false)]
-        [switch]$NoLroPoll
+        [switch]$NoLroPoll,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
+        [string]$OutFile
     )
 
-    $TelemetrySkillName = if (
-        $env:FABRIC_SKILL_TELEMETRY_OVERRIDE -match '^[a-z0-9-]+$'
-    ) {
-        $env:FABRIC_SKILL_TELEMETRY_OVERRIDE
-    }
-    else {
-        $SkillName
-    }
     $Headers = @{
         Authorization       = "Bearer $Token"
-        'x-ms-fabric-skill' = $TelemetrySkillName
+        'x-ms-fabric-skill' = (Get-FabricTelemetrySkillName -SkillName $SkillName)
     }
     if ($PSBoundParameters.ContainsKey('Body')) {
         $Headers['Content-Type'] = 'application/json'
@@ -304,21 +464,33 @@ function Invoke-FabricRequest {
     if ($PSBoundParameters.ContainsKey('Body')) {
         $Arguments.Body = $Body
     }
-    $Response = $null
-    for ($RequestAttempt = 0; $RequestAttempt -lt 6; $RequestAttempt++) {
-        $Response = Invoke-WebRequest @Arguments
-        if ($Response.StatusCode -notin @(429, 503)) {
-            break
-        }
-        if ($RequestAttempt -eq 5) {
-            break
-        }
-        $ThrottleDelay = Get-BoundedRetryDelay -RetryAfterHeader $Response.Headers.'Retry-After'
-        Start-Sleep -Seconds $ThrottleDelay
+    if ($PSBoundParameters.ContainsKey('OutFile')) {
+        $Arguments.OutFile = $OutFile
+        $Arguments.PassThru = $true
     }
+    $RetryableStatusCodes = if ($Method -eq 'Get') {
+        $script:IdempotentRetryStatusCodes
+    }
+    else {
+        $script:MutationRetryStatusCodes
+    }
+    $Response = Invoke-FabricHttpWithRetry -Arguments $Arguments `
+        -RetryableStatusCodes $RetryableStatusCodes
+
     if ($Response.StatusCode -lt 200 -or $Response.StatusCode -ge 300) {
-        $Detail = Format-FabricErrorBody -Content ([string]$Response.Content)
+        $ErrorContent = [string]$Response.Content
+        if ($PSBoundParameters.ContainsKey('OutFile') -and (Test-Path -LiteralPath $OutFile)) {
+            $ErrorContent = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($OutFile))
+            Remove-Item -LiteralPath $OutFile -Force -ErrorAction SilentlyContinue
+        }
+        $Detail = Format-FabricErrorBody -Content $ErrorContent -Token $Token
         throw "Fabric request failed ($($Response.StatusCode)): $Detail"
+    }
+    if ($PSBoundParameters.ContainsKey('OutFile')) {
+        if (-not (Test-Path -LiteralPath $OutFile -PathType Leaf)) {
+            throw "Fabric request returned $($Response.StatusCode) without writing $OutFile"
+        }
+        return Get-Item -LiteralPath $OutFile
     }
 
     if ($Response.StatusCode -eq 202 -and -not $NoLroPoll) {
@@ -330,7 +502,7 @@ function Invoke-FabricRequest {
 
         $RetryAfter = Get-BoundedRetryDelay -RetryAfterHeader $Response.Headers.'Retry-After'
         $Operation = $null
-        for ($Attempt = 0; $Attempt -lt 120; $Attempt++) {
+        for ($Attempt = 0; $Attempt -lt $script:MaxLroPolls; $Attempt++) {
             Start-Sleep -Seconds $RetryAfter
             $Operation = Invoke-FabricRequest -Method Get -Uri $OperationUri `
                 -Token $Token -SkillName $SkillName
@@ -338,7 +510,9 @@ function Invoke-FabricRequest {
                 break
             }
             if ($Operation.status -in @('Failed', 'Cancelled', 'Deduped')) {
-                throw "Fabric operation ended in $($Operation.status): $($Operation | ConvertTo-Json -Depth 20 -Compress)"
+                $OperationDetail = Format-FabricErrorBody -Token $Token `
+                    -Content ($Operation | ConvertTo-Json -Depth 20 -Compress)
+                throw "Fabric operation ended in $($Operation.status): $OperationDetail"
             }
         }
         if ($Operation.status -notin @('Succeeded', 'Completed')) {
@@ -395,56 +569,30 @@ function Invoke-FabricFileUpload {
         throw "Upload file does not exist: $FilePath"
     }
 
-    $TelemetrySkillName = if (
-        $env:FABRIC_SKILL_TELEMETRY_OVERRIDE -match '^[a-z0-9-]+$'
-    ) {
-        $env:FABRIC_SKILL_TELEMETRY_OVERRIDE
-    }
-    else {
-        $SkillName
-    }
     $Headers = @{
         Authorization       = "Bearer $Token"
-        'x-ms-fabric-skill' = $TelemetrySkillName
+        'x-ms-fabric-skill' = (Get-FabricTelemetrySkillName -SkillName $SkillName)
     }
-    $Response = $null
-    for ($RequestAttempt = 0; $RequestAttempt -lt 6; $RequestAttempt++) {
-        if ($Mode -eq 'MultipartForm') {
-            $Arguments = @{
-                Method             = 'Post'
-                Uri                = $Uri
-                Headers            = $Headers
-                Form               = @{ $FormFieldName = (Get-Item -LiteralPath $FilePath) }
-                SkipHttpErrorCheck = $true
-                MaximumRedirection = 0
-                TimeoutSec         = $script:DefaultRequestTimeoutSeconds
-            }
-        }
-        else {
-            $Bytes = [IO.File]::ReadAllBytes($FilePath)
-            $Arguments = @{
-                Method             = 'Post'
-                Uri                = $Uri
-                Headers            = ($Headers + @{ 'Content-Type' = 'application/octet-stream' })
-                Body               = $Bytes
-                SkipHttpErrorCheck = $true
-                MaximumRedirection = 0
-                TimeoutSec         = $script:DefaultRequestTimeoutSeconds
-            }
-        }
+    $Arguments = @{
+        Method             = 'Post'
+        Uri                = $Uri
+        Headers            = $Headers
+        SkipHttpErrorCheck = $true
+        MaximumRedirection = 0
+        TimeoutSec         = $script:DefaultRequestTimeoutSeconds
+    }
+    if ($Mode -eq 'MultipartForm') {
+        $Arguments.Form = @{ $FormFieldName = (Get-Item -LiteralPath $FilePath) }
+    }
+    else {
+        $Headers['Content-Type'] = 'application/octet-stream'
+        $Arguments.Body = [IO.File]::ReadAllBytes($FilePath)
+    }
 
-        $Response = Invoke-WebRequest @Arguments
-        if ($Response.StatusCode -notin @(429, 503)) {
-            break
-        }
-        if ($RequestAttempt -eq 5) {
-            break
-        }
-        $ThrottleDelay = Get-BoundedRetryDelay -RetryAfterHeader $Response.Headers.'Retry-After'
-        Start-Sleep -Seconds $ThrottleDelay
-    }
+    $Response = Invoke-FabricHttpWithRetry -Arguments $Arguments `
+        -RetryableStatusCodes $script:MutationRetryStatusCodes
     if ($Response.StatusCode -lt 200 -or $Response.StatusCode -ge 300) {
-        $Detail = Format-FabricErrorBody -Content ([string]$Response.Content)
+        $Detail = Format-FabricErrorBody -Content ([string]$Response.Content) -Token $Token
         throw "Fabric file upload failed ($($Response.StatusCode)): $Detail"
     }
     if ([string]::IsNullOrWhiteSpace($Response.Content)) {

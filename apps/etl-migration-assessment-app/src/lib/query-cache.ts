@@ -8,8 +8,8 @@
 /**
  * Session-lifetime query cache.
  *
- * Entries intentionally have no TTL and remain cached for the lifetime of the
- * app session. Callers use `bypassCache`/`refetch()` or
+ * Entries expire after a configurable TTL (default 30 minutes) and are cleared
+ * on sign-out or account change. Callers use `bypassCache`/`refetch()` or
  * {@link clearCachedQueries} when they require fresher data.
  */
 
@@ -46,14 +46,19 @@ export interface QueryCacheConfig {
     /**
      * Maximum number of cached results. Default: 256.
      *
-     * This bounds the entry *count*, not the memory they occupy, and entries
-     * have no expiry: a result is retained until it is evicted, cleared, or the
-     * page unloads. A query returning very wide or very long tables therefore
+     * This bounds the entry *count*, not the memory they occupy: a result is
+     * retained until it expires, is evicted, is cleared, or the page unloads.
+     * A query returning very wide or very long tables therefore
      * costs far more than one returning a single aggregate. Lower this if the
      * app browses large result sets over many filter permutations, since each
      * permutation is a distinct key.
      */
     maxEntries?: number;
+    /**
+     * Milliseconds a cached result stays servable. Default: 30 minutes.
+     * Pass `Infinity` to keep entries until they are evicted or cleared.
+     */
+    ttlMs?: number;
     /** Predicate for cacheable error results. Default: cache only `"query"` category errors. */
     isCacheableError?: ((error: CacheableQueryError) => boolean) | undefined;
 }
@@ -79,6 +84,7 @@ interface PendingQuery {
 }
 
 const DEFAULT_MAX_ENTRIES = 256;
+const DEFAULT_TTL_MS = 30 * 60 * 1000;
 
 function defaultIsCacheableError(error: CacheableQueryError): boolean {
     return error.category === "query";
@@ -138,6 +144,10 @@ class QueryCacheStore {
         this.map.set(key, entry);
     }
 
+    delete(key: string): void {
+        this.map.delete(key);
+    }
+
     /**
      * Remove every entry whose prefix key matches `prefix` exactly or sits
      * beneath it in the dotted namespace (e.g. `"semanticModels"` clears
@@ -163,6 +173,7 @@ class QueryCacheStore {
 let config: Required<QueryCacheConfig> = {
     enabled: true,
     maxEntries: DEFAULT_MAX_ENTRIES,
+    ttlMs: DEFAULT_TTL_MS,
     isCacheableError: defaultIsCacheableError,
 };
 
@@ -180,11 +191,16 @@ const pendingQueries = new Map<string, PendingQuery>();
  *
  * @example
  * configureQueryCache({ maxEntries: 512 });
+ * configureQueryCache({ ttlMs: 5 * 60 * 1000 }); // expire results after 5 minutes
  * configureQueryCache({ enabled: false }); // disable app-level caching
  */
 export function configureQueryCache(next: QueryCacheConfig): void {
     const maxEntries = next.maxEntries ?? config.maxEntries;
     const enabled = next.enabled ?? config.enabled;
+    const ttlMs = next.ttlMs ?? config.ttlMs;
+    if (!(ttlMs > 0)) {
+        throw new RangeError("Query cache ttlMs must be greater than zero.");
+    }
     const isCacheableError = Object.prototype.hasOwnProperty.call(next, "isCacheableError")
         ? next.isCacheableError ?? defaultIsCacheableError
         : config.isCacheableError;
@@ -196,7 +212,7 @@ export function configureQueryCache(next: QueryCacheConfig): void {
         pendingQueries.clear();
     }
 
-    config = { enabled, maxEntries, isCacheableError };
+    config = { enabled, maxEntries, ttlMs, isCacheableError };
 }
 
 /** Returns the effective cache configuration. */
@@ -368,7 +384,11 @@ export async function cachedQuery<T extends CacheableQueryResult>(
     const key = [cachePrefixKey, query, serializeOptions(options)].join("\0");
 
     if (!bypassCache) {
-        const hit = store.get(key);
+        let hit = store.get(key);
+        if (hit && Date.now() - hit.cachedAt.getTime() >= config.ttlMs) {
+            store.delete(key);
+            hit = undefined;
+        }
         if (hit) {
             return deepFreeze({
                 ...(hit.result as T),
@@ -421,7 +441,9 @@ export async function cachedQuery<T extends CacheableQueryResult>(
  *
  * Pass a cache prefix key to clear that namespace and everything beneath it
  * (`"semanticModels"` clears `"semanticModels.salesModel"`), or omit it to
- * clear everything. A query already in flight when the clear lands does not
+ * clear everything. `AuthProvider` clears everything on sign-out or account
+ * change so one user's results are never served to another. A query already
+ * in flight when the clear lands does not
  * repopulate the namespace it emptied; its caller still receives the result.
  *
  * This affects what the *next* query reads. The cache has no subscribers, so

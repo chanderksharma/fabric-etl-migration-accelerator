@@ -26,9 +26,9 @@ semantic parity validation before promotion.
 | Source parsing and canonical ETL graphs | [Source adapters](../../packages/etl-migration-core/src/etl_migration_core/sources/) and [IR contracts](../../packages/etl-migration-core/src/etl_migration_core/contracts/ir.py) | [Source adapter tests](../../tests/test_source_adapters.py) and product-specific adapter tests |
 | Target-neutral complexity, effort, or evidence | [Assessment engine](../../packages/etl-portfolio-assessment/src/etl_portfolio_assessment/assessment/engine.py), [workload profile](../../packages/etl-portfolio-assessment/src/etl_portfolio_assessment/assessment/workload_profile.py), and [evidence extractor](../../packages/etl-portfolio-assessment/src/etl_portfolio_assessment/evidence/extractor.py) | [Assessment package tests](../../packages/etl-portfolio-assessment/tests/test_assessment_package.py) and [target tests](../../tests/test_targets.py) |
 | Fabric fit, capacity, or generated definitions | [Static Fabric assessment](../../packages/etl-target-fabric/src/etl_target_fabric/assessment/), [compiler-grounded fit](../../packages/etl-target-fabric/src/etl_target_fabric/evaluation/native_route.py), [application facade](../../packages/etl-target-fabric/src/etl_target_fabric/application.py), [capacity model](../../packages/etl-target-fabric/src/etl_target_fabric/capacity/), [compilers and Expression AST](../../packages/etl-target-fabric/src/etl_target_fabric/compilers/), and [artifact writer / notebook encoder](../../packages/etl-target-fabric/src/etl_target_fabric/delivery/) | [ETL assessment](../../tests/test_etl_assessment.py), [capacity](../../tests/test_capacity.py), [generation tests](../../tests/test_etl_generation.py), [phase 2 architecture](../../tests/test_phase2_architecture.py), and [stage separation](../../tests/test_stage_separation.py) |
-| Local API, durable runs, or CLI | [API](../../src/accelerator/server/api.py) (routes), [upload staging](../../src/accelerator/server/uploads.py), [deployment resolution](../../src/accelerator/server/deployment.py), [run service](../../src/accelerator/runtime/runs.py) (facade), [runtime collaborators](../../src/accelerator/runtime/) (`snapshots.py`, `capacity.py`, `publications.py`, `targets.py`), [SQLite store & protocol](../../src/accelerator/runtime/store.py), [cache keys and snapshot IDs](../../src/accelerator/runtime/identity.py), [publications](../../src/accelerator/runtime/publication.py), [settings and JSON logging](../../src/accelerator/settings.py), and [CLI](../../src/accelerator/cli/app.py) | [API](../../tests/test_api.py), [OpenAPI contract](../../tests/test_openapi_contract.py), [CLI](../../tests/test_cli.py), [resilience and retention](../../tests/test_runtime_resilience.py), and [multi-source application tests](../../tests/test_multisource_application.py) |
+| Local API, durable runs, or CLI | [API application](../../src/accelerator/server/app.py) (middleware and lifespan), [API route groups](../../src/accelerator/server/routes/), [background worker](../../src/accelerator/server/worker.py), [upload and SharePoint staging](../../src/accelerator/intake/), [deployment resolution](../../src/accelerator/server/deployment.py), [run service](../../src/accelerator/runtime/runs.py) (facade), [runtime collaborators](../../src/accelerator/runtime/) (`repository.py`, `run_reader.py`, `run_queue.py`, `assessment_service.py`, `generation_service.py`, `artifact_service.py`, `snapshots.py`, `capacity.py`, `publications.py`, `targets.py`), [SQLite store & protocol](../../src/accelerator/runtime/store.py), [cache keys and snapshot IDs](../../src/accelerator/runtime/identity.py), [publications](../../src/accelerator/runtime/publication.py), [settings and JSON logging](../../src/accelerator/settings.py), and [CLI](../../src/accelerator/cli/app.py) | [API](../../tests/test_api.py), [OpenAPI contract](../../tests/test_openapi_contract.py), [CLI](../../tests/test_cli.py), [resilience and retention](../../tests/test_runtime_resilience.py), and [multi-source application tests](../../tests/test_multisource_application.py) |
 | Generation jobs, candidate cache, or the neutral artifact projection | [Run service](../../src/accelerator/runtime/runs.py), [candidate cache keys](../../src/accelerator/runtime/identity.py), [ArtifactSet projection](../../src/accelerator/runtime/artifacts.py), and the [ArtifactSet contract](../../packages/etl-migration-core/src/etl_migration_core/contracts/artifacts.py) | [Generation hardening](../../tests/test_generation_hardening.py) and the [sample-estate digest](../../tests/test_golden_digest.py) |
-| Local analyst experience | [Python Jinja2 + HTMX UI](../../src/accelerator/ui/) (`router.py`, `graph_svg.py`, `templates/`, `static/`) | [Python UI tests](../../tests/test_python_ui.py) |
+| Local analyst experience | [Python Jinja2 + HTMX UI](../../src/accelerator/ui/) (`router.py`, page groups in `routes/`, `viewmodels.py`, `dependencies.py`, `graph_svg.py`, `templates/`, `static/`) | [Python UI tests](../../tests/test_python_ui.py) |
 | Fabric-native intake and reporting | [Fabric analyst app](../../apps/etl-migration-assessment-app/src/), [app functions](../../apps/etl-migration-assessment-app/rayfin/functions/src/), and [assessment notebook](../../notebooks/fabric-portfolio-assessment.ipynb) | App `*.spec.ts` and `*.spec.tsx` tests; [FEMA deployment tests](../../tests/test_fema_deployment.py) |
 | CI dispatch or Fabric deployment | [Delivery modules](../../src/accelerator/delivery/), [deployment script](../../scripts/Deploy-FabricArtifacts.ps1), and [CI/CD setup](fabric-ci-cd-setup.md) | [GitHub](../../tests/test_github_deployment.py), [GitLab](../../tests/test_gitlab_deployment.py), and [acceptance tests](../../tests/test_acceptance.py) |
 
@@ -38,9 +38,10 @@ plugin. See the [source adapter protocol](../../packages/etl-migration-core/src/
 and [target SPI](../../packages/etl-migration-core/src/etl_migration_core/contracts/spi.py).
 The [architecture](../Architecture/system-architecture.md) and
 [plugin guide](building-plugins.md) describe their boundaries.
-Host registration calls `require_compatible_spi`. Omit `spi_version` to mean
-`1.0.0`. A declaration such as `2.0.0` fails registration and is reported as a
-plugin load failure. Folder uploads accept at most 10,000 named files. The route
+Host registration calls `require_compatible_spi`. Declare `spi_version` (a
+missing value means `1.0.0` and is rejected for non-first-party plugins in server
+mode). A declaration with another major or a newer minor than `IR_SPI_VERSION`,
+such as `2.0.0`, fails registration and is reported as a plugin load failure. Folder uploads accept at most 10,000 named files. The route
 class raises only that multipart file cap. The 100 MiB browser upload budget is
 unchanged. Power Query string literals go
 through `etl_target_fabric.compilers.m_literals.m_string`. Integer half-even effort goes
@@ -107,8 +108,8 @@ extracts bounded metadata for a local neutral run. It does not interpret SSIS.
    or package an external adapter under the `etl_migration.sources` entry
    point. The current [source platform enum](../../packages/etl-migration-core/src/etl_migration_core/contracts/ir.py)
    is closed, so a new platform also requires a compatible core contract.
-   Omit `spi_version`, or set a version compatible with `IR_SPI_VERSION`
-   (`1.0.0`). See [Building Source and Target Plugins](building-plugins.md).
+   Declare an `spi_version` compatible with `IR_SPI_VERSION` (`1.1.0`), such
+   as `"1.0.0"`. See [Building Source and Target Plugins](building-plugins.md).
 4. Implement the optional discovery protocols in
    [source base](../../packages/etl-migration-core/src/etl_migration_core/sources/base.py)
    as needed: `SourceFileDiscoveryAdapter` (`supported_extensions`),
@@ -155,8 +156,8 @@ working destination.
    The [target registry](../../packages/etl-migration-core/src/etl_migration_core/targets/registry.py)
    can replace a placeholder when the implementing provider is installed.
    Check IR-version compatibility and retain fail-closed behavior when the
-   provider or capability is unavailable. Omit `spi_version`, or set a version
-   compatible with `IR_SPI_VERSION` (`1.0.0`). A future writer should consume
+   provider or capability is unavailable. Declare an `spi_version` compatible
+   with `IR_SPI_VERSION` (`1.1.0`). A future writer should consume
    [ArtifactSet](../../packages/etl-migration-core/src/etl_migration_core/contracts/artifacts.py)
    rather than Fabric paths. The current projection leaves `files` empty and
    does not connect plugin generation to the portal.
@@ -291,9 +292,14 @@ Before committing, run the repository validation gate from the root:
 
 ```powershell
 ruff check src packages tests examples
+lint-imports
 mypy
 pytest --cov-fail-under=80
 ```
+
+`lint-imports` checks the architecture contracts in `[tool.importlinter]` (`pyproject.toml`);
+`tests/test_layering.py` enforces the same import rules and the 800-line module budget for
+`src/accelerator`. See the [module map](../Architecture/system-architecture.md#application-module-map).
 
 If you changed plugin discovery, registration, or the example plugins, also prove the
 packaging path. CI does this in the `plugin-entry-points` job; to repeat it without
@@ -323,6 +329,78 @@ when changing visuals. Use the configured npm registry.
 Report the exact checks and results in the pull request. If an environment,
 credential, or permission prevents a check, state what was not verified. Do not
 dispatch CI workflows or deploy to a workspace without authorization.
+
+## Manage dependencies
+
+### Python dependency locks
+
+CI, Azure Pipelines, and the container image install third-party Python
+packages only from hash-locked files under `requirements/`, then install the
+workspace packages with `--no-deps`:
+
+| Input | Lock | Contents |
+| --- | --- | --- |
+| `requirements/runtime.in` | `requirements/runtime.txt` | Runtime dependencies of the root project and workspace packages |
+| `requirements/dev.in` | `requirements/dev.txt` | Runtime plus the `dev` extra |
+| `requirements/tools.in` | `requirements/tools.txt` | `pip-tools`, `pip-audit`, and `cyclonedx-bom` for CI |
+
+When you add or change a third-party dependency in any `pyproject.toml`, copy
+the same specifier into the matching `.in` file (a test enforces this) and
+regenerate the locks on Windows with Python 3.12, using forward slashes exactly
+as shown so the CI freshness check produces identical output:
+
+```powershell
+python -m pip install pip-tools
+foreach ($lock in 'runtime', 'dev', 'tools') {
+  pip-compile --no-header --generate-hashes --allow-unsafe --strip-extras --output-file "requirements/$lock.txt" "requirements/$lock.in"
+}
+```
+
+Add `--upgrade-package <name>` to move one package forward; plain
+`pip-compile` keeps existing pins. Install a locked development environment
+with:
+
+```powershell
+python -m pip install --require-hashes --no-deps -r requirements/dev.txt
+python -m pip install --no-deps -r requirements-editable.txt
+python -m pip check
+```
+
+The `desktop` and `desktop-build` extras are not locked; install them
+separately when needed. The CI `python-supply-chain` job regenerates the locks
+and fails when they are stale, audits `requirements/dev.txt` with `pip-audit`,
+and publishes a CycloneDX SBOM of the runtime environment.
+
+### Node.js packages
+
+Both npm projects use Node.js 22 (`.nvmrc` and `"engines"`) and pin every
+direct dependency to the exact version in `package-lock.json`. Change a
+version with `npm install <package>@<exact-version> --save-exact` and commit
+the updated lockfile; always install with `npm ci`. The Rayfin MCP server in
+`apps/etl-migration-assessment-app/.mcp.json` is pinned to the same
+`@microsoft/rayfin-mcp` version as `package.json`; update both together.
+
+Only these locked packages declare install scripts, and they are the reviewed
+allowlist for the analyst app (the Rayfin functions project has none):
+`esbuild` and `fsevents` (runtime build tooling), and `@swc/core`, `keytar`,
+`protobufjs`, `tldjs`, `@azure/msal-node-extensions`, and
+`@azure/msal-node-runtime` (development tooling). Review any new
+`hasInstallScript` entry in a lockfile diff before merging. To audit without
+running install scripts, use:
+
+```powershell
+npm ci --ignore-scripts
+npm audit --audit-level=high --omit=dev
+```
+
+### CI actions and container images
+
+Pin every GitHub Actions `uses:` reference to a full commit SHA with a trailing
+`# vX.Y.Z` comment, and pin container base images by digest. Dependabot
+proposes updates for pip, npm, GitHub Actions, and Docker weekly. The CI
+`container` job generates an image SBOM and fails on fixable `CRITICAL` or
+`HIGH` vulnerabilities reported by Trivy. Pushes to `main` build the workspace
+wheels and publish signed build-provenance attestations for them.
 
 ## Pull request checklist
 

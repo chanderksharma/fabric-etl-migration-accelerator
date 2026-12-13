@@ -18,9 +18,9 @@ from urllib.request import Request
 import pytest
 from fastapi.testclient import TestClient
 
-from accelerator.server import sharepoint
+from accelerator.intake import sharepoint
 from accelerator.server.api import app
-from accelerator.ui import router as ui_router
+from accelerator.ui.routes import intake as ui_intake_routes
 
 ROOT = Path(__file__).parents[1]
 
@@ -43,8 +43,12 @@ def test_python_ui_shell_and_static_assets(
     with TestClient(app, base_url="http://localhost") as client:
         home = client.get("/")
         assert home.status_code == 200
-        assert home.headers["content-security-policy"] == "frame-ancestors 'none'"
+        csp = home.headers["content-security-policy"]
+        assert "script-src 'self';" in csp
+        assert "frame-ancestors 'none'" in csp
         assert home.headers["x-frame-options"] == "DENY"
+        assert "onclick=" not in home.text
+        assert 'data-action="set-nav"' in home.text
         assert '<div id="root">' in home.text
         assert "/assets/htmx.min.js" in home.text
         assert "/assets/app.css" in home.text
@@ -335,7 +339,8 @@ def test_python_ui_end_to_end_intake_to_deployment(
         plan = client.get(f"/ui/plan?run_id={run_id}")
         assert plan.status_code == 200
         assert "Evidence-Based Migration Plan" in plan.text
-        assert "Delivery Capacity Sensitivity" in plan.text
+        # Effort sensitivity sits behind the estimated_person_days flag, which defaults off.
+        assert "Delivery Capacity Sensitivity" not in plan.text
 
         # 4. Workflows register + 6-tab drawer (distinct Source DAG vs Fabric Design)
         workflows = client.get(f"/ui/workflows?run_id={run_id}")
@@ -683,7 +688,7 @@ def test_python_ui_downloads_offline_portfolio_dashboard(
     assert "<th>Effort</th>" not in hidden_effort_html
     assert '"estimatedEffortDays": null' in hidden_effort_html
     assert "Remaining effort days" not in hidden_effort_csv
-    assert 'id="tab-inventory"' in hidden_effort_html
+    assert 'id="tab-inventory"' not in hidden_effort_html, "technical_details is disabled"
     assert 'id="tab-capacity-button"' not in hidden_effort_html
     assert 'id="tab-waves-button"' not in hidden_effort_html
     assert 'id="detail-source-diagram-button"' not in hidden_effort_html
@@ -710,7 +715,7 @@ def test_python_ui_previews_sharepoint_folder(
         destination.write_bytes(sample_file.read_bytes())
         return [destination]
 
-    monkeypatch.setattr(ui_router, "stage_sharepoint_folder", fake_stage)
+    monkeypatch.setattr(ui_intake_routes, "stage_sharepoint_folder", fake_stage)
     with TestClient(app, base_url="http://localhost") as client:
         service = app.state.run_service
         service.update_feature_flags(
@@ -991,7 +996,7 @@ def test_databricks_confirm_and_assess_handles_large_forms_and_caches_ir(
         assert started.status_code == 200
         assert "Assessment Run" in started.text
         assert "banner-err" not in started.text
-        assert len(app.state.run_service._ir_memory_cache) == 1
+        assert len(app.state.run_service._parsed.memory) == 1
 
 
 

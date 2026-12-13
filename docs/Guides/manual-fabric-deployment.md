@@ -57,6 +57,17 @@ The report option requires the semantic-model option. The installer resolves
 the Lakehouse IDs, creates or updates the model and report definitions, and
 writes their item IDs to the deployment summary.
 
+### Deploy from a Fabric notebook
+
+`notebooks/Deploy_FEMA.ipynb` performs the same installation from inside the
+target workspace. Build the bundle with `node scripts/build-fema-bundle.mjs`,
+upload the whole `fema-deployment-bundle` folder to the notebook's default
+Lakehouse `Files` area, and set `CONFIRM_DEPLOY = True`. The notebook loads its
+Fabric REST client from the bundle's `scripts/fabric_rest.py`, so stage the
+complete bundle rather than individual files. That client follows the same
+retry, polling, and token rules as the PowerShell scripts; see the
+[Fabric REST client contract](../Architecture/fabric-rest-client-contract.md).
+
 ## Generate a Power BI Desktop DirectQuery project
 
 Generate a native local semantic model and report:

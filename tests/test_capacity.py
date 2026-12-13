@@ -94,8 +94,9 @@ def test_estimate_matches_ported_reference_formula_and_requires_confirmation() -
     assert workflow.projected_cu_seconds_per_run == pytest.approx(474.88540999999995)
     assert workflow.monthly_cu_hours == pytest.approx(4.089291030555555)
     assert estimate.scenarios[0].recommended_sku == "F2"
-    assert estimate.scenarios[0].payg_monthly_usd == 191.0
-    assert estimate.scenarios[0].one_year_ri_monthly_usd == 99.32
+    # Built-in Azure Retail list prices; org discounts come only from the etl-pricing-org plugin.
+    assert estimate.scenarios[0].payg_monthly_usd == 321.2
+    assert estimate.scenarios[0].one_year_ri_monthly_usd == 191.0
 
 
 def test_invalid_refresh_interval_is_rejected() -> None:
@@ -162,7 +163,7 @@ def test_informatica_workbook_sample_parity() -> None:
             4.089291030555555,
         ),
         (
-            "wf_STG_HFS_OCONNOR_DocDetails_Load",
+            "wf_STG_Vendor_DocDetails_Load",
             1440,
             100_000,
             {
@@ -518,9 +519,9 @@ def test_workbook_four_workflow_golden_parity() -> None:
         (s.payg_monthly_usd, s.one_year_ri_monthly_usd)
         for s in estimate.scenarios
     ] == [
-        (191.0, 99.32),
-        (382.0, 198.64),
-        (382.0, 198.64),
+        (321.2, 191.0),
+        (642.4, 382.0),
+        (642.4, 382.0),
     ]
     assert [s.required_cu for s in estimate.scenarios] == pytest.approx(
         [2.0, 2.1875, 2.375]

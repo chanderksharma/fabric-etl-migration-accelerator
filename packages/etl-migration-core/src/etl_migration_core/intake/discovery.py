@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import os
 import shutil
 import stat
@@ -12,17 +11,10 @@ import zipfile
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path, PurePosixPath
-from typing import IO
+from types import TracebackType
+from typing import IO, Self
 
 from etl_migration_core.contracts.ir import SourcePlatform
-from etl_migration_core.intake.archive import (
-    InputRejectedError,
-    hash_directory,
-    hash_idmc_directory,
-    validate_archive_entries,
-    validate_member_path,
-)
-from etl_migration_core.intake.archive import is_link as _is_link
 from etl_migration_core.intake.domain import (
     SUPPORTED_EXTENSIONS,
     DiscoveryLimits,
@@ -33,7 +25,16 @@ from etl_migration_core.intake.domain import (
     WorkflowCandidate,
     classify_input,
 )
+from etl_migration_core.io.archive import (
+    InputRejectedError,
+    hash_directory,
+    hash_idmc_directory,
+    validate_archive_entries,
+    validate_member_path,
+)
+from etl_migration_core.io.archive import is_link as _is_link
 from etl_migration_core.sources.base import SourceAdapter, SourceFileDiscoveryAdapter, SourceMatch
+from etl_migration_core.sources.defaults import with_builtin_adapters
 from etl_migration_core.sources.registry import (
     DetectedSource,
     SourceAdapterRegistry,
@@ -41,6 +42,27 @@ from etl_migration_core.sources.registry import (
 
 IDMC_ADAPTER_ID = "informatica-idmc"
 ALTERYX_ADAPTER_ID = "alteryx"
+_CHUNK_BYTES = 1024 * 1024
+_SPOOL_MEMORY_BYTES = 8 * 1024 * 1024
+
+
+class _SpooledMember:
+    """A bounded archive member spooled to memory, overflowing to a temporary file."""
+
+    def __init__(self, file: tempfile.SpooledTemporaryFile[bytes], sha256: str) -> None:
+        self.file = file
+        self.sha256 = sha256
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.file.close()
 
 
 class DiscoveryService:
@@ -55,10 +77,6 @@ class DiscoveryService:
         limits: DiscoveryLimits | None = None,
         source_registry: SourceAdapterRegistry | None = None,
     ) -> None:
-        # Imported lazily so importing etl_migration_core.sources.defaults before
-        # etl_migration_core.intake never triggers a package-init cycle.
-        from etl_migration_core.sources.defaults import with_builtin_adapters
-
         self._limits = limits or DiscoveryLimits()
         self._source_registry = with_builtin_adapters(source_registry)
         self._claimed_extensions = self._source_registry.file_extensions()
@@ -195,6 +213,11 @@ class DiscoveryService:
 
         for directory, directories, files in os.walk(root, followlinks=False, onerror=unreadable):
             base = Path(directory)
+            budget[0] += len(directories) + len(files)
+            if budget[0] > self._limits.max_archive_entries:
+                raise InputRejectedError(
+                    str(root), SkipReason.ARCHIVE_ENTRY_LIMIT, "Aggregate entry limit exceeded"
+                )
             for name in list(directories):
                 try:
                     linked = _is_link(base / name)
@@ -221,7 +244,9 @@ class DiscoveryService:
                 if path.suffix.casefold() in self._archive_extensions:
                     self._discover_zip(path, candidates, skipped, seen_hashes, budget)
                     continue
-                self._discover_file(path, candidates, skipped, seen_hashes, relative_to=root)
+                self._discover_file(
+                    path, candidates, skipped, seen_hashes, relative_to=root, budget=budget
+                )
 
     def _discover_file(
         self,
@@ -231,6 +256,7 @@ class DiscoveryService:
         seen_hashes: dict[str, str],
         *,
         relative_to: Path | None = None,
+        budget: list[int] | None = None,
     ) -> None:
         display_path = str(path.relative_to(relative_to)) if relative_to else path.name
         extension = path.suffix.casefold()
@@ -259,11 +285,17 @@ class DiscoveryService:
                 )
             )
             return
+        if budget is not None:
+            budget[1] += size
+            if budget[1] > self._limits.max_archive_uncompressed_bytes:
+                raise InputRejectedError(
+                    display_path, SkipReason.ARCHIVE_SIZE_LIMIT, "Aggregate size limit exceeded"
+                )
         detected: DetectedSource | None = None
         try:
             if extension == ".xml" or extension not in SUPPORTED_EXTENSIONS:
                 detected = self._detect_claimed(path, extension, display_path)
-            digest = self._stream_digest(path.open("rb"))
+            digest = _hash_stream(path.open("rb"))
         except ValueError as error:
             skipped.append(SkippedItem(display_path, SkipReason.UNSUPPORTED_INPUT, str(error)))
             return
@@ -294,19 +326,23 @@ class DiscoveryService:
             )
         )
 
-    def _detect(self, source: Path | bytes, extension: str, display_path: str) -> DetectedSource:
-        """Detect a claimed format from a file or from archive-member bytes."""
+    def _detect(
+        self, source: Path | IO[bytes], extension: str, display_path: str
+    ) -> DetectedSource:
+        """Detect a claimed format from a file or from a spooled archive member."""
         if isinstance(source, Path):
             return self._source_registry.detect(source, display_path)
+        source.seek(0)
         if self._source_registry.supports_stream_probe(extension):
-            return self._source_registry.detect_bytes(source, display_path)
+            return self._source_registry.detect_bytes(source.read(), display_path)
         with tempfile.TemporaryDirectory(prefix="source-discovery-") as directory:
             staged = Path(directory) / f"source{extension}"
-            staged.write_bytes(source)
+            with staged.open("wb") as target:
+                shutil.copyfileobj(source, target, _CHUNK_BYTES)
             return self._source_registry.detect(staged, display_path)
 
     def _detect_claimed(
-        self, source: Path | bytes, extension: str, display_path: str
+        self, source: Path | IO[bytes], extension: str, display_path: str
     ) -> DetectedSource:
         """Detect XML or a plugin-claimed extension, validating plugin declarations."""
         detected = self._detect(source, extension, display_path)
@@ -474,9 +510,11 @@ class DiscoveryService:
                     entry.filename, SkipReason.ARCHIVE_SIZE_LIMIT, "Aggregate expansion limit"
                 )
             if safe_path.suffix.casefold() in self._adapter_archive_extensions and not chain:
-                with package.open(entry) as stream:
-                    content = self._read_member(stream, entry, budget)
-                with zipfile.ZipFile(io.BytesIO(content)) as nested:
+                with (
+                    package.open(entry) as stream,
+                    self._read_member(stream, entry, budget) as member,
+                    zipfile.ZipFile(member.file) as nested,
+                ):
                     self._scan_package(
                         nested,
                         archive,
@@ -509,24 +547,28 @@ class DiscoveryService:
                     )
                 )
                 continue
-            with package.open(entry, "r") as stream:
-                content = self._read_member(stream, entry, budget)
             display_path = "!".join((*chain, entry.filename))
             detected: DetectedSource | None = None
-            if extension == ".xml" or extension not in SUPPORTED_EXTENSIONS:
-                try:
-                    detected = self._detect_claimed(content, extension, display_path)
-                except ValueError as error:
-                    skipped.append(
-                        SkippedItem(display_path, SkipReason.UNSUPPORTED_INPUT, str(error))
-                    )
-                    continue
-                except OSError as error:
-                    skipped.append(
-                        SkippedItem(display_path, SkipReason.UNREADABLE_INPUT, type(error).__name__)
-                    )
-                    continue
-            digest = hashlib.sha256(content).hexdigest()
+            with (
+                package.open(entry, "r") as stream,
+                self._read_member(stream, entry, budget) as member,
+            ):
+                digest = member.sha256
+                if extension == ".xml" or extension not in SUPPORTED_EXTENSIONS:
+                    try:
+                        detected = self._detect_claimed(member.file, extension, display_path)
+                    except ValueError as error:
+                        skipped.append(
+                            SkippedItem(display_path, SkipReason.UNSUPPORTED_INPUT, str(error))
+                        )
+                        continue
+                    except OSError as error:
+                        skipped.append(
+                            SkippedItem(
+                                display_path, SkipReason.UNREADABLE_INPUT, type(error).__name__
+                            )
+                        )
+                        continue
             duplicate = seen_hashes.get(digest)
             if duplicate is not None:
                 skipped.append(
@@ -550,36 +592,57 @@ class DiscoveryService:
                 )
             )
 
-    def _stream_digest(self, stream: IO[bytes]) -> str:
-        return _hash_stream(stream)
-
-    def _read_member(
-        self, stream: IO[bytes], entry: zipfile.ZipInfo, budget: list[int] | None = None
-    ) -> bytes:
-        content = bytearray()
-        while chunk := stream.read(1024 * 1024):
+    def _copy_member(
+        self,
+        stream: IO[bytes],
+        entry: zipfile.ZipInfo,
+        target: IO[bytes],
+        budget: list[int] | None = None,
+    ) -> str:
+        """Stream one member to ``target`` enforcing file, ratio, and aggregate limits."""
+        digest = hashlib.sha256()
+        size = 0
+        while chunk := stream.read(_CHUNK_BYTES):
             if not entry.compress_size:
                 raise InputRejectedError(
                     entry.filename,
                     SkipReason.ARCHIVE_RATIO_LIMIT,
                     "Nonempty entry has zero compressed size",
                 )
-            content.extend(chunk)
+            size += len(chunk)
             if budget is not None:
                 budget[2] += len(chunk)
                 if budget[2] > self._limits.max_archive_uncompressed_bytes:
                     raise InputRejectedError(
                         entry.filename, SkipReason.ARCHIVE_SIZE_LIMIT, "Streamed expansion limit"
                     )
-            if len(content) > self._limits.max_file_bytes:
+            if size > self._limits.max_file_bytes:
                 raise InputRejectedError(
                     entry.filename, SkipReason.FILE_TOO_LARGE, "Streamed file limit exceeded"
                 )
-            if len(content) / max(entry.compress_size, 1) > self._limits.max_compression_ratio:
+            if size / max(entry.compress_size, 1) > self._limits.max_compression_ratio:
                 raise InputRejectedError(
                     entry.filename, SkipReason.ARCHIVE_RATIO_LIMIT, "Streamed ratio limit exceeded"
                 )
-        return bytes(content)
+            target.write(chunk)
+            digest.update(chunk)
+        return digest.hexdigest()
+
+    def _read_member(
+        self, stream: IO[bytes], entry: zipfile.ZipInfo, budget: list[int] | None = None
+    ) -> _SpooledMember:
+        """Spool one member without holding more than a bounded buffer in memory."""
+        # Ownership moves to the returned _SpooledMember, which closes the spool.
+        spool: tempfile.SpooledTemporaryFile[bytes] = tempfile.SpooledTemporaryFile(  # noqa: SIM115
+            max_size=_SPOOL_MEMORY_BYTES, prefix="source-member-"
+        )
+        try:
+            digest = self._copy_member(stream, entry, spool, budget)
+            spool.seek(0)
+        except BaseException:
+            spool.close()
+            raise
+        return _SpooledMember(spool, digest)
 
     @contextmanager
     def staged_workflow(self, candidate: WorkflowCandidate) -> Iterator[Path]:
@@ -592,15 +655,17 @@ class DiscoveryService:
             ExitStack() as stack,
         ):
             archive = stack.enter_context(zipfile.ZipFile(candidate.source_path))
-            payload = b""
-            for index, member in enumerate(candidate.archive_chain):
-                entry = archive.getinfo(member)
-                with archive.open(entry) as stream:
-                    payload = self._read_member(stream, entry)
-                if index < len(candidate.archive_chain) - 1:
-                    archive = stack.enter_context(zipfile.ZipFile(io.BytesIO(payload)))
             destination = Path(directory) / Path(candidate.archive_chain[-1]).name
-            destination.write_bytes(payload)
+            last = len(candidate.archive_chain) - 1
+            for index, name in enumerate(candidate.archive_chain):
+                entry = archive.getinfo(name)
+                with archive.open(entry) as stream:
+                    if index == last:
+                        with destination.open("wb") as target:
+                            self._copy_member(stream, entry, target)
+                        continue
+                    member = stack.enter_context(self._read_member(stream, entry))
+                archive = stack.enter_context(zipfile.ZipFile(member.file))
             yield destination
 
     def _validate_archive(self, archive: Path, entries: list[zipfile.ZipInfo]) -> None:
@@ -623,7 +688,7 @@ class DiscoveryService:
                         continue
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     with package.open(entry) as source, destination.open("wb") as target:
-                        target.write(self._read_member(source, entry))
+                        self._copy_member(source, entry, target)
                 yield sandbox
             finally:
                 shutil.rmtree(sandbox, ignore_errors=False)
@@ -642,7 +707,7 @@ def _looks_like_idmc_package(package: zipfile.ZipFile) -> bool:
 def _hash_stream(stream: IO[bytes]) -> str:
     digest = hashlib.sha256()
     with stream:
-        while chunk := stream.read(1024 * 1024):
+        while chunk := stream.read(_CHUNK_BYTES):
             digest.update(chunk)
     return digest.hexdigest()
 

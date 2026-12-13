@@ -22,11 +22,24 @@ export type AppRayfinClient = ReturnType<typeof createClient>;
 
 let _client: AppRayfinClient | undefined;
 
+/**
+ * Keep the Rayfin session in tab-scoped `sessionStorage` instead of the SDK's
+ * default `localStorage`, so it is not shared across tabs or kept after the
+ * tab closes. Falls back to a memory-only session when storage is unavailable.
+ */
+function sessionAuthStorage(): Storage | false {
+    try {
+        return typeof window !== "undefined" && window.sessionStorage ? window.sessionStorage : false;
+    } catch {
+        return false;
+    }
+}
+
 function createClient(baseUrl: string, publishableKey: string) {
     return RayfinClient.create({
         baseUrl,
         publishableKey,
-        auth: browserSession({ storage: true }),
+        auth: browserSession({ storage: sessionAuthStorage(), multiTabSync: false }),
         services: {
             data: dataService(),
             functions: functionsService<AppFunctionsSchema>(),

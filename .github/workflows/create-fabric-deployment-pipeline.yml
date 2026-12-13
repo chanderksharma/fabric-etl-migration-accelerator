@@ -37,6 +37,9 @@ on:
 
 permissions:
   contents: read
+  # Fabric authentication uses GitHub OIDC federation (scripts/FabricApi.psm1).
+  # AZURE_CLIENT_SECRET is injected only when the FABRIC_ALLOW_CLIENT_SECRET
+  # repository variable is 'true' (documented fallback for tenants without federation).
   id-token: write
 
 concurrency:
@@ -65,7 +68,7 @@ jobs:
         env:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_CLIENT_SECRET: ${{ vars.FABRIC_ALLOW_CLIENT_SECRET == 'true' && secrets.AZURE_CLIENT_SECRET || '' }}
           INPUT_PIPELINE_NAME: ${{ inputs.pipeline_name }}
           INPUT_PIPELINE_DESCRIPTION: ${{ inputs.pipeline_description }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}

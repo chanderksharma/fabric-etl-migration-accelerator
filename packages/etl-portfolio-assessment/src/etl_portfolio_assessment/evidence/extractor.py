@@ -1,6 +1,7 @@
 """Read-only, bounded presentation evidence for confirmed workflow snapshots."""
 
 import hashlib
+import io
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -13,10 +14,11 @@ from etl_migration_core.contracts.ir import EtlAsset, EtlPackage
 from etl_migration_core.sources.alteryx import AlteryxSourceAdapter
 from etl_migration_core.sources.alteryx.graph import (
     GRAPH_VERSION,
+    MAX_WORKFLOW_BYTES,
     WorkflowParseError,
-    _canvas_element,
     redact,
 )
+from etl_migration_core.sources.io import read_bounded
 from etl_portfolio_assessment.assessment.engine import classify_neutral_operation
 
 MAX_NODES = 500
@@ -105,20 +107,15 @@ def workflow_evidence(
         result.parse_status = "failed"
         result.findings = [safe_text(str(error))]
         return result
-    content = path.read_bytes()
+    try:
+        content = read_bounded(path, MAX_WORKFLOW_BYTES)
+    except ValueError as error:
+        raise ValueError("Workflow changed during evidence extraction") from error
     if hashlib.sha256(content).hexdigest() != graph.sha256:
         raise ValueError("Workflow changed during evidence extraction")
-    root = ElementTree.fromstring(
-        content, forbid_dtd=True, forbid_entities=True, forbid_external=True
-    )
-    for element in root.iter():
-        element.tag = element.tag.rsplit("}", 1)[-1]
-    parents = {child: parent for parent in root.iter() for child in parent}
-    description = root.find("MetaInfo/Description")
-    result.purpose = (
-        safe_text(description.text) if description is not None and description.text else None
-    )
-    result.source_version = safe_text(root.get("yxmdVer", ""), 100) or None
+    description, version = _document_metadata(content)
+    result.purpose = safe_text(description) if description else None
+    result.source_version = safe_text(version, 100) or None
     result.source_sha256 = graph.sha256
     result.node_count = len(graph.nodes)
     result.edge_count = len(graph.edges)
@@ -157,20 +154,18 @@ def workflow_evidence(
             f"Tool {node.id}: {safe_text(issue, 500)}" for issue in node.issues[:5]
         )
     included = {node.id for node in result.nodes}
-    for connection in root.findall(".//Connection"):
-        if not _canvas_element(connection, parents):
-            continue
-        origin, destination = connection.find("Origin"), connection.find("Destination")
-        if origin is None or destination is None:
-            continue
-        source, target = origin.get("ToolID", ""), destination.get("ToolID", "")
+    # The graph already holds the canvas connections in document order, so the
+    # workflow is not parsed a second time just to recover edges.
+    for (source, target, source_anchor), target_anchor in zip(
+        graph.edges, graph.destination_anchors, strict=True
+    ):
         if source in included and target in included:
             result.edges.append(
                 EvidenceEdge(
                     source=source,
                     target=target,
-                    source_anchor=safe_text(origin.get("Connection", ""), 100),
-                    target_anchor=safe_text(destination.get("Connection", ""), 100),
+                    source_anchor=safe_text(source_anchor, 100),
+                    target_anchor=safe_text(target_anchor, 100),
                 )
             )
             if len(result.edges) >= 1000:
@@ -183,6 +178,31 @@ def workflow_evidence(
     result.findings = result.findings[:200]
     result.truncated |= len(result.edges) < result.edge_count
     return result
+
+
+def _document_metadata(content: bytes) -> tuple[str | None, str]:
+    """Stream the root version and first ``MetaInfo/Description`` without building a tree."""
+    version = ""
+    path: list[str] = []
+    for event, element in ElementTree.iterparse(
+        io.BytesIO(content),
+        events=("start", "end"),
+        forbid_dtd=True,
+        forbid_entities=True,
+        forbid_external=True,
+    ):
+        tag = element.tag.rsplit("}", 1)[-1]
+        if event == "start":
+            if not path:
+                version = element.get("yxmdVer", "")
+            path.append(tag)
+            continue
+        if path[1:] == ["MetaInfo", "Description"]:
+            return element.text, version
+        path.pop()
+        if len(path) > 1:
+            element.clear()
+    return None, version
 
 
 def etl_asset_evidence(

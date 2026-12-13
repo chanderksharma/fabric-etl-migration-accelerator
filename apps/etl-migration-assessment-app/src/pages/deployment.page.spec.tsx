@@ -132,6 +132,73 @@ describe("DeploymentPage", () => {
     ).toBeEnabled());
   });
 
+  it("links dispatched runs only when the run URL uses HTTPS", async () => {
+    mocks.configuration.mockResolvedValue({
+      githubConfigured: true,
+      gitlabConfigured: false,
+      deploymentAuthorized: true,
+      callerId: "caller-1",
+    });
+    mocks.preview.mockResolvedValue({
+      manifest: {
+        version: 2,
+        provider: "github",
+        repository: "owner/repository",
+        ref: "main",
+        conflictBehavior: "Update",
+        selections: [{
+          workflowPath: "orders.yxmd",
+          artifactPath: "orders",
+          target: "dataflow",
+        }],
+        expiresAt: "2026-11-23T01:00:00Z",
+      },
+      confirmationToken: "token",
+    });
+    mocks.dispatch.mockResolvedValue({
+      provider: "github",
+      repository: "owner/repository",
+      ref: "main",
+      results: [
+        {
+          workflowPath: "orders.yxmd",
+          artifactPath: "orders",
+          target: "dataflow",
+          status: "dispatched",
+          deploymentId: "1",
+          runUrl: "https://github.com/owner/repository/actions",
+        },
+        {
+          workflowPath: "returns.yxmd",
+          artifactPath: "returns",
+          target: "dataflow",
+          status: "dispatched",
+          deploymentId: "2",
+          runUrl: "javascript:alert(1)",
+        },
+      ],
+    });
+
+    render(<DeploymentPage preselectedWorkflowPath="orders.yxmd" />);
+    fireEvent.change(screen.getByRole("textbox", { name: "GitHub repository URL" }), {
+      target: { value: "https://github.com/owner/repository" },
+    });
+    const preview = await screen.findByRole("button", { name: "Preview manifest" });
+    await waitFor(() => expect(preview).toBeEnabled());
+    fireEvent.click(preview);
+    fireEvent.click(await screen.findByRole("checkbox", {
+      name: /I reviewed the provider/,
+    }));
+    const trigger = screen.getByRole("button", { name: "Trigger GitHub Actions" });
+    await waitFor(() => expect(trigger).toBeEnabled());
+    fireEvent.click(trigger);
+
+    expect(await screen.findByText("returns.yxmd")).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: /Open/ });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "https://github.com/owner/repository/actions");
+  });
+
   it("shows only the applicable Dataflow Gen2 target, validates URLs client-side, and isolates provider URLs", async () => {
     mocks.configuration.mockResolvedValue({
       githubConfigured: true,

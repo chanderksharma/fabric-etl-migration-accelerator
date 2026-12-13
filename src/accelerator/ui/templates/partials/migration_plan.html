@@ -15,7 +15,7 @@
     {% if technical_details_supported %}
     <button type="button" class="btn btn-primary btn-sm"
       hx-get="/ui/technical?run_id={{ run.id }}" hx-target="#stage" hx-swap="innerHTML"
-      onclick="setActiveNav('technical')">
+      data-action="set-nav" data-action-arg="technical">
       Technical Details →
     </button>
     {% endif %}
@@ -114,12 +114,12 @@
       <div class="field">
         <label for="plan-team-size">Team Size: <strong id="plan-team-val">7 people</strong></label>
         <input id="plan-team-size" type="range" min="1" max="15" value="7"
-          oninput="updateDeliverySensitivity({{ total_effort }})" />
+          data-input-action="update-delivery-sensitivity" data-action-arg="{{ total_effort }}" />
       </div>
       <div class="field">
         <label for="plan-allocation">Productive Allocation: <strong id="plan-alloc-val">77%</strong></label>
         <input id="plan-allocation" type="range" min="40" max="100" value="77"
-          oninput="updateDeliverySensitivity({{ total_effort }})" />
+          data-input-action="update-delivery-sensitivity" data-action-arg="{{ total_effort }}" />
       </div>
     </div>
     <div class="fact-grid">

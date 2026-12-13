@@ -187,7 +187,7 @@ def test_unexpected_assessment_fault_fails_one_workflow_not_the_run(
     def explode(*_args: object, **_kwargs: object) -> object:
         raise RuntimeError("engine exploded")
 
-    monkeypatch.setattr("accelerator.runtime.runs.assess_workflow", explode)
+    monkeypatch.setattr("accelerator.runtime.assessment_service.assess_workflow", explode)
     with RunService(tmp_path / "state") as service:
         run = service.create_run(service.preview(SAMPLE).snapshot_id)
         service.execute(run.id)
@@ -204,11 +204,11 @@ def test_run_that_keeps_crashing_is_quarantined(tmp_path: Path) -> None:
     with RunService(tmp_path / "state") as service:
         run = service.create_run(service.preview(SAMPLE).snapshot_id)
         for attempt in range(1, MAX_RUN_ATTEMPTS + 1):
-            assert service._claim(run.id) == attempt
+            assert service._queue.claim(run.id) == attempt
             with service._connection() as connection:
                 connection.execute("UPDATE runs SET lease=0 WHERE id=?", (run.id,))
 
-        assert service._claim(run.id) is None
+        assert service._queue.claim(run.id) is None
         quarantined = service.get_run(run.id)
         assert quarantined.status == "failed"
         assert f"abandoned after {MAX_RUN_ATTEMPTS} interrupted attempts" in (
@@ -284,7 +284,9 @@ def test_schema_four_database_migrates_in_place_and_keeps_its_rows(tmp_path: Pat
     store = RunStore(state)
     with store.connection() as connection:
         assert connection.execute("PRAGMA user_version").fetchone()[0] == LATEST_SCHEMA_VERSION
-        run = connection.execute("SELECT attempts, created_at, timings FROM runs").fetchone()
+        run = connection.execute(
+            "SELECT attempts, created_at, timings, owner_subject, tenant_id FROM runs"
+        ).fetchone()
         cache = connection.execute("SELECT result, last_used FROM cache").fetchone()
     store.cache_put("ir_cache", "package", "{}")
     assert store.cache_get("ir_cache", "package") == "{}"
@@ -295,6 +297,8 @@ def test_schema_four_database_migrates_in_place_and_keeps_its_rows(tmp_path: Pat
     assert run["attempts"] == 0
     assert run["timings"] is None
     assert run["created_at"] >= before
+    # Pre-ownership runs belong to nobody: administrators only, in server mode.
+    assert (run["owner_subject"], run["tenant_id"]) == ("legacy", None)
     assert (cache["result"], cache["last_used"] >= before) == ("v", True)
     assert _schema(state / "runs.db") == _schema(tmp_path / "fresh" / "runs.db")
 

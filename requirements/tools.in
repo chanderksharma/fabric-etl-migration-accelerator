@@ -1,0 +1,7 @@
+# Supply-chain tooling used by CI in an isolated virtual environment.
+#
+# Regenerate requirements/tools.txt on Windows with Python 3.12:
+#   pip-compile --no-header --generate-hashes --allow-unsafe --strip-extras --output-file requirements/tools.txt requirements/tools.in
+cyclonedx-bom
+pip-audit
+pip-tools

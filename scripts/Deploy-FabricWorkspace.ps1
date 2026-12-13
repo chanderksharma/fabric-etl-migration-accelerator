@@ -163,7 +163,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $FabricApi = 'https://api.fabric.microsoft.com/v1'
 $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$GuidPattern = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
 
 Import-Module (Join-Path $PSScriptRoot 'FabricDeployment.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'FabricApi.psm1') -Force
@@ -174,144 +173,6 @@ if ($IncludeFabricReport -and -not $IncludeSemanticModel) {
 
 if ($UseAzCli -and $UseBrowserLogin) {
     throw 'Use either -UseAzCli or -UseBrowserLogin, not both.'
-}
-
-function Resolve-TargetWorkspace {
-    [CmdletBinding()]
-    param(
-        [string]$Name,
-        [string]$Id,
-        [switch]$Create,
-        [string]$Capacity,
-        [string]$Token
-    )
-
-    if (-not [string]::IsNullOrWhiteSpace($Name) -and -not [string]::IsNullOrWhiteSpace($Id)) {
-        throw 'Provide either -WorkspaceName or -WorkspaceId, not both.'
-    }
-    if ([string]::IsNullOrWhiteSpace($Name) -and [string]::IsNullOrWhiteSpace($Id)) {
-        $Id = $env:FABRIC_WORKSPACE_ID
-    }
-    if (-not [string]::IsNullOrWhiteSpace($Id)) {
-        if ($Id -notmatch $GuidPattern) {
-            throw "WorkspaceId must be a valid GUID: $Id"
-        }
-        $Ws = Invoke-FabricRequest -Method Get -Uri "$FabricApi/workspaces/$Id" `
-            -Token $Token -SkillName 'onelake-catalog-cli'
-        return [pscustomobject]@{
-            id          = [string]$Ws.id
-            displayName = [string]$Ws.displayName
-        }
-    }
-
-    if ([string]::IsNullOrWhiteSpace($Name)) {
-        throw 'Provide -WorkspaceName or -WorkspaceId (or set FABRIC_WORKSPACE_ID).'
-    }
-
-    $Workspaces = @(Get-FabricCollection -Uri "$FabricApi/workspaces" -Token $Token -SkillName 'onelake-catalog-cli')
-    $Match = @($Workspaces | Where-Object { $_.displayName -ceq $Name })
-    if ($Match.Count -gt 1) {
-        throw "Multiple workspaces matched exact displayName '$Name'."
-    }
-    if ($Match.Count -eq 1) {
-        return [pscustomobject]@{
-            id          = [string]$Match[0].id
-            displayName = [string]$Match[0].displayName
-        }
-    }
-
-    if (-not $Create) {
-        throw "Workspace '$Name' was not found. Pass -CreateWorkspace with -CapacityId to create it."
-    }
-    if ([string]::IsNullOrWhiteSpace($Capacity) -or $Capacity -notmatch $GuidPattern) {
-        throw 'Provide a valid -CapacityId GUID when creating a new workspace.'
-    }
-
-    $CreateBody = @{
-        displayName = $Name
-        capacityId  = $Capacity
-        description = 'Microsoft Fabric ETL Migration Accelerator workspace'
-    } | ConvertTo-Json -Compress
-    $Created = Invoke-FabricRequest -Method Post -Uri "$FabricApi/workspaces" `
-        -Token $Token -SkillName 'onelake-catalog-cli' -Body $CreateBody
-    return [pscustomobject]@{
-        id          = [string]$Created.id
-        displayName = [string]$Created.displayName
-    }
-}
-
-function Resolve-OrCreateSimpleItem {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$WorkspaceGuid,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Collection,
-
-        [Parameter(Mandatory = $true)]
-        [string]$DisplayName,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Description,
-
-        [string]$FolderId,
-
-        [Parameter(Mandatory = $true)]
-        [string]$SkillName,
-
-        [Parameter(Mandatory = $true)]
-        [string]$Token
-    )
-
-    $Items = @(Get-FabricCollection -Uri "$FabricApi/workspaces/$WorkspaceGuid/$Collection" -Token $Token -SkillName $SkillName)
-    $Existing = @($Items | Where-Object { $_.displayName -ceq $DisplayName })
-    if ($Existing.Count -gt 1) {
-        throw "Multiple $Collection items matched exact displayName '$DisplayName'."
-    }
-    if ($Existing.Count -eq 1) {
-        $ItemId = [string]$Existing[0].id
-        Move-FabricItemToFolder -WorkspaceId $WorkspaceGuid -ItemId $ItemId `
-            -CurrentFolderId ([string]$Existing[0].folderId) -TargetFolderId $FolderId `
-            -Token $Token -SkillName 'onelake-catalog-cli'
-        return [pscustomobject]@{
-            id          = $ItemId
-            displayName = [string]$Existing[0].displayName
-            action      = 'reused'
-        }
-    }
-
-    $BodyHash = @{
-        displayName = $DisplayName
-        description = $Description
-    }
-    if (-not [string]::IsNullOrWhiteSpace($FolderId)) {
-        $BodyHash['folderId'] = $FolderId
-    }
-    $Body = $BodyHash | ConvertTo-Json -Compress
-    $Created = Invoke-FabricRequest -Method Post `
-        -Uri "$FabricApi/workspaces/$WorkspaceGuid/$Collection" `
-        -Token $Token -SkillName $SkillName -Body $Body
-    if (-not [string]::IsNullOrWhiteSpace([string]$Created.id)) {
-        return [pscustomobject]@{
-            id          = [string]$Created.id
-            displayName = [string]$Created.displayName
-            action      = 'created'
-        }
-    }
-    $Refetched = @(
-        Get-FabricCollection -Uri "$FabricApi/workspaces/$WorkspaceGuid/$Collection" `
-            -Token $Token -SkillName $SkillName |
-            Where-Object { $_.displayName -ceq $DisplayName }
-    )
-    if ($Refetched.Count -ne 1) {
-        throw "Created $Collection item '$DisplayName' could not be resolved by displayName."
-    }
-    return [pscustomobject]@{
-        id          = [string]$Refetched[0].id
-        displayName = [string]$Refetched[0].displayName
-        action      = 'created'
-    }
 }
 
 function Wait-EnvironmentIdle {
@@ -494,7 +355,7 @@ New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
 
 try {
     if ($DryRun) {
-        $SyntheticWsId = if ($WorkspaceId -match $GuidPattern) { $WorkspaceId } else { '11111111-1111-4111-8111-111111111111' }
+        $SyntheticWsId = if (Test-FabricGuid -Value $WorkspaceId) { $WorkspaceId } else { '11111111-1111-4111-8111-111111111111' }
         $SyntheticLhId = '22222222-2222-4222-8222-222222222222'
         $SyntheticEnvId = '33333333-3333-4333-8333-333333333333'
         $SyntheticSmId = '44444444-4444-4444-8444-444444444444'
@@ -572,8 +433,9 @@ try {
 
     $Token = Get-FabricAccessToken -AllowAzCliFallback -UseAzCli:$UseAzCli `
         -UseBrowserLogin:$UseBrowserLogin -TenantId $TenantId
-    $Workspace = Resolve-TargetWorkspace -Name $WorkspaceName -Id $WorkspaceId `
-        -Create:$CreateWorkspace -Capacity $CapacityId -Token $Token
+    $Workspace = Resolve-FabricWorkspace -WorkspaceName $WorkspaceName -WorkspaceId $WorkspaceId `
+        -CreateIfMissing:$CreateWorkspace -CapacityId $CapacityId `
+        -Token $Token -SkillName 'onelake-catalog-cli'
     $WsId = $Workspace.id
     Write-Host "Target workspace: $($Workspace.displayName) ($WsId)"
 
@@ -591,14 +453,14 @@ try {
     }
 
     # 1. Lakehouse
-    $Lakehouse = Resolve-OrCreateSimpleItem -WorkspaceGuid $WsId -Collection 'lakehouses' `
+    $Lakehouse = Resolve-FabricItem -WorkspaceId $WsId -Collection 'lakehouses' -CreateIfMissing `
         -DisplayName $LakehouseName `
         -Description 'Governed Lakehouse storing staged ETL intake files and normalized assessment Delta tables.' `
         -FolderId $FolderId -SkillName 'onelake-catalog-cli' -Token $Token
     Write-Host "Lakehouse ($($Lakehouse.action)): $($Lakehouse.displayName) ($($Lakehouse.id))"
 
     # 2. Environment + Runtime 2.0 + Wheel + External Libraries + Publish
-    $Environment = Resolve-OrCreateSimpleItem -WorkspaceGuid $WsId -Collection 'environments' `
+    $Environment = Resolve-FabricItem -WorkspaceId $WsId -Collection 'environments' -CreateIfMissing `
         -DisplayName $EnvironmentName `
         -Description 'Fabric Runtime 2.0 (Python 3.13) environment with ETL Migration Accelerator wheel.' `
         -FolderId $FolderId -SkillName 'spark-cli' -Token $Token

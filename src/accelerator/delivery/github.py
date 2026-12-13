@@ -117,7 +117,17 @@ class GitHubDeploymentService:
     def from_environment(cls) -> GitHubDeploymentService:
         """Create a service from server-only environment variables."""
         auth_mode = os.getenv("GITHUB_AUTH_MODE", "github-app").strip().casefold()
+        repositories = {
+            value.strip()
+            for value in os.getenv("GITHUB_ALLOWED_REPOSITORIES", "").split(",")
+            if value.strip()
+        }
         if auth_mode == "gh-cli":
+            if not repositories:
+                raise GitHubConfigurationError(
+                    "GitHub deployment is not configured: GITHUB_ALLOWED_REPOSITORIES "
+                    "is required in gh-cli mode"
+                )
             parents = Path(__file__).resolve().parents
             candidate_root = parents[3] if len(parents) > 3 else Path.cwd()
             repository_root = (
@@ -144,18 +154,13 @@ class GitHubDeploymentService:
             token = token_result.stdout.strip()
             if not token:
                 raise GitHubConfigurationError("GitHub CLI did not return a token")
-            return cls(user_token=token)
+            return cls(user_token=token, allowed_repositories=repositories)
         if auth_mode != "github-app":
             raise GitHubConfigurationError("GITHUB_AUTH_MODE must be github-app or gh-cli")
 
         app_id = os.getenv("GITHUB_APP_ID", "").strip()
         inline_key = os.getenv("GITHUB_APP_PRIVATE_KEY", "").replace("\\n", "\n").strip()
         key_path = os.getenv("GITHUB_APP_PRIVATE_KEY_PATH", "").strip()
-        repositories = {
-            value.strip()
-            for value in os.getenv("GITHUB_ALLOWED_REPOSITORIES", "").split(",")
-            if value.strip()
-        }
         if key_path:
             path = Path(key_path).expanduser().resolve()
             if not path.is_file():

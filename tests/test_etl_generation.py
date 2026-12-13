@@ -91,7 +91,7 @@ def test_malformed_power_query_is_scaffolded_before_publish(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "etl_target_fabric.compilers.ir.m_text_is_well_formed",
+        "etl_target_fabric.compilers.m_emit.m_text_is_well_formed",
         lambda _code: False,
     )
     package, asset = _literal_package("'ok'")

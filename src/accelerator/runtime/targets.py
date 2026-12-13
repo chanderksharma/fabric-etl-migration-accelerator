@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -15,6 +14,7 @@ from accelerator.runtime.models import (
     RunTargetEvaluation,
     SnapshotPreview,
 )
+from accelerator.runtime.pool import ItemPool
 from accelerator.runtime.store import RunStore
 from etl_migration_core.contracts.ir import EtlPackage, SourcePlatform
 from etl_migration_core.contracts.spi import (
@@ -43,11 +43,12 @@ class TargetOrchestrator:
         store: RunStore,
         parse_item: Callable[[WorkflowCandidateResponse], EtlPackage],
         *,
-        max_workers: int = 4,
+        pool: ItemPool | None = None,
     ) -> None:
         self._store = store
         self._parse_item = parse_item
-        self._max_workers = max(1, max_workers)
+        # Shared with the run service so concurrent requests cannot multiply item threads.
+        self._pool = pool or ItemPool(1)
 
     def current_fabric_fit(self, identity: str) -> list[RunTargetEvaluation] | None:
         """Return stored Fabric evaluations if present and matching current compiler versions."""
@@ -114,21 +115,10 @@ class TargetOrchestrator:
             else {}
         )
         key = fabric_fit_key(provider.provider_version) if confirms else None
-        workflows = snapshot.workflows
-        if len(workflows) <= 1 or self._max_workers == 1:
-            grouped = [
-                self._evaluate_item(item, provider, registry, static, key)
-                for item in workflows
-            ]
-        else:
-            workers = min(self._max_workers, len(workflows))
-            with ThreadPoolExecutor(max_workers=workers) as executor:
-                grouped = list(
-                    executor.map(
-                        lambda item: self._evaluate_item(item, provider, registry, static, key),
-                        workflows,
-                    )
-                )
+        grouped = self._pool.map(
+            lambda item: self._evaluate_item(item, provider, registry, static, key),
+            snapshot.workflows,
+        )
         evaluations = [record for chunk in grouped for record in chunk]
         with self._store.connection() as connection:
             connection.execute(
@@ -242,11 +232,7 @@ class TargetOrchestrator:
                 display_path=item.display_path,
             )
 
-        if len(workflows) <= 1 or self._max_workers == 1:
-            return [_generate_one(item) for item in workflows]
-        workers = min(self._max_workers, len(workflows))
-        with ThreadPoolExecutor(max_workers=workers) as executor:
-            return list(executor.map(_generate_one, workflows))
+        return self._pool.map(_generate_one, workflows)
 
     def estimate_capacity(
         self,
@@ -261,8 +247,4 @@ class TargetOrchestrator:
             package = self._parse_item(item)
             return registry.estimate_capacity(platform_id, package)
 
-        if len(workflows) <= 1 or self._max_workers == 1:
-            return [_estimate_one(item) for item in workflows]
-        workers = min(self._max_workers, len(workflows))
-        with ThreadPoolExecutor(max_workers=workers) as executor:
-            return list(executor.map(_estimate_one, workflows))
+        return self._pool.map(_estimate_one, workflows)

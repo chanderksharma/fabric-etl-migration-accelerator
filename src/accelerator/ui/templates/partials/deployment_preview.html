@@ -33,7 +33,7 @@
       {% endif %}
     </div>
     {% if c.code %}
-    <button type="button" class="btn btn-sm" onclick="copyCodeBlock('code-{{ loop.index }}', this)">Copy code</button>
+    <button type="button" class="btn btn-sm" data-action="copy-code" data-action-arg="code-{{ loop.index }}">Copy code</button>
     {% endif %}
   </div>
   {% if c.diagnostics %}

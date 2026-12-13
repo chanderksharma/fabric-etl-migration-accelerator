@@ -27,6 +27,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "httpx>=0.28,<1",
+  "hypothesis>=6.100,<7",
+  "import-linter>=2.1,<3",
   "mypy>=1.18,<2",
   "pytest>=9.0.3,<10",
   "pytest-cov>=7,<8",
@@ -52,6 +54,9 @@ packages = ["src/accelerator"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-markers --strict-config --cov=accelerator --cov=etl_migration_core --cov=etl_portfolio_assessment --cov=etl_target_fabric --cov-report=term-missing"
+markers = [
+  "fuzz: long-running property-based fuzzing; runs only when HYPOTHESIS_MAX_EXAMPLES is set (nightly: 10000)",
+]
 testpaths = [
   "tests",
   "packages/etl-migration-core/tests",
@@ -110,3 +115,56 @@ mypy_path = [
 [[tool.mypy.overrides]]
 module = ["webview", "webview.*"]
 ignore_missing_imports = true
+
+# Architecture contracts; tests/test_layering.py enforces the same rules with an AST scan.
+[tool.importlinter]
+root_packages = [
+  "accelerator",
+  "etl_migration_core",
+  "etl_portfolio_assessment",
+  "etl_pricing_org",
+  "etl_source_databricks",
+  "etl_target_fabric",
+]
+
+[[tool.importlinter.contracts]]
+name = "Workspace packages never import the application"
+type = "forbidden"
+source_modules = [
+  "etl_migration_core",
+  "etl_portfolio_assessment",
+  "etl_pricing_org",
+  "etl_source_databricks",
+  "etl_target_fabric",
+]
+forbidden_modules = ["accelerator"]
+
+[[tool.importlinter.contracts]]
+name = "Runtime never imports the server or the UI"
+type = "forbidden"
+source_modules = ["accelerator.runtime"]
+forbidden_modules = ["accelerator.server", "accelerator.ui"]
+
+[[tool.importlinter.contracts]]
+name = "UI never imports the server"
+type = "forbidden"
+source_modules = ["accelerator.ui"]
+forbidden_modules = ["accelerator.server"]
+
+[[tool.importlinter.contracts]]
+name = "Server reaches the UI only through the router factory and offline dashboard"
+type = "forbidden"
+source_modules = ["accelerator.server"]
+forbidden_modules = ["accelerator.ui"]
+ignore_imports = [
+  "accelerator.server.app -> accelerator.ui.router",
+  "accelerator.server.routes.runs -> accelerator.ui.offline_dashboard",
+]
+
+[[tool.importlinter.contracts]]
+name = "Core contracts never import platform packages"
+type = "forbidden"
+source_modules = ["etl_migration_core"]
+forbidden_modules = ["etl_portfolio_assessment", "etl_source_databricks", "etl_target_fabric"]
+# Deprecated AlteryxPathTargetEvaluator re-export: lazy, warns, falls back without Fabric.
+ignore_imports = ["etl_migration_core.contracts.spi -> etl_target_fabric.protocols"]

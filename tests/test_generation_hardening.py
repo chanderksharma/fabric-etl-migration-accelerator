@@ -107,7 +107,7 @@ def test_mixed_estate_keeps_the_good_workflow_and_reraises_os_error(
             raise RuntimeError("compiler fault")
         return original(path, target, graph=graph)  # type: ignore[arg-type]
 
-    monkeypatch.setattr("accelerator.runtime.runs.generate_candidate", fail_bad)
+    monkeypatch.setattr("accelerator.runtime.generation_service.generate_candidate", fail_bad)
     written = service.write_artifacts(identity, "notebook")
     blocked = [item for item in written.candidates if item.validation_state == "blocked"]
     kept = [item for item in written.candidates if item.validation_state != "blocked"]
@@ -117,7 +117,7 @@ def test_mixed_estate_keeps_the_good_workflow_and_reraises_os_error(
     def fail_os(path: Path, target: str, graph: object = None) -> object:
         raise OSError("disk")
 
-    monkeypatch.setattr("accelerator.runtime.runs.generate_candidate", fail_os)
+    monkeypatch.setattr("accelerator.runtime.generation_service.generate_candidate", fail_os)
     with pytest.raises(OSError, match="disk"):
         service.write_artifacts(identity, "notebook")
     service.close()

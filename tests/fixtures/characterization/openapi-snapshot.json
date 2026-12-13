@@ -1,0 +1,2888 @@
+{
+  "components": {
+    "AssetType": {
+      "enum": [
+        "workflow",
+        "mapping",
+        "mapplet",
+        "session",
+        "worklet",
+        "mapping_task",
+        "taskflow",
+        "connection",
+        "schedule",
+        "unknown"
+      ],
+      "properties": [],
+      "required": [],
+      "type": "string"
+    },
+    "AuditEvent": {
+      "properties": [
+        "action",
+        "actor",
+        "created_at",
+        "details",
+        "id",
+        "request_id",
+        "run_id"
+      ],
+      "required": [
+        "action",
+        "actor",
+        "created_at",
+        "details",
+        "id"
+      ],
+      "type": "object"
+    },
+    "AuditEventPage": {
+      "properties": [
+        "events",
+        "limit",
+        "offset",
+        "total"
+      ],
+      "required": [
+        "events",
+        "limit",
+        "offset",
+        "total"
+      ],
+      "type": "object"
+    },
+    "Body_upload_assessment_api_assessment_upload_post": {
+      "properties": [
+        "files",
+        "mode"
+      ],
+      "required": [
+        "files",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "Body_upload_preview_api_intake_upload_post": {
+      "properties": [
+        "files",
+        "mode"
+      ],
+      "required": [
+        "files",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "Body_uploaded_snapshot_api_snapshots_upload_post": {
+      "properties": [
+        "files",
+        "mode"
+      ],
+      "required": [
+        "files",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "Candidate": {
+      "properties": [
+        "artifact_path",
+        "asset_type",
+        "code",
+        "code_sha256",
+        "compiler_version",
+        "definition_files",
+        "definition_queries",
+        "definition_ready",
+        "deployable",
+        "diagnostics",
+        "folder",
+        "graph_version",
+        "loaded_queries",
+        "native_id",
+        "query_group_assignments",
+        "query_groups",
+        "registry_version",
+        "required_bindings",
+        "rules_version",
+        "runtime_ready",
+        "source_platform",
+        "source_product",
+        "source_sha256",
+        "target",
+        "translation_mode",
+        "validation_state",
+        "workflow"
+      ],
+      "required": [
+        "code_sha256",
+        "source_sha256",
+        "target",
+        "validation_state",
+        "workflow"
+      ],
+      "type": "object"
+    },
+    "CapacityPortfolioEstimate": {
+      "properties": [
+        "assumptions",
+        "autoscale_spark_daily_cu_seconds",
+        "autoscale_spark_monthly_cu_hours",
+        "background_cu",
+        "calibrated_count",
+        "coverage_percent",
+        "daily_cu_seconds",
+        "eligible_count",
+        "excluded_count",
+        "heuristic_count",
+        "model_version",
+        "modeled_count",
+        "monthly_cu_hours",
+        "pricing_basis",
+        "pricing_currency",
+        "pricing_region",
+        "pricing_source",
+        "scenarios",
+        "settings",
+        "status",
+        "target_counts",
+        "unconfirmed_count",
+        "workflow_count",
+        "workflows"
+      ],
+      "required": [
+        "assumptions",
+        "background_cu",
+        "coverage_percent",
+        "daily_cu_seconds",
+        "eligible_count",
+        "excluded_count",
+        "modeled_count",
+        "monthly_cu_hours",
+        "scenarios",
+        "settings",
+        "status",
+        "unconfirmed_count",
+        "workflow_count",
+        "workflows"
+      ],
+      "type": "object"
+    },
+    "CapacityScenario": {
+      "properties": [
+        "name",
+        "one_year_ri_monthly_usd",
+        "payg_monthly_usd",
+        "recommended_sku",
+        "required_cu"
+      ],
+      "required": [
+        "name",
+        "recommended_sku",
+        "required_cu"
+      ],
+      "type": "object"
+    },
+    "CapacitySettings": {
+      "properties": [
+        "active_users_per_day",
+        "average_active_hours_per_user",
+        "balance_weight",
+        "burst_window_minutes",
+        "calibration_multiplier",
+        "capacity_floor_cu",
+        "cu_per_active_user",
+        "cu_rate_threshold_seconds",
+        "days_per_month",
+        "extra_output_overlap",
+        "initial_cu_rate",
+        "interactive_peak_factor",
+        "minimum_seconds_per_output",
+        "model_version",
+        "peak_concurrency_percent",
+        "peak_concurrent_users",
+        "pipeline_copy_base_seconds",
+        "pipeline_copy_cu_per_second",
+        "pipeline_orchestration_cu_seconds_per_activity",
+        "projection_variation",
+        "seconds_per_complexity_element",
+        "seconds_per_heavy_step_per_thousand_rows",
+        "seconds_per_hundred_rows",
+        "spark_billing_mode",
+        "subsequent_cu_rate",
+        "target_utilization"
+      ],
+      "required": [],
+      "type": "object"
+    },
+    "CapacityStaticProfile": {
+      "properties": [
+        "counts",
+        "covered_by_linked_mapping",
+        "heavy_steps",
+        "model_version",
+        "notebook_steps",
+        "pipeline_steps",
+        "profile_kind",
+        "total_steps"
+      ],
+      "required": [
+        "counts"
+      ],
+      "type": "object"
+    },
+    "CapacityUpdate": {
+      "properties": [
+        "inputs",
+        "settings"
+      ],
+      "required": [],
+      "type": "object"
+    },
+    "CapacityWorkflowEstimate": {
+      "properties": [
+        "autoscale_spark_monthly_cu_hours",
+        "complexity_units",
+        "confirmed",
+        "cu_seconds_per_run",
+        "dataflow_cu_seconds_per_run",
+        "duration_driver",
+        "effective_notebook_runtime_seconds",
+        "exclusion_reason",
+        "heavy_steps",
+        "model_basis",
+        "monthly_cu_hours",
+        "notebook_cu_seconds_per_run",
+        "notebook_runtime_seconds",
+        "pipeline_cu_seconds_per_run",
+        "projected_cu_seconds_per_run",
+        "query_seconds",
+        "recommended_target",
+        "refresh_interval_minutes",
+        "row_volume_threshold",
+        "runs_per_day",
+        "source_rows_per_run",
+        "spark_vcores",
+        "status",
+        "target_components",
+        "workflow_path"
+      ],
+      "required": [
+        "confirmed",
+        "refresh_interval_minutes",
+        "source_rows_per_run",
+        "status",
+        "workflow_path"
+      ],
+      "type": "object"
+    },
+    "CapacityWorkflowInput": {
+      "properties": [
+        "confirmed",
+        "notebook_runtime_seconds",
+        "refresh_interval_minutes",
+        "source_rows_per_run",
+        "spark_vcores",
+        "workflow_path"
+      ],
+      "required": [
+        "workflow_path"
+      ],
+      "type": "object"
+    },
+    "Confirmation": {
+      "properties": [
+        "snapshot_id"
+      ],
+      "required": [
+        "snapshot_id"
+      ],
+      "type": "object"
+    },
+    "DataflowQueryGroup": {
+      "properties": [
+        "description",
+        "id",
+        "name",
+        "order",
+        "parent_id"
+      ],
+      "required": [
+        "description",
+        "id",
+        "name",
+        "order"
+      ],
+      "type": "object"
+    },
+    "DevSelection": {
+      "properties": [
+        "target",
+        "workspace"
+      ],
+      "required": [
+        "workspace"
+      ],
+      "type": "object"
+    },
+    "Diagnostic": {
+      "properties": [
+        "code",
+        "message",
+        "remediation",
+        "severity",
+        "source_location",
+        "stage"
+      ],
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "DiscoverySummaryResponse": {
+      "properties": [
+        "input_kind",
+        "input_path",
+        "skipped",
+        "skipped_count",
+        "total_size_bytes",
+        "workflow_count",
+        "workflows"
+      ],
+      "required": [
+        "input_kind",
+        "input_path",
+        "skipped",
+        "skipped_count",
+        "total_size_bytes",
+        "workflow_count",
+        "workflows"
+      ],
+      "type": "object"
+    },
+    "DryRunResult": {
+      "properties": [
+        "allowed",
+        "blockers",
+        "compensation",
+        "planned_mutations",
+        "warnings",
+        "workspace"
+      ],
+      "required": [
+        "blockers",
+        "workspace"
+      ],
+      "type": "object"
+    },
+    "EstateAssessmentResponse": {
+      "properties": [
+        "assessments",
+        "failed_count",
+        "failures",
+        "skipped",
+        "workflow_count",
+        "workflows"
+      ],
+      "required": [
+        "assessments",
+        "failed_count",
+        "failures",
+        "workflow_count"
+      ],
+      "type": "object"
+    },
+    "EvidenceEdge": {
+      "properties": [
+        "source",
+        "source_anchor",
+        "target",
+        "target_anchor"
+      ],
+      "required": [
+        "source",
+        "source_anchor",
+        "target",
+        "target_anchor"
+      ],
+      "type": "object"
+    },
+    "EvidenceNode": {
+      "properties": [
+        "disabled",
+        "expressions",
+        "height",
+        "id",
+        "issues",
+        "label",
+        "name",
+        "plugin",
+        "support",
+        "width",
+        "x",
+        "y"
+      ],
+      "required": [
+        "disabled",
+        "id",
+        "name",
+        "plugin",
+        "support"
+      ],
+      "type": "object"
+    },
+    "EvidenceResponse": {
+      "properties": [
+        "graph_version",
+        "run_id",
+        "schema_version",
+        "snapshot_id",
+        "total_workflows",
+        "truncated",
+        "workflows"
+      ],
+      "required": [
+        "run_id",
+        "snapshot_id",
+        "total_workflows",
+        "workflows"
+      ],
+      "type": "object"
+    },
+    "ExcludedCapacityRow": {
+      "properties": [
+        "asset_name",
+        "details",
+        "reason",
+        "source_row",
+        "status"
+      ],
+      "required": [
+        "reason",
+        "status"
+      ],
+      "type": "object"
+    },
+    "ExtensionManifest": {
+      "properties": [
+        "capabilities",
+        "distribution",
+        "distribution_version",
+        "id",
+        "kind",
+        "provider_version",
+        "spi_version"
+      ],
+      "required": [
+        "id",
+        "kind",
+        "provider_version"
+      ],
+      "type": "object"
+    },
+    "FolderSelectionResponse": {
+      "properties": [
+        "path"
+      ],
+      "required": [],
+      "type": "object"
+    },
+    "GenerationJob": {
+      "properties": [
+        "attempts",
+        "candidates",
+        "error",
+        "id",
+        "run_id",
+        "status",
+        "target"
+      ],
+      "required": [
+        "id",
+        "run_id",
+        "status",
+        "target"
+      ],
+      "type": "object"
+    },
+    "GitHubDeploymentResult": {
+      "properties": [
+        "deployment_id",
+        "ref",
+        "repository",
+        "status",
+        "target",
+        "workflow_file"
+      ],
+      "required": [
+        "deployment_id",
+        "ref",
+        "repository",
+        "target",
+        "workflow_file"
+      ],
+      "type": "object"
+    },
+    "GitHubDeploymentSelection": {
+      "properties": [
+        "conflict_behavior",
+        "expected_commit",
+        "isolate_local_artifacts",
+        "publication_digest",
+        "ref",
+        "repository_url",
+        "source_workflow",
+        "target",
+        "workflow_file"
+      ],
+      "required": [
+        "repository_url",
+        "source_workflow"
+      ],
+      "type": "object"
+    },
+    "GitLabDeploymentResult": {
+      "properties": [
+        "ci_file",
+        "deployment_id",
+        "pipeline_url",
+        "project",
+        "ref",
+        "status",
+        "target"
+      ],
+      "required": [
+        "ci_file",
+        "deployment_id",
+        "pipeline_url",
+        "project",
+        "ref",
+        "target"
+      ],
+      "type": "object"
+    },
+    "GitLabDeploymentSelection": {
+      "properties": [
+        "ci_file",
+        "conflict_behavior",
+        "expected_commit",
+        "isolate_local_artifacts",
+        "project_url",
+        "publication_digest",
+        "ref",
+        "source_workflow",
+        "target"
+      ],
+      "required": [
+        "project_url",
+        "source_workflow"
+      ],
+      "type": "object"
+    },
+    "HTTPValidationError": {
+      "properties": [
+        "detail"
+      ],
+      "required": [],
+      "type": "object"
+    },
+    "InputKind": {
+      "enum": [
+        "file",
+        "folder",
+        "zip"
+      ],
+      "properties": [],
+      "required": [],
+      "type": "string"
+    },
+    "JsonValue": {
+      "properties": [],
+      "required": [],
+      "type": null
+    },
+    "LocalSelection": {
+      "properties": [
+        "path"
+      ],
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "MeterRate": {
+      "properties": [
+        "discount",
+        "unit",
+        "unit_price"
+      ],
+      "required": [
+        "unit"
+      ],
+      "type": "object"
+    },
+    "NeutralAssessmentResponse": {
+      "properties": [
+        "asset_type",
+        "business_domain",
+        "complexity_band",
+        "complexity_score",
+        "component_count",
+        "connection_count",
+        "data_sources",
+        "dependencies",
+        "folder",
+        "intrinsic_effort_days",
+        "inventory",
+        "name",
+        "native_id",
+        "path",
+        "rules_version",
+        "source_platform",
+        "source_product",
+        "unknown_components",
+        "wave_tier",
+        "workload_profile"
+      ],
+      "required": [
+        "asset_type",
+        "complexity_band",
+        "complexity_score",
+        "component_count",
+        "connection_count",
+        "intrinsic_effort_days",
+        "inventory",
+        "name",
+        "native_id",
+        "path",
+        "rules_version",
+        "source_platform",
+        "source_product",
+        "unknown_components",
+        "wave_tier"
+      ],
+      "type": "object"
+    },
+    "NeutralComponentResponse": {
+      "properties": [
+        "classification",
+        "count",
+        "operation"
+      ],
+      "required": [
+        "classification",
+        "count",
+        "operation"
+      ],
+      "type": "object"
+    },
+    "NeutralEstateAssessmentResponse": {
+      "properties": [
+        "assessments",
+        "failed_count",
+        "failures",
+        "skipped",
+        "workflow_count",
+        "workflows"
+      ],
+      "required": [
+        "assessments",
+        "failed_count",
+        "failures",
+        "workflow_count"
+      ],
+      "type": "object"
+    },
+    "NeutralWorkloadProfile": {
+      "properties": [
+        "counts",
+        "covered_by_linked_mapping",
+        "heavy_steps",
+        "orchestration_steps",
+        "profile_kind",
+        "script_steps",
+        "source_platform",
+        "total_steps"
+      ],
+      "required": [
+        "counts",
+        "profile_kind",
+        "source_platform"
+      ],
+      "type": "object"
+    },
+    "OrgPricingConfigResponse": {
+      "properties": [
+        "active_profile",
+        "enabled",
+        "installed_org_plugins",
+        "is_customized",
+        "org_profile"
+      ],
+      "required": [
+        "active_profile",
+        "enabled",
+        "installed_org_plugins",
+        "is_customized",
+        "org_profile"
+      ],
+      "type": "object"
+    },
+    "PluginLoadResult": {
+      "properties": [
+        "detail",
+        "distribution",
+        "distribution_version",
+        "group",
+        "manifest",
+        "name",
+        "provides",
+        "status",
+        "warnings"
+      ],
+      "required": [
+        "group",
+        "name",
+        "status"
+      ],
+      "type": "object"
+    },
+    "PluginsResponse": {
+      "properties": [
+        "allowlist",
+        "diagnostics",
+        "failed_count",
+        "plugins"
+      ],
+      "required": [
+        "allowlist",
+        "diagnostics",
+        "failed_count",
+        "plugins"
+      ],
+      "type": "object"
+    },
+    "PricingDiscountProfile": {
+      "properties": [
+        "currency",
+        "dbu_discount",
+        "dbu_list_unit_rate_usd",
+        "display_name",
+        "fabric_1y_cu_month_usd",
+        "fabric_1y_list_cu_term_usd",
+        "fabric_payg_cu_month_usd",
+        "fabric_payg_list_cu_hour_usd",
+        "is_org_discount",
+        "meters",
+        "pricing_basis",
+        "provider_id",
+        "region",
+        "vm_payg_discount",
+        "vm_ri_discount"
+      ],
+      "required": [
+        "display_name",
+        "pricing_basis",
+        "provider_id"
+      ],
+      "type": "object"
+    },
+    "PricingProviderInfo": {
+      "properties": [
+        "currency",
+        "description",
+        "display_name",
+        "is_org_discount",
+        "pricing_basis",
+        "provider_id",
+        "provider_version",
+        "region"
+      ],
+      "required": [
+        "display_name",
+        "pricing_basis",
+        "provider_id",
+        "provider_version"
+      ],
+      "type": "object"
+    },
+    "PublicationReference": {
+      "properties": [
+        "digest",
+        "run_id"
+      ],
+      "required": [
+        "digest",
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "Run": {
+      "properties": [
+        "assessment_type",
+        "business_domains",
+        "business_owners",
+        "cache_hits",
+        "error",
+        "id",
+        "processed",
+        "result",
+        "routing_basis",
+        "snapshot_id",
+        "status",
+        "timings",
+        "total"
+      ],
+      "required": [
+        "cache_hits",
+        "id",
+        "processed",
+        "snapshot_id",
+        "status",
+        "total"
+      ],
+      "type": "object"
+    },
+    "RunListResponse": {
+      "properties": [
+        "limit",
+        "offset",
+        "runs",
+        "total"
+      ],
+      "required": [
+        "limit",
+        "offset",
+        "runs",
+        "total"
+      ],
+      "type": "object"
+    },
+    "RunStatus": {
+      "properties": [
+        "assessment_type",
+        "cache_hits",
+        "error",
+        "id",
+        "processed",
+        "snapshot_id",
+        "status",
+        "timings",
+        "total"
+      ],
+      "required": [
+        "cache_hits",
+        "id",
+        "processed",
+        "snapshot_id",
+        "status",
+        "total"
+      ],
+      "type": "object"
+    },
+    "RunTargetEvaluation": {
+      "properties": [
+        "assessment_path",
+        "asset_id",
+        "asset_name",
+        "evaluation",
+        "evaluation_key",
+        "ir_version",
+        "provider_version",
+        "source_path"
+      ],
+      "required": [
+        "asset_id",
+        "asset_name",
+        "evaluation",
+        "ir_version",
+        "provider_version",
+        "source_path"
+      ],
+      "type": "object"
+    },
+    "SkipReason": {
+      "enum": [
+        "unsupported_extension",
+        "symbolic_link",
+        "duplicate_content",
+        "file_too_large",
+        "archive_entry_limit",
+        "archive_size_limit",
+        "archive_ratio_limit",
+        "archive_path_traversal",
+        "invalid_archive",
+        "missing_path",
+        "unsupported_input",
+        "unreadable_input"
+      ],
+      "properties": [],
+      "required": [],
+      "type": "string"
+    },
+    "SkippedItemResponse": {
+      "properties": [
+        "detail",
+        "path",
+        "reason"
+      ],
+      "required": [
+        "detail",
+        "path",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "SnapshotPreview": {
+      "properties": [
+        "business_domains",
+        "input_kind",
+        "input_path",
+        "skipped",
+        "skipped_count",
+        "snapshot_id",
+        "total_size_bytes",
+        "workflow_count",
+        "workflows"
+      ],
+      "required": [
+        "input_kind",
+        "input_path",
+        "skipped",
+        "skipped_count",
+        "snapshot_id",
+        "total_size_bytes",
+        "workflow_count",
+        "workflows"
+      ],
+      "type": "object"
+    },
+    "SourceDescriptor": {
+      "properties": [
+        "adapter_id",
+        "adapter_version",
+        "capacity_estimation",
+        "code_generation",
+        "fabric_design",
+        "origin",
+        "parser_version",
+        "platform",
+        "product",
+        "registry_version",
+        "rules_version",
+        "stream_probe",
+        "supported_extensions",
+        "technical_details"
+      ],
+      "required": [
+        "adapter_id",
+        "adapter_version",
+        "origin",
+        "parser_version",
+        "platform",
+        "product",
+        "registry_version",
+        "rules_version"
+      ],
+      "type": "object"
+    },
+    "SourceLocation": {
+      "properties": [
+        "line",
+        "object_path",
+        "path"
+      ],
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "SourcePlatform": {
+      "enum": [
+        "alteryx",
+        "informatica_powercenter",
+        "informatica_idmc"
+      ],
+      "properties": [],
+      "required": [],
+      "type": "string"
+    },
+    "SourcesResponse": {
+      "properties": [
+        "sources"
+      ],
+      "required": [
+        "sources"
+      ],
+      "type": "object"
+    },
+    "TargetArtifact": {
+      "properties": [
+        "artifact_path",
+        "deployable",
+        "diagnostics",
+        "files",
+        "metadata",
+        "required_bindings",
+        "structured_diagnostics",
+        "target_kind",
+        "translation_mode",
+        "validation_state",
+        "workflow"
+      ],
+      "required": [
+        "target_kind",
+        "validation_state",
+        "workflow"
+      ],
+      "type": "object"
+    },
+    "TargetCapacityRecommendation": {
+      "properties": [
+        "recommended_tier",
+        "required_units",
+        "scenario",
+        "unit_label"
+      ],
+      "required": [
+        "recommended_tier",
+        "required_units",
+        "scenario",
+        "unit_label"
+      ],
+      "type": "object"
+    },
+    "TargetCapacityResult": {
+      "properties": [
+        "asset_count",
+        "excluded_count",
+        "excluded_rows",
+        "model_version",
+        "modeled_count",
+        "platform_id",
+        "provider_version",
+        "recommendations",
+        "status",
+        "summary_metrics"
+      ],
+      "required": [
+        "asset_count",
+        "excluded_count",
+        "model_version",
+        "modeled_count",
+        "platform_id",
+        "provider_version",
+        "status"
+      ],
+      "type": "object"
+    },
+    "TargetDescriptor": {
+      "properties": [
+        "capabilities",
+        "description",
+        "display_name",
+        "implemented",
+        "origin",
+        "platform_id",
+        "provider_version",
+        "status",
+        "supported_ir_versions",
+        "target_kinds"
+      ],
+      "required": [
+        "display_name",
+        "platform_id",
+        "provider_version"
+      ],
+      "type": "object"
+    },
+    "TargetEvaluation": {
+      "properties": [
+        "diagnostics",
+        "estimated_effort_days",
+        "implemented",
+        "migration_wave_override",
+        "platform_id",
+        "recommendation_reason",
+        "recommended_target",
+        "required_bindings",
+        "structured_diagnostics",
+        "target_components"
+      ],
+      "required": [
+        "platform_id",
+        "recommendation_reason",
+        "recommended_target"
+      ],
+      "type": "object"
+    },
+    "TargetGenerationResult": {
+      "properties": [
+        "artifacts",
+        "platform_id",
+        "provider_version",
+        "target_kind"
+      ],
+      "required": [
+        "platform_id",
+        "provider_version",
+        "target_kind"
+      ],
+      "type": "object"
+    },
+    "TargetPlatformInfo": {
+      "properties": [
+        "capabilities",
+        "description",
+        "display_name",
+        "implemented",
+        "platform_id",
+        "provider_version",
+        "status",
+        "supported_ir_versions",
+        "target_kinds"
+      ],
+      "required": [
+        "display_name",
+        "platform_id",
+        "provider_version"
+      ],
+      "type": "object"
+    },
+    "TargetProviderFault": {
+      "properties": [
+        "detail",
+        "platform_id"
+      ],
+      "required": [
+        "detail",
+        "platform_id"
+      ],
+      "type": "object"
+    },
+    "TargetsResponse": {
+      "properties": [
+        "faults",
+        "targets"
+      ],
+      "required": [
+        "faults",
+        "targets"
+      ],
+      "type": "object"
+    },
+    "ToolInventoryResponse": {
+      "properties": [
+        "count",
+        "name",
+        "support"
+      ],
+      "required": [
+        "count",
+        "name",
+        "support"
+      ],
+      "type": "object"
+    },
+    "ValidationError": {
+      "properties": [
+        "ctx",
+        "input",
+        "loc",
+        "msg",
+        "type"
+      ],
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "type": "object"
+    },
+    "WorkflowAssessmentResponse": {
+      "properties": [
+        "asset_type",
+        "business_domain",
+        "business_owner",
+        "capacity_profile",
+        "complexity_band",
+        "complexity_score",
+        "connection_count",
+        "data_sources",
+        "dependencies",
+        "estimated_effort_days",
+        "folder",
+        "graph_schema_version",
+        "migration_wave",
+        "native_id",
+        "path",
+        "recommendation_reason",
+        "recommended_target",
+        "registry_version",
+        "rules_version",
+        "source_platform",
+        "source_product",
+        "target_components",
+        "tool_count",
+        "tools",
+        "unsupported_tools"
+      ],
+      "required": [
+        "complexity_band",
+        "complexity_score",
+        "connection_count",
+        "estimated_effort_days",
+        "migration_wave",
+        "path",
+        "recommendation_reason",
+        "recommended_target",
+        "registry_version",
+        "rules_version",
+        "target_components",
+        "tool_count",
+        "tools",
+        "unsupported_tools"
+      ],
+      "type": "object"
+    },
+    "WorkflowCandidateResponse": {
+      "properties": [
+        "adapter_id",
+        "adapter_version",
+        "archive_chain",
+        "archive_path",
+        "asset_type",
+        "display_path",
+        "extension",
+        "parser_version",
+        "registry_version",
+        "rules_version",
+        "sha256",
+        "size_bytes",
+        "source_path",
+        "source_platform",
+        "source_product"
+      ],
+      "required": [
+        "archive_path",
+        "display_path",
+        "extension",
+        "sha256",
+        "size_bytes",
+        "source_path"
+      ],
+      "type": "object"
+    },
+    "WorkflowEvidence": {
+      "properties": [
+        "edge_count",
+        "edges",
+        "findings",
+        "layout_source",
+        "node_count",
+        "nodes",
+        "parse_status",
+        "purpose",
+        "source_sha256",
+        "source_version",
+        "truncated",
+        "workflow_index",
+        "workflow_path"
+      ],
+      "required": [
+        "source_sha256",
+        "workflow_index",
+        "workflow_path"
+      ],
+      "type": "object"
+    }
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/admin/audit": {
+      "get": {
+        "operation_id": "list_audit_events_api_admin_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "AuditEventPage"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/pricing": {
+      "delete": {
+        "operation_id": "reset_admin_pricing_api_admin_pricing_delete",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "OrgPricingConfigResponse"
+            }
+          }
+        }
+      },
+      "get": {
+        "operation_id": "get_admin_pricing_api_admin_pricing_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "OrgPricingConfigResponse"
+            }
+          }
+        }
+      },
+      "put": {
+        "operation_id": "update_admin_pricing_api_admin_pricing_put",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "PricingDiscountProfile"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "OrgPricingConfigResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/assessment/upload": {
+      "post": {
+        "operation_id": "upload_assessment_api_assessment_upload_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "multipart/form-data": {
+              "$ref": "Body_upload_assessment_api_assessment_upload_post"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "EstateAssessmentResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/graph/schema": {
+      "get": {
+        "operation_id": "graph_schema_api_graph_schema_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/api/intake/preview": {
+      "get": {
+        "operation_id": "preview_api_intake_preview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "DiscoverySummaryResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/intake/upload": {
+      "post": {
+        "operation_id": "upload_preview_api_intake_upload_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "multipart/form-data": {
+              "$ref": "Body_upload_preview_api_intake_upload_post"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "DiscoverySummaryResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/plugins": {
+      "get": {
+        "operation_id": "list_plugins_api_plugins_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "PluginsResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/registry": {
+      "get": {
+        "operation_id": "tool_registry_api_registry_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs": {
+      "get": {
+        "operation_id": "list_runs_api_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "RunListResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      },
+      "post": {
+        "operation_id": "confirm_run_api_runs_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "Confirmation"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "Run"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}": {
+      "get": {
+        "operation_id": "get_run_api_runs__identity__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_result",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "Run"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/bundle": {
+      "get": {
+        "operation_id": "download_workflow_bundle_api_runs__identity__bundle_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow",
+            "required": true,
+            "schema": {
+              "maxLength": 4096,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {}
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/cancel": {
+      "post": {
+        "operation_id": "cancel_run_api_runs__identity__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "Run"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/candidates": {
+      "get": {
+        "operation_id": "download_candidates_api_runs__identity__candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "default": "notebook",
+              "enum": [
+                "notebook",
+                "dataflow",
+                "pipeline"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {}
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/capacity": {
+      "get": {
+        "operation_id": "get_capacity_api_runs__identity__capacity_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_domain",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "CapacityPortfolioEstimate"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      },
+      "put": {
+        "operation_id": "update_capacity_api_runs__identity__capacity_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_domain",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "CapacityUpdate"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "CapacityPortfolioEstimate"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/capacity/export": {
+      "get": {
+        "operation_id": "export_capacity_api_runs__identity__capacity_export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_domain",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {}
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/deploy/github": {
+      "post": {
+        "operation_id": "deploy_with_github_api_runs__identity__deploy_github_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "GitHubDeploymentSelection"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "GitHubDeploymentResult"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/deploy/gitlab": {
+      "post": {
+        "operation_id": "deploy_with_gitlab_api_runs__identity__deploy_gitlab_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "GitLabDeploymentSelection"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "GitLabDeploymentResult"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/dry-run": {
+      "post": {
+        "operation_id": "deployment_preview_api_runs__identity__dry_run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "DevSelection"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "DryRunResult"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/evidence": {
+      "get": {
+        "operation_id": "inspect_evidence_api_runs__identity__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow_index",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "EvidenceResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/export": {
+      "get": {
+        "operation_id": "export_run_api_runs__identity__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {}
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/generate": {
+      "post": {
+        "operation_id": "generate_run_api_runs__identity__generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "default": "notebook",
+              "enum": [
+                "notebook",
+                "dataflow",
+                "pipeline"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "write_plan",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "Candidate"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/jobs": {
+      "get": {
+        "operation_id": "list_generation_jobs_api_runs__identity__jobs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "GenerationJob"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      },
+      "post": {
+        "operation_id": "create_generation_job_api_runs__identity__jobs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "default": "notebook",
+              "enum": [
+                "notebook",
+                "dataflow",
+                "pipeline"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "application/json": {
+              "$ref": "GenerationJob"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/jobs/{job_id}/cancel": {
+      "post": {
+        "operation_id": "cancel_generation_job_api_runs__identity__jobs__job_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "GenerationJob"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/neutral-assessment": {
+      "get": {
+        "operation_id": "get_run_neutral_assessment_api_runs__identity__neutral_assessment_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "NeutralEstateAssessmentResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      },
+      "post": {
+        "operation_id": "assess_run_neutral_api_runs__identity__neutral_assessment_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "NeutralEstateAssessmentResponse"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/offline-dashboard": {
+      "get": {
+        "operation_id": "download_offline_dashboard_api_runs__identity__offline_dashboard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {}
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/previews": {
+      "post": {
+        "operation_id": "preview_run_api_runs__identity__previews_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "default": "notebook",
+              "enum": [
+                "notebook",
+                "dataflow",
+                "pipeline"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "Candidate"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/publications": {
+      "post": {
+        "operation_id": "publish_run_api_runs__identity__publications_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "PublicationReference"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/publications/{digest}": {
+      "get": {
+        "operation_id": "verify_run_publication_api_runs__identity__publications__digest__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "PublicationReference"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/publications/{digest}/download": {
+      "get": {
+        "operation_id": "download_run_publication_api_runs__identity__publications__digest__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {}
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/source-capacity": {
+      "get": {
+        "operation_id": "get_source_capacity_api_runs__identity__source_capacity_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_domain",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "TargetCapacityResult"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/source-capacity/invalid-rows.csv": {
+      "get": {
+        "operation_id": "export_source_capacity_invalid_rows_api_runs__identity__source_capacity_invalid_rows_csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_domain",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {}
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/status": {
+      "get": {
+        "operation_id": "get_run_status_api_runs__identity__status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "RunStatus"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/targets/{platform_id}/capacity": {
+      "get": {
+        "operation_id": "estimate_run_target_capacity_api_runs__identity__targets__platform_id__capacity_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "platform_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "TargetCapacityResult"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/targets/{platform_id}/evaluate": {
+      "get": {
+        "operation_id": "get_run_target_evaluation_api_runs__identity__targets__platform_id__evaluate_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "platform_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "RunTargetEvaluation"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      },
+      "post": {
+        "operation_id": "evaluate_run_target_api_runs__identity__targets__platform_id__evaluate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "platform_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "RunTargetEvaluation"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/targets/{platform_id}/generate": {
+      "post": {
+        "operation_id": "generate_run_target_api_runs__identity__targets__platform_id__generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "platform_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_kind",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "TargetGenerationResult"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identity}/workflows/{workflow_index}/candidates": {
+      "get": {
+        "operation_id": "workflow_candidates_api_runs__identity__workflows__workflow_index__candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "identity",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workflow_index",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "default": "notebook",
+              "enum": [
+                "notebook",
+                "dataflow",
+                "pipeline"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "items": {
+                "$ref": "Candidate"
+              },
+              "type": "array"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/session": {
+      "get": {
+        "operation_id": "browser_session_api_session_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/api/snapshots/browse-folder": {
+      "post": {
+        "operation_id": "browse_local_folder_api_snapshots_browse_folder_post",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "FolderSelectionResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/snapshots/local": {
+      "post": {
+        "operation_id": "local_snapshot_api_snapshots_local_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "application/json": {
+              "$ref": "LocalSelection"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "SnapshotPreview"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/snapshots/upload": {
+      "post": {
+        "operation_id": "uploaded_snapshot_api_snapshots_upload_post",
+        "parameters": [],
+        "request_body": {
+          "content": {
+            "multipart/form-data": {
+              "$ref": "Body_uploaded_snapshot_api_snapshots_upload_post"
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "SnapshotPreview"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/api/sources": {
+      "get": {
+        "operation_id": "list_source_adapters_api_sources_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "SourcesResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/targets": {
+      "get": {
+        "operation_id": "list_target_platforms_api_targets_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "TargetsResponse"
+            }
+          }
+        }
+      }
+    },
+    "/api/targets/{platform_id}": {
+      "get": {
+        "operation_id": "get_target_platform_api_targets__platform_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "application/json": {
+              "$ref": "TargetPlatformInfo"
+            }
+          },
+          "422": {
+            "application/json": {
+              "$ref": "HTTPValidationError"
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operation_id": "health_health_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/livez": {
+      "get": {
+        "operation_id": "health_livez_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operation_id": "readiness_readyz_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "application/json": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  }
+}

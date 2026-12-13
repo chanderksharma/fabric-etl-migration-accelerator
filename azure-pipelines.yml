@@ -20,9 +20,18 @@ steps:
       versionSpec: "3.12"
 
   - powershell: |
-      python -m pip install --upgrade pip
-      python -m pip install -e ./packages/etl-migration-core -e ./packages/etl-portfolio-assessment -e ./packages/etl-source-databricks -e ./packages/etl-target-fabric -e ".[dev]"
+      if (-not (Test-Path -LiteralPath requirements/dev.txt)) {
+        throw 'requirements/dev.txt is missing; generate it as described in docs/Guides/developer-contribution-guide.md'
+      }
+      python -m pip install --require-hashes --no-deps -r requirements/dev.txt
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      python -m pip install --no-deps -r requirements-editable.txt
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      python -m pip check
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
       ruff check src packages tests examples
+      lint-imports
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
       mypy
       pytest --cov-fail-under=80
       python -m pip wheel --no-deps --wheel-dir dist ./packages/etl-migration-core ./packages/etl-portfolio-assessment ./packages/etl-source-databricks ./packages/etl-target-fabric .
@@ -72,6 +81,10 @@ steps:
     displayName: Validate Node script syntax
 
   - powershell: |
-      python -m pip install --no-cache-dir pip-audit
-      pip-audit --strict --skip-editable
-    displayName: Audit installed Python dependencies
+      $toolsVenv = Join-Path $env:AGENT_TEMPDIRECTORY "lock-tools-venv"
+      python -m venv $toolsVenv
+      & "$toolsVenv\Scripts\python.exe" -m pip install --require-hashes --no-deps -r requirements/tools.txt
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      & "$toolsVenv\Scripts\pip-audit.exe" --strict --disable-pip --require-hashes -r requirements/dev.txt
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    displayName: Audit hash-locked Python dependencies

@@ -3,28 +3,40 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterable, Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Collection, Iterable, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Literal
 
 from etl_migration_core.contracts.ir import EtlPackage
+from etl_migration_core.contracts.manifest import ExtensionManifest
 from etl_migration_core.plugins import (
     EntryPointProvenance,
+    ExtensionFaultError,
     PluginErrorMode,
     PluginLoadResult,
+    RegistryFrozenError,
     fault_detail,
+    guard_extension,
+    load_extensions,
+    manifest_for,
     require_compatible_spi,
+    require_protocol,
 )
 from etl_migration_core.sources.base import (
     SourceAdapter,
     SourceArchiveDiscoveryAdapter,
+    SourceCapacityAdapter,
+    SourceCodeGenerationAdapter,
     SourceDirectoryDiscoveryAdapter,
+    SourceDomainCapacityAdapter,
+    SourceFabricDesignAdapter,
     SourceFileDiscoveryAdapter,
     SourceMatch,
     SourceStreamProbeAdapter,
+    SourceTechnicalDetailsAdapter,
 )
 
 SOURCE_ENTRY_POINT_GROUP = "etl_migration.sources"
@@ -39,6 +51,33 @@ _STRING_ATTRIBUTES = (
     "registry_version",
     "rules_version",
 )
+_OPTIONAL_CAPABILITIES: tuple[tuple[str, type], ...] = (
+    ("file_discovery", SourceFileDiscoveryAdapter),
+    ("archive_discovery", SourceArchiveDiscoveryAdapter),
+    ("directory_discovery", SourceDirectoryDiscoveryAdapter),
+    ("stream_probe", SourceStreamProbeAdapter),
+    ("capacity", SourceCapacityAdapter),
+    ("domain_capacity", SourceDomainCapacityAdapter),
+    ("code_generation", SourceCodeGenerationAdapter),
+    ("technical_details", SourceTechnicalDetailsAdapter),
+    ("target_design", SourceFabricDesignAdapter),
+)
+
+
+def source_adapter_manifest(
+    adapter: SourceAdapter, provenance: EntryPointProvenance | None = None
+) -> ExtensionManifest:
+    """Describe a validated source adapter and the optional protocols it implements."""
+    return manifest_for(
+        adapter,
+        kind="source",
+        extension_id=adapter.adapter_id.strip(),
+        provider_version=adapter.adapter_version,
+        capabilities=(
+            name for name, protocol in _OPTIONAL_CAPABILITIES if isinstance(adapter, protocol)
+        ),
+        provenance=provenance,
+    )
 
 
 class UnknownSourceFormatError(ValueError):
@@ -49,28 +88,30 @@ class AmbiguousSourceFormatError(ValueError):
     """Multiple adapters reported the same highest detection confidence."""
 
 
-class SourceAdapterFaultError(ValueError):
+class SourceAdapterFaultError(ExtensionFaultError):
     """A source adapter raised an unexpected exception instead of a documented error."""
 
     def __init__(
         self, adapter_id: str, stage: Literal["probe", "parse"], error: BaseException
     ) -> None:
+        detail = fault_detail(error)
         super().__init__(
-            f"Source adapter {adapter_id!r} faulted during {stage}: {fault_detail(error)}"
+            f"Source adapter {adapter_id!r} faulted during {stage}: {detail}",
+            kind="source",
+            extension_id=adapter_id,
+            stage=stage,
+            detail=detail,
         )
         self.adapter_id = adapter_id
-        self.stage = stage
 
 
-@contextmanager
-def _guard(adapter: SourceAdapter, stage: Literal["probe", "parse"]) -> Iterator[None]:
+def _guard(
+    adapter: SourceAdapter, stage: Literal["probe", "parse"]
+) -> AbstractContextManager[None]:
     """Contain unexpected adapter exceptions; ValueError and OSError are documented outcomes."""
-    try:
-        yield
-    except (ValueError, OSError):
-        raise
-    except Exception as error:
-        raise SourceAdapterFaultError(adapter.adapter_id, stage, error) from error
+    return guard_extension(
+        lambda error: SourceAdapterFaultError(adapter.adapter_id, stage, error)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,8 +129,32 @@ class SourceAdapterRegistry:
         self._adapters: dict[str, SourceAdapter] = {}
         self._origins: dict[str, str] = {}
         self._plugin_results: list[PluginLoadResult] = []
+        self._frozen = False
         for adapter in adapters:
             self.register(adapter)
+
+    @property
+    def frozen(self) -> bool:
+        """Return True once ``freeze`` was called; registration is then rejected."""
+        return self._frozen
+
+    def freeze(self) -> SourceAdapterRegistry:
+        """Reject later registrations so the loaded adapter set cannot change."""
+        self._frozen = True
+        return self
+
+    @property
+    def manifests(self) -> tuple[ExtensionManifest, ...]:
+        """Describe every registered adapter, with distribution provenance for plugins."""
+        loaded = {
+            result.provides: result.manifest
+            for result in self._plugin_results
+            if result.status == "loaded" and result.manifest is not None
+        }
+        return tuple(
+            loaded.get(identity) or source_adapter_manifest(self._adapters[identity])
+            for identity in sorted(self._adapters)
+        )
 
     @property
     def adapters(self) -> tuple[SourceAdapter, ...]:
@@ -108,6 +173,21 @@ class SourceAdapterRegistry:
     def get(self, adapter_id: str) -> SourceAdapter | None:
         """Return one registered adapter by identity."""
         return self._adapters.get(adapter_id)
+
+    def extended(
+        self, adapters: Iterable[SourceAdapter], *, origin: str = BUILTIN_ORIGIN
+    ) -> SourceAdapterRegistry:
+        """Return a copy that also holds ``adapters``, keeping origins and plugin results.
+
+        The copy is frozen when this registry is frozen.
+        """
+        copy = SourceAdapterRegistry()
+        for identity in sorted(self._adapters):
+            copy.register(self._adapters[identity], origin=self._origins[identity])
+        for adapter in adapters:
+            copy.register(adapter, origin=origin)
+        copy._plugin_results.extend(self._plugin_results)
+        return copy.freeze() if self._frozen else copy
 
     def file_extensions(self) -> frozenset[str]:
         """Return the extensions registered adapters claim for local file discovery."""
@@ -157,12 +237,14 @@ class SourceAdapterRegistry:
         enters, so one malformed plugin is rejected (and recorded by ``load_entry_points``)
         instead of failing every later discovery or the plugin catalog itself.
         """
-        require_compatible_spi(adapter, f"source adapter {type(adapter).__name__}")
+        label = f"source adapter {type(adapter).__name__}"
+        if self._frozen:
+            raise RegistryFrozenError(f"cannot register {label}: the source registry is frozen")
+        require_compatible_spi(adapter, label)
         for attribute in _STRING_ATTRIBUTES:
             if not isinstance(getattr(adapter, attribute, None), str):
-                raise ValueError(
-                    f"source adapter {type(adapter).__name__} must declare {attribute} as a string"
-                )
+                raise ValueError(f"{label} must declare {attribute} as a string")
+        require_protocol(adapter, SourceAdapter, label)
         identity = adapter.adapter_id.strip()
         if not identity:
             raise ValueError("source adapter identity is required")
@@ -185,31 +267,38 @@ class SourceAdapterRegistry:
         *,
         allowlist: Collection[str] | None = None,
         on_error: PluginErrorMode = "raise",
+        mode: str | None = None,
+        freeze: bool = False,
     ) -> int:
         """Discover external source adapter plugins via importlib.metadata.
 
         ``on_error="record"`` isolates a broken plugin: it is reported in
         ``plugin_results`` and every other adapter still loads. ``allowlist`` limits
-        loading to the named entry points.
+        loading to matching entry points (see ``PluginTrustPolicy``); ``mode`` overrides
+        the ``ACCELERATOR_MODE`` trust mode. ``freeze=True`` freezes the registry afterwards.
         """
-        loaded = 0
-        for ep in sorted(entry_points(group=group), key=lambda item: item.name):
-            provenance = EntryPointProvenance.of(ep, group)
-            if allowlist is not None and ep.name not in allowlist:
-                self._plugin_results.append(provenance.skipped("not in the plugin allowlist"))
-                continue
-            try:
-                factory = ep.load()
-                adapter = factory() if callable(factory) else factory
-                self.register(adapter, origin=f"plugin:{ep.name}")
-            except Exception as error:
-                if on_error == "raise":
-                    raise
-                self._plugin_results.append(provenance.failed(error))
-                continue
-            self._plugin_results.append(provenance.loaded(adapter.adapter_id))
-            loaded += 1
-        return loaded
+        if self._frozen:
+            raise RegistryFrozenError("cannot load entry points: the source registry is frozen")
+
+        def register(adapter: SourceAdapter, origin: str) -> str:
+            self.register(adapter, origin=origin)
+            return adapter.adapter_id.strip()
+
+        report = load_extensions(
+            group,
+            "source",
+            SourceAdapter,
+            register=register,
+            describe=source_adapter_manifest,
+            allowlist=allowlist,
+            mode=mode,
+            on_error=on_error,
+            entry_points=entry_points,
+        )
+        self._plugin_results.extend(report.results)
+        if freeze:
+            self.freeze()
+        return report.loaded
 
     def detect(self, path: Path, display_path: str) -> DetectedSource:
         """Select the single highest-confidence adapter for a staged source."""

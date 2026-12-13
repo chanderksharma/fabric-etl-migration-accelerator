@@ -22,16 +22,22 @@ def create_target_registry(
     load_entry_points: bool = True,
     plugin_errors: PluginErrorMode = "record",
     plugin_allowlist: Collection[str] | None = None,
+    plugin_mode: str | None = None,
 ) -> TargetPlatformRegistry:
     """Create a target registry seeded with roadmap placeholders and installed plugins.
 
     ``plugin_allowlist=None`` applies the ``ACCELERATOR_PLUGIN_ALLOWLIST`` policy (every
-    installed plugin when it is unset); pass a collection to override it.
+    installed plugin when it is unset, only first-party plugins in server mode); pass a
+    collection to override it. ``plugin_mode=None`` reads ``ACCELERATOR_MODE``. A registry
+    that loaded entry points is frozen.
     """
     registry = TargetPlatformRegistry(builtin_placeholder_providers())
     if load_entry_points:
         registry.load_entry_points(
-            allowlist=effective_plugin_allowlist(plugin_allowlist), on_error=plugin_errors
+            allowlist=effective_plugin_allowlist(plugin_allowlist),
+            on_error=plugin_errors,
+            mode=plugin_mode,
+            freeze=True,
         )
     return registry
 

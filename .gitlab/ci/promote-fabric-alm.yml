@@ -1,0 +1,102 @@
+# Governed promotion between adjacent Fabric Deployment Pipeline stages
+# (FABRIC_OPERATION=Promote). The plan job publishes promotion-plan.json for review;
+# the manual promote job runs under the protected target environment.
+.fabric_alm_stage_variables: &fabric_alm_stage_variables
+  - |
+    $ErrorActionPreference = 'Stop'
+    if ($env:TARGET_STAGE -notin @('Test', 'Production')) {
+      throw 'TARGET_STAGE must be Test or Production'
+    }
+    if ($env:PROMOTION_SCOPE -notin @('Selected', 'All')) {
+      throw 'PROMOTION_SCOPE must be Selected or All'
+    }
+    if ($env:DEPENDENCIES_REVIEWED -notin @('true', 'false')) {
+      throw 'DEPENDENCIES_REVIEWED must be true or false'
+    }
+    if ($env:USE_PREVIEW_DEPLOYMENT_PLAN -notin @('true', 'false')) {
+      throw 'USE_PREVIEW_DEPLOYMENT_PLAN must be true or false'
+    }
+    $DevStage = if ($env:FABRIC_DEV_STAGE_NAME) { $env:FABRIC_DEV_STAGE_NAME } else { 'Development' }
+    $TestStage = if ($env:FABRIC_TEST_STAGE_NAME) { $env:FABRIC_TEST_STAGE_NAME } else { 'Test' }
+    $ProdStage = if ($env:FABRIC_PROD_STAGE_NAME) { $env:FABRIC_PROD_STAGE_NAME } else { 'Production' }
+    $TestValueSet = if ($env:FABRIC_TEST_VALUE_SET_NAME) { $env:FABRIC_TEST_VALUE_SET_NAME } else { 'test' }
+    $ProdValueSet = if ($env:FABRIC_PROD_VALUE_SET_NAME) { $env:FABRIC_PROD_VALUE_SET_NAME } else { 'prod' }
+    $Production = $env:TARGET_STAGE -eq 'Production'
+    $global:AlmParameters = @{
+      DeploymentPipelineId = $env:FABRIC_DEPLOYMENT_PIPELINE_ID
+      SourceStageName = $(if ($Production) { $TestStage } else { $DevStage })
+      TargetStageName = $(if ($Production) { $ProdStage } else { $TestStage })
+      PromotionScope = $env:PROMOTION_SCOPE
+      SelectedItemsJson = $env:SELECTED_ITEMS
+      DependenciesReviewed = $env:DEPENDENCIES_REVIEWED -eq 'true'
+      DeploymentNote = $env:DEPLOYMENT_NOTE
+      VariableLibraryName = [string]$env:FABRIC_VARIABLE_LIBRARY_NAME
+      ActiveValueSetName = ''
+      DeploymentPlanId = ''
+    }
+    if (-not [string]::IsNullOrWhiteSpace($env:FABRIC_VARIABLE_LIBRARY_NAME)) {
+      $AlmParameters.ActiveValueSetName = $(if ($Production) { $ProdValueSet } else { $TestValueSet })
+    }
+    if ($env:USE_PREVIEW_DEPLOYMENT_PLAN -eq 'true') {
+      $AlmParameters.DeploymentPlanId = $env:FABRIC_DEPLOYMENT_PLAN_ID
+      $AlmParameters.EnablePreviewDeploymentPlan = $true
+    }
+
+plan_fabric_alm_promotion:
+  extends: .fabric_job
+  stage: plan
+  timeout: 10m
+  resource_group: fabric-alm-$FABRIC_DEPLOYMENT_PIPELINE_ID
+  rules:
+    - if: '$FABRIC_OPERATION == "Promote"'
+  script:
+    - *fabric_alm_stage_variables
+    - |
+      $ErrorActionPreference = 'Stop'
+      $PlanJson = (& ./scripts/Invoke-FabricAlm.ps1 -Operation PlanPromotion @AlmParameters | Out-String).Trim()
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      $Plan = $PlanJson | ConvertFrom-Json -ErrorAction Stop
+      $CompactPlan = $Plan | ConvertTo-Json -Depth 20 -Compress
+      if ([Text.Encoding]::UTF8.GetByteCount($CompactPlan) -gt 1MB) {
+        throw 'Promotion plan exceeds the output size limit'
+      }
+      $CompactPlan | Set-Content -LiteralPath promotion-plan.json -Encoding utf8
+      $PlanJson
+  artifacts:
+    when: on_success
+    expire_in: 7 days
+    paths:
+      - promotion-plan.json
+
+promote_fabric_alm:
+  extends: .fabric_job
+  stage: promote
+  timeout: 30m
+  resource_group: fabric-alm-$FABRIC_DEPLOYMENT_PIPELINE_ID
+  needs:
+    - job: plan_fabric_alm_promotion
+      artifacts: true
+  environment:
+    name: $PROMOTION_TARGET_ENVIRONMENT
+  rules:
+    - if: '$FABRIC_OPERATION == "Promote" && $TARGET_STAGE == "Production"'
+      when: manual
+      variables:
+        PROMOTION_TARGET_ENVIRONMENT: prod
+    - if: '$FABRIC_OPERATION == "Promote"'
+      when: manual
+      variables:
+        PROMOTION_TARGET_ENVIRONMENT: test
+  script:
+    - *fabric_alm_stage_variables
+    - |
+      $ErrorActionPreference = 'Stop'
+      if (-not (Test-Path -LiteralPath promotion-plan.json -PathType Leaf)) {
+        throw 'A successful preflight promotion plan is required'
+      }
+      $ReviewedPlanJson = (Get-Content -LiteralPath promotion-plan.json -Raw).Trim()
+      if ([string]::IsNullOrWhiteSpace($ReviewedPlanJson)) {
+        throw 'A successful preflight promotion plan is required'
+      }
+      ./scripts/Invoke-FabricAlm.ps1 -Operation Promote -ReviewedPlanJson $ReviewedPlanJson @AlmParameters
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

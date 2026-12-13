@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import zipfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Literal, Protocol
 
@@ -24,17 +26,18 @@ from etl_migration_core.contracts.ir import (
     SourceLocation,
     SourcePlatform,
 )
-from etl_migration_core.intake.archive import (
-    hash_idmc_directory,
+from etl_migration_core.io.archive import (
+    hash_directory,
     validate_archive_entries,
 )
-from etl_migration_core.intake.domain import DiscoveryLimits
+from etl_migration_core.io.limits import DiscoveryLimits
 from etl_migration_core.sources.base import SourceMatch
 
 MAX_ENTRIES = 10_000
 MAX_EXPANDED_BYTES = 2 * 1024 * 1024 * 1024
 MAX_JSON_BYTES = 10 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 100.0
+_HASH_CHUNK_BYTES = 1024 * 1024
 
 
 class IdmcSourceAdapter:
@@ -55,8 +58,8 @@ class IdmcSourceAdapter:
     def probe(self, path: Path, display_path: str) -> SourceMatch | None:
         """Recognize an extracted or zipped IDMC export package."""
         try:
-            reader = _reader(path)
-            manifest = reader.json("manifest.json")
+            with _open_reader(path) as reader:
+                manifest = reader.json("manifest.json")
         except (OSError, ValueError, KeyError, json.JSONDecodeError, zipfile.BadZipFile):
             return None
         if not isinstance(manifest.get("assets"), list):
@@ -72,21 +75,21 @@ class IdmcSourceAdapter:
 
     def parse(self, path: Path, match: SourceMatch) -> EtlPackage:
         """Parse supported mappings, mapping tasks, and taskflows."""
-        reader = _reader(path)
-        manifest = reader.json("manifest.json")
         assets: list[EtlAsset] = []
-        for entry in _object_list(manifest.get("assets")):
-            asset_path = str(entry.get("path", "")).strip("/")
-            metadata = reader.json(f"{asset_path}/metadata.json")
-            asset_data = reader.optional_json(f"{asset_path}/asset.json")
-            assets.append(
-                _asset(
-                    metadata,
-                    asset_data,
-                    match.display_path,
-                    asset_path,
+        with _open_reader(path) as reader:
+            manifest = reader.json("manifest.json")
+            for entry in _object_list(manifest.get("assets")):
+                asset_path = str(entry.get("path", "")).strip("/")
+                metadata = reader.json(f"{asset_path}/metadata.json")
+                asset_data = reader.optional_json(f"{asset_path}/asset.json")
+                assets.append(
+                    _asset(
+                        metadata,
+                        asset_data,
+                        match.display_path,
+                        asset_path,
+                    )
                 )
-            )
         return EtlPackage(
             source_platform=self.platform,
             source_product=self.product,
@@ -129,26 +132,18 @@ class _DirectoryReader:
 
 
 class _ZipReader:
+    """Validated IDMC ZIP reader; always use as a context manager so the archive closes."""
+
     def __init__(self, path: Path) -> None:
         self.archive = zipfile.ZipFile(path)
-        entries = self.archive.infolist()
-        validate_archive_entries(
-            path,
-            entries,
-            DiscoveryLimits(
-                max_file_bytes=MAX_JSON_BYTES,
-                max_archive_entries=MAX_ENTRIES,
-                max_archive_uncompressed_bytes=MAX_EXPANDED_BYTES,
-                max_compression_ratio=MAX_COMPRESSION_RATIO,
-            ),
-        )
-        self.names: set[str] = set()
-        for entry in entries:
-            if entry.file_size > MAX_JSON_BYTES and entry.filename.endswith(".json"):
-                raise ValueError("IDMC JSON asset exceeds the size limit")
-            if entry.compress_size == 0 and entry.file_size:
-                raise ValueError("IDMC package contains an invalid compressed entry")
-            self.names.add(entry.filename.rstrip("/"))
+        try:
+            self.names = _validated_names(path, self.archive.infolist())
+        except BaseException:
+            self.archive.close()
+            raise
+
+    def close(self) -> None:
+        self.archive.close()
 
     def json(self, name: str) -> dict[str, JsonValue]:
         normalized = PurePosixPath(name).as_posix()
@@ -166,11 +161,39 @@ class _ZipReader:
             return {}
 
 
-def _reader(path: Path) -> _Reader:
+def _validated_names(path: Path, entries: list[zipfile.ZipInfo]) -> set[str]:
+    validate_archive_entries(
+        path,
+        entries,
+        DiscoveryLimits(
+            max_file_bytes=MAX_JSON_BYTES,
+            max_archive_entries=MAX_ENTRIES,
+            max_archive_uncompressed_bytes=MAX_EXPANDED_BYTES,
+            max_compression_ratio=MAX_COMPRESSION_RATIO,
+        ),
+    )
+    names: set[str] = set()
+    for entry in entries:
+        if entry.file_size > MAX_JSON_BYTES and entry.filename.endswith(".json"):
+            raise ValueError("IDMC JSON asset exceeds the size limit")
+        if entry.compress_size == 0 and entry.file_size:
+            raise ValueError("IDMC package contains an invalid compressed entry")
+        names.add(entry.filename.rstrip("/"))
+    return names
+
+
+@contextmanager
+def _open_reader(path: Path) -> Iterator[_Reader]:
     if path.is_dir():
-        return _DirectoryReader(path)
+        yield _DirectoryReader(path)
+        return
     if path.is_file() and zipfile.is_zipfile(path):
-        return _ZipReader(path)
+        reader = _ZipReader(path)
+        try:
+            yield reader
+        finally:
+            reader.close()
+        return
     raise ValueError("IDMC source must be an export directory or ZIP package")
 
 
@@ -401,8 +424,12 @@ def _idmc_node(
 
 def _source_hash(path: Path) -> str:
     if path.is_file():
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-    return hash_idmc_directory(path)[0]
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            while chunk := stream.read(_HASH_CHUNK_BYTES):
+                digest.update(chunk)
+        return digest.hexdigest()
+    return hash_directory(path)[0]
 
 
 def _string(value: JsonValue) -> str:

@@ -1,0 +1,233 @@
+{
+  "computeEngineSettings": {
+    "allowFastCopy": false
+  },
+  "connections": [],
+  "formatVersion": "202502",
+  "name": "11_multi_container_reconciliation",
+  "queriesMetadata": {
+    "SourceBindings": {
+      "loadEnabled": false,
+      "queryId": "5e1c3ea2-5386-508a-8c59-5c0ac9345a9e",
+      "queryName": "SourceBindings"
+    },
+    "file_alpha_beta_export": {
+      "loadEnabled": false,
+      "queryGroupId": "de3ca82d-7b4a-5c7f-bdbb-0dcfdad51fa3",
+      "queryId": "d4ec5653-e5e8-5a63-b98a-944fea3e0930",
+      "queryName": "file_alpha_beta_export"
+    },
+    "file_settlement_export": {
+      "loadEnabled": false,
+      "queryGroupId": "de3ca82d-7b4a-5c7f-bdbb-0dcfdad51fa3",
+      "queryId": "dff41dac-b737-58dd-be1d-cee840b5bb7a",
+      "queryName": "file_settlement_export"
+    },
+    "load_alpha_beta": {
+      "loadEnabled": false,
+      "queryGroupId": "de3ca82d-7b4a-5c7f-bdbb-0dcfdad51fa3",
+      "queryId": "8c1c3cb5-fa66-53a1-b6a9-ef097fd1b9e4",
+      "queryName": "load_alpha_beta"
+    },
+    "load_settlement": {
+      "loadEnabled": false,
+      "queryGroupId": "de3ca82d-7b4a-5c7f-bdbb-0dcfdad51fa3",
+      "queryId": "740f2d5b-5c50-5d90-8cb9-a8f0e72bb93e",
+      "queryName": "load_settlement"
+    },
+    "out_alpha_beta": {
+      "loadEnabled": false,
+      "queryGroupId": "fc649c0f-78e4-5b2c-84f8-4a5e648f8f05",
+      "queryId": "329e973e-a0c1-5186-9fc1-6e3d4c12f6c7",
+      "queryName": "out_alpha_beta"
+    },
+    "out_settlement": {
+      "loadEnabled": false,
+      "queryGroupId": "fc649c0f-78e4-5b2c-84f8-4a5e648f8f05",
+      "queryId": "3cf5cc50-2984-5247-8a21-431c64a95e50",
+      "queryName": "out_settlement"
+    },
+    "qalpha_beta_calculated": {
+      "loadEnabled": false,
+      "queryGroupId": "a28fcb68-36b5-5237-b6e5-1fa2cf5696b1",
+      "queryId": "b5121561-14db-53a5-8492-6c1a047f03ad",
+      "queryName": "qalpha_beta_calculated"
+    },
+    "qalpha_beta_combined": {
+      "loadEnabled": false,
+      "queryGroupId": "a28fcb68-36b5-5237-b6e5-1fa2cf5696b1",
+      "queryId": "b24f3562-7463-5630-b3db-20fa6a42d37a",
+      "queryName": "qalpha_beta_combined"
+    },
+    "qalpha_beta_current": {
+      "loadEnabled": false,
+      "queryGroupId": "a28fcb68-36b5-5237-b6e5-1fa2cf5696b1",
+      "queryId": "cd84e5ba-13e9-589f-a9de-5e3ccd79e737",
+      "queryName": "qalpha_beta_current"
+    },
+    "qalpha_beta_enriched": {
+      "loadEnabled": false,
+      "queryGroupId": "a28fcb68-36b5-5237-b6e5-1fa2cf5696b1",
+      "queryId": "6d035887-924d-5999-8fda-d81d0b3820b8",
+      "queryName": "qalpha_beta_enriched"
+    },
+    "qalpha_beta_previous": {
+      "loadEnabled": false,
+      "queryGroupId": "a28fcb68-36b5-5237-b6e5-1fa2cf5696b1",
+      "queryId": "1b6ccedf-980c-56d4-9e37-c79a2959a1a9",
+      "queryName": "qalpha_beta_previous"
+    },
+    "qgr_current_calculated": {
+      "loadEnabled": false,
+      "queryGroupId": "a28fcb68-36b5-5237-b6e5-1fa2cf5696b1",
+      "queryId": "2fdf1776-e409-59f5-8270-3b38ec919c44",
+      "queryName": "qgr_current_calculated"
+    },
+    "qgr_previous_calculated": {
+      "loadEnabled": false,
+      "queryGroupId": "a28fcb68-36b5-5237-b6e5-1fa2cf5696b1",
+      "queryId": "11f5bff8-a600-5fd9-916c-64bc8f6df6c0",
+      "queryName": "qgr_previous_calculated"
+    },
+    "qreference_accountlookup": {
+      "loadEnabled": false,
+      "queryGroupId": "4368c5ac-4361-55e6-a139-587cfd160cb1",
+      "queryId": "14980945-56fb-5c5c-8d47-25295632059a",
+      "queryName": "qreference_accountlookup"
+    },
+    "qreference_entitylookup": {
+      "loadEnabled": false,
+      "queryGroupId": "4368c5ac-4361-55e6-a139-587cfd160cb1",
+      "queryId": "2bb9fed5-a2b2-51ed-adf1-7e427560f26f",
+      "queryName": "qreference_entitylookup"
+    },
+    "qsettlement_combined": {
+      "loadEnabled": false,
+      "queryGroupId": "d8513dd0-0d3c-50c6-bca7-5287ebf8feca",
+      "queryId": "4c829863-7f4e-58a7-a33e-f13c8e79a5e1",
+      "queryName": "qsettlement_combined"
+    },
+    "qsettlement_current_calculated": {
+      "loadEnabled": false,
+      "queryGroupId": "d8513dd0-0d3c-50c6-bca7-5287ebf8feca",
+      "queryId": "d17c163f-93b7-5756-957c-7aee24998c0a",
+      "queryName": "qsettlement_current_calculated"
+    },
+    "qsettlement_current_result": {
+      "loadEnabled": false,
+      "queryGroupId": "d8513dd0-0d3c-50c6-bca7-5287ebf8feca",
+      "queryId": "8981dc52-642d-5336-a7d7-4d1aec0c5907",
+      "queryName": "qsettlement_current_result"
+    },
+    "qsettlement_previous_calculated": {
+      "loadEnabled": false,
+      "queryGroupId": "d8513dd0-0d3c-50c6-bca7-5287ebf8feca",
+      "queryId": "673e96f0-9041-54d1-bb31-a942ac5e99f3",
+      "queryName": "qsettlement_previous_calculated"
+    },
+    "qsettlement_previous_result": {
+      "loadEnabled": false,
+      "queryGroupId": "d8513dd0-0d3c-50c6-bca7-5287ebf8feca",
+      "queryId": "e551a765-fbbf-59c5-bade-7bc8c1256c87",
+      "queryName": "qsettlement_previous_result"
+    },
+    "src_alpha_current": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "c8d9fc6e-1e7b-5bc7-a598-4603d125cf5b",
+      "queryName": "src_alpha_current"
+    },
+    "src_alpha_previous": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "3451240e-252c-5c22-b494-85013017ad27",
+      "queryName": "src_alpha_previous"
+    },
+    "src_beta_current": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "2247b26b-25f2-5230-86cb-b9fe78657bf2",
+      "queryName": "src_beta_current"
+    },
+    "src_beta_previous": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "5c9c88d3-a77e-508e-ac9b-15348d036f15",
+      "queryName": "src_beta_previous"
+    },
+    "src_businessdate": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "46b15b2d-02be-506b-96be-c1f5e91cd7d0",
+      "queryName": "src_businessdate"
+    },
+    "src_reference_details": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "78b7fee0-f411-55cc-88b7-b9b7bcbe3f8e",
+      "queryName": "src_reference_details"
+    },
+    "src_settlement_current": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "b6f018c5-c7db-5bd5-9ce5-4320414addfc",
+      "queryName": "src_settlement_current"
+    },
+    "src_settlement_previous": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "569eae93-e396-55c9-826d-58fefb3d1e5e",
+      "queryName": "src_settlement_previous"
+    },
+    "src_sharepointfiles": {
+      "loadEnabled": false,
+      "queryGroupId": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "queryId": "deefa346-eebd-5624-995d-76349d3245d0",
+      "queryName": "src_sharepointfiles"
+    }
+  },
+  "queryGroups": [
+    {
+      "description": "Migrated from Alteryx ToolContainer 100",
+      "id": "243817ed-3cb8-53da-a4aa-b27341726e28",
+      "name": "00 Source Files",
+      "order": 0,
+      "parentId": null
+    },
+    {
+      "description": "Migrated from Alteryx ToolContainer 101",
+      "id": "a28fcb68-36b5-5237-b6e5-1fa2cf5696b1",
+      "name": "01 Ledger Alpha and Beta",
+      "order": 1,
+      "parentId": null
+    },
+    {
+      "description": "Migrated from Alteryx ToolContainer 102",
+      "id": "4368c5ac-4361-55e6-a139-587cfd160cb1",
+      "name": "02 Reference Enrichment",
+      "order": 2,
+      "parentId": null
+    },
+    {
+      "description": "Migrated from Alteryx ToolContainer 103",
+      "id": "d8513dd0-0d3c-50c6-bca7-5287ebf8feca",
+      "name": "03 Settlement Reconciliation",
+      "order": 3,
+      "parentId": null
+    },
+    {
+      "description": "Migrated from Alteryx ToolContainer 104",
+      "id": "fc649c0f-78e4-5b2c-84f8-4a5e648f8f05",
+      "name": "04 Final Outputs",
+      "order": 4,
+      "parentId": null
+    },
+    {
+      "description": "Migrated from Alteryx ToolContainer 105",
+      "id": "de3ca82d-7b4a-5c7f-bdbb-0dcfdad51fa3",
+      "name": "05 Destinations",
+      "order": 5,
+      "parentId": null
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 ---
 title: Building Source, Target, and Pricing Plugins
 description: Developer guide for extending etl-migration-core with custom source adapters, target platform providers, pricing providers, and stateless IDE integrations
-ms.date: 2026-12-08
+ms.date: 2026-12-13
 ms.topic: how-to
 ---
 
@@ -66,6 +66,7 @@ class DatabricksEvaluator:
 
 
 class DatabricksTargetProvider:
+    spi_version = "1.0.0"  # lowest host SPI this provider needs
     platform_id = "databricks"
     display_name = "Azure Databricks"
     provider_version = "0.1.0"
@@ -111,11 +112,8 @@ implement the optional `@runtime_checkable` capability protocols in
 * `TargetDeploymentProvider` (`capability="deploy"`) — invoked via `TargetPlatformRegistry.build_deployment_spec` to produce target-neutral CI/CD dispatch inputs (`TargetDeploymentSpec`). Live GitHub/GitLab dispatch in the local app remains wired to Fabric workflows today.
 
 Providers can declare SemVer minor compatibility ranges such as `"1.*"` or
-`"^1.0.0"` via `supported_ir_versions`. Use
-`assert_source_adapter_conformance` and `assert_target_provider_conformance` in
-`etl_migration_core.contracts.testing` to validate metadata consistency, determinism,
-stream probing, advertised capability protocols (`evaluate`, `capacity`, `codegen`,
-`validate`, `dry_run`, `deploy`), and unsupported-IR rejection in plugin test suites.
+`"^1.0.0"` via `supported_ir_versions`. Validate plugins with the conformance kit in
+`etl_migration_core.contracts.testing` (see [Conformance kit](#conformance-kit)).
 For completed local runs,
 `POST /api/runs/{run_id}/targets/{platform_id}/evaluate` evaluates each confirmed
 canonical asset and returns separate results. For a plugin target the stored
@@ -136,14 +134,11 @@ jobs use the same compiler path and also do not write files. See
 implementation status, and capabilities. These fields are checked both when listing
 providers and before invoking a capability. Duplicate provider entry points are rejected.
 
-Registration calls `require_compatible_spi` in
-`etl_migration_core.plugins` for both source adapters and target providers.
-Omit `spi_version` to mean `1.0.0` (`IR_SPI_VERSION`). Set it only when you
-intentionally declare the host contract. An incompatible value, including
-`2.0.0`, fails registration and appears in `GET /api/plugins` as a load
-failure. Built-in adapters keep loading because they omit the attribute.
-The optional `AlteryxPathTargetEvaluator`
-protocol preserves the legacy path-based Fabric method for existing integrations.
+Declare `spi_version` on every source adapter, target provider, and pricing provider
+(see [SPI versioning](#spi-versioning)). The optional Fabric-specific
+`AlteryxPathTargetEvaluator` protocol, now in `etl_target_fabric.protocols` (the old
+`etl_migration_core.contracts.spi` import still works with a `DeprecationWarning`),
+preserves the legacy path-based Fabric method for existing integrations.
 `TargetPlatformRegistry.evaluate_alteryx_path` calls it with the same capability,
 fault, and platform-identity checks as `evaluate_asset`, and a provider without the
 protocol fails closed. It exists because Alteryx fit still reads the staged workflow
@@ -224,8 +219,10 @@ org = "etl_pricing_org:OrgPricingProvider"
 
 Key contract details:
 
-* `provider.info()` returns `PricingProviderInfo` (`provider_id`, `display_name`, `provider_version`, `spi_version`).
-* `provider.discount_profile()` returns an immutable `PricingDiscountProfile` specifying Fabric CU-month PAYG and 1-year reserved rates, Databricks DBU rate or discount fraction, VM PAYG and 1-year/3-year RI discount fractions, region, and currency.
+* The provider class declares `spi_version`, `provider_id`, `display_name`, and `provider_version`.
+* `provider.info()` returns `PricingProviderInfo` (`provider_id`, `display_name`, `provider_version`, pricing basis, region, currency, and `is_org_discount`).
+* `provider.pricing_profile()` returns an immutable `PricingDiscountProfile` specifying Fabric CU-month PAYG and 1-year reserved rates, Databricks DBU rate or discount fraction, VM PAYG and 1-year/3-year RI discount fractions, region, and currency.
+* `PricingDiscountProfile.meters` is the generic, target-neutral rate table: meter key to `MeterRate(unit, unit_price, discount)`. The named fields above mirror the meters listed in `LEGACY_PRICING_FIELDS` (`fabric.capacity.payg`, `fabric.capacity.reserved_1y`, `fabric.capacity.payg_list`, `fabric.capacity.reserved_1y_list`, `databricks.dbu`, `azure.vm.payg`, `azure.vm.reserved`). Build a profile from either form; an explicitly set named field wins over a conflicting meter, and any other meter key (for example `snowflake.credit`) is preserved for providers that need it.
 * `PluginHost.pricing()` discovers installed providers via `PricingProviderRegistry` with the same SPI compatibility and failure-isolation checks as source and target plugins.
 * The web UI activates organization discounts only when **Organization Pricing Discounts** (`org_pricing_discounts`) is enabled in `/ui/admin/features`, and persists administrator rate overrides in SQLite (`pricing_config`, schema v12) via `/ui/admin/pricing` or `GET/PUT/DELETE /api/admin/pricing`.
 
@@ -240,7 +237,10 @@ input never becomes a failed run:
   unreadable files. These are reported as a skipped file or one failed workflow.
 - Any other exception from `probe` or `parse` is isolated as an adapter fault
   (`SourceAdapterFaultError`, a `ValueError`) and reported with the adapter identity and
-  stage. The same applies to target providers (`TargetProviderFaultError`).
+  stage. The same applies to target providers (`TargetProviderFaultError`) and pricing
+  providers (`PricingProviderFaultError`, which treats every exception as a fault). All
+  three derive from `etl_migration_core.plugins.ExtensionFaultError`, which carries
+  `kind`, `extension_id`, `stage`, and `detail`.
 - Read files with `etl_migration_core.sources.read_bounded(path, limit)`. It sizes the read
   from the real file size and rejects oversized or growing files, unlike `read(limit + 1)`,
   which allocates the full limit for every file.
@@ -253,12 +253,142 @@ input never becomes a failed run:
   plugin. Set `ACCELERATOR_PLUGIN_ALLOWLIST` to load only approved entry points: every
   default registry honors it, including the library facades and the stateless
   `etl-assess` and `etl-fabric` CLIs, and an explicit `plugin_allowlist=` argument
-  overrides it.
+  overrides it. See [Trust and deployment policy](#trust-and-deployment-policy).
+- Registries returned by the default factories are frozen once entry points are loaded:
+  `register()` and `load_entry_points()` then raise `RegistryFrozenError`. Build your own
+  registry when a test or tool needs extra components.
 - `GET /api/targets` returns the valid targets plus a `faults` list instead of failing the
   whole catalog when one provider reports inconsistent metadata.
 
 Operations that cannot be isolated in-process, such as an infinite loop or a native
 crash, are bounded by the run lease and quarantined after five interrupted attempts.
+
+## SPI versioning
+
+The host Service Provider Interface version is `IR_SPI_VERSION` (`1.1.0`). Declare the
+lowest SPI your plugin needs as a class attribute:
+
+```python
+class SsisSourceAdapter:
+    spi_version = "1.0.0"
+    adapter_id = "ssis"
+    ...
+```
+
+Compatibility follows `etl_migration_core.contracts.compat`: the plugin's major version
+must equal the host's and its minor version must not be newer, so a `1.0.0` plugin runs
+on every 1.x host while a `1.2.0` plugin is rejected by a `1.1.0` host. Patch numbers
+are ignored. An incompatible declaration fails registration and appears in
+`GET /api/plugins` as a load failure.
+
+A plugin that omits `spi_version` is treated as `1.0.0`. It still loads in `local` and
+`desktop` mode, with a `PLUGIN_COMPATIBILITY_WARNING` diagnostic in `tool plugins` and
+`GET /api/plugins`; in `server` mode a non-built-in plugin without `spi_version` is
+rejected. Each `PluginLoadResult` carries an `ExtensionManifest` (`id`, `kind`,
+`spi_version`, `provider_version`, `distribution`, `distribution_version`,
+`capabilities`), and every registry exposes `manifests`. See
+[ADR-002](../Architecture/ADR-002-plugin-contract-v2.md) for migration notes.
+
+## Trust and deployment policy
+
+> [!IMPORTANT]
+> Plugins are fully trusted code. An installed plugin is imported into the accelerator
+> process and runs with all of its privileges: it can read and write files, reach the
+> network, read environment secrets, and change run data. The trust policy decides
+> **whether** a distribution is imported; nothing sandboxes it after import. Install
+> only plugins you would run as part of the application itself.
+
+The policy depends on the deployment mode, read from `ACCELERATOR_MODE` (`local`,
+`desktop`, or `server`; an unrecognized value is treated as `server`) or passed
+explicitly as `plugin_mode=` to the default registry factories (`mode=` on
+`load_entry_points`):
+
+| Allowlist | `local` / `desktop` | `server` |
+| :--- | :--- | :--- |
+| Unset | Every installed plugin loads | Only first-party distributions load (deny by default) |
+| Set | Only matching entry points load | Only matching entry points load |
+
+First-party distributions are those shipped with the accelerator:
+`etl-migration-core`, `etl-portfolio-assessment`, `etl-pricing-org`,
+`etl-source-databricks`, `etl-target-fabric`, and `fabric-etl-migration-accelerator`.
+
+`ACCELERATOR_PLUGIN_ALLOWLIST` is a comma-separated list of tokens:
+
+```text
+name[==version][@sha256:<64 hex characters>]
+```
+
+* `name` matches an entry-point name or a distribution name (compared with PEP 503
+  normalization), so existing bare entry-point names keep working.
+* `==version` requires the installed distribution to have exactly that version.
+* `@sha256:` pins the installed content. It matches the SHA-256 of the
+  distribution's installed `RECORD` file, after the host verifies every file hash that
+  `RECORD` lists, or the SHA-256 of the wheel it was installed from when the installer
+  recorded one (PEP 610 `direct_url.json`, written for direct file and URL installs).
+  Compute the value after installation:
+
+  ```python
+  from importlib.metadata import distribution
+  from etl_migration_core.plugins import distribution_fingerprints
+
+  print(sorted(distribution_fingerprints(distribution("etl-source-ssis"))))
+  ```
+
+Every token that matches an entry point must hold. A violated pin is reported as a
+`failed` load (`PluginTrustError`); an entry point that no token matches is `skipped`
+and never imported. A malformed token fails configuration with a `ValueError` instead
+of silently widening the policy. For example:
+
+```text
+ACCELERATOR_MODE=server
+ACCELERATOR_PLUGIN_ALLOWLIST=fabric,databricks,org,etl-source-ssis==1.4.0@sha256:7c06...ccf1
+```
+
+Pins are checked each time a registry loads entry points, so reinstalling or editing a
+pinned plugin makes it fail to load until the allowlist is updated.
+
+## Conformance kit
+
+Run the public helpers in `etl_migration_core.contracts.testing` from your plugin's test
+suite. Each drives the plugin through the same registry the host uses and raises
+`AssertionError` with a specific message:
+
+```python
+from pathlib import Path
+
+from etl_migration_core.contracts.testing import (
+    assert_pricing_provider_conforms,
+    assert_source_adapter_conforms,
+    assert_target_provider_conforms,
+)
+
+
+def test_plugin_conforms() -> None:
+    package = assert_source_adapter_conforms(
+        SsisSourceAdapter(),
+        Path("fixtures/sample.dtsx"),
+        unrelated_path=Path("fixtures/not-ssis.xml"),
+        require_spi_version=True,
+    )
+    assert_target_provider_conforms(MyTargetProvider(), package, require_spi_version=True)
+    assert_pricing_provider_conforms(MyPricingProvider(), require_spi_version=True)
+```
+
+* `assert_source_adapter_conforms` checks metadata, SPI compatibility, registration and
+  manifest, that an unrelated file is declined, that `probe_bytes` agrees with `probe`,
+  and that parsing is deterministic, uses a supported IR version, and survives a JSON
+  round trip.
+* `assert_target_provider_conforms` checks metadata consistency, that every advertised
+  capability (`evaluate`, `capacity`, `codegen`, `validate`, `dry_run`, `deploy`) is
+  backed by its provider protocol, evaluation and unsupported-IR rejection, and, with
+  `exercise_capabilities=True` (the default), that code generation for every advertised
+  target kind and capacity estimation fail only with documented errors.
+* `assert_pricing_provider_conforms` checks registration, deterministic `info()` and
+  `pricing_profile()`, agreement on identity and `is_org_discount`, meter and named-field
+  consistency, and a JSON round trip.
+
+The earlier `assert_source_adapter_conformance` and `assert_target_provider_conformance`
+remain available with their original scope.
 
 ### Verify an installed plugin
 

@@ -8,18 +8,20 @@ import re
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
+from typing import BinaryIO, cast
 
 from accelerator.runtime.models import ArtifactPublication
 from accelerator.runtime.publication import (
     MANIFEST_NAME,
-    build_archive,
     build_manifest,
     check_tree,
     manifest_bytes,
     manifest_digest,
     read_manifest,
+    write_archive,
 )
 
+SPOOL_MAX_BYTES = 8 * 1024 * 1024
 _RUN_ID_PATTERN = re.compile(r"[a-f0-9]{32}")
 _DIGEST_PATTERN = re.compile(r"[a-f0-9]{64}")
 
@@ -95,12 +97,30 @@ class PublicationService:
 
     def package(self, identity: str, digest: str) -> bytes:
         """Build a byte-stable ZIP archive of a verified publication."""
+        with self.open_package(identity, digest) as package:
+            return package.read()
+
+    def open_package(self, identity: str, digest: str) -> BinaryIO:
+        """Build the byte-stable ZIP into a spooled file (on disk past 8 MiB), rewound.
+
+        The caller owns and must close the returned file.
+        """
         publication = self.verify(identity, digest)
         manifest = build_manifest(publication.root, identity)
         check_tree(publication.root, manifest)
         if manifest_digest(manifest) != digest:
             raise ValueError("Artifact publication has changed while packaging")
-        return build_archive(publication.root, manifest)
+        output = cast(
+            BinaryIO,
+            tempfile.SpooledTemporaryFile(max_size=SPOOL_MAX_BYTES),  # noqa: SIM115
+        )
+        try:
+            write_archive(publication.root, manifest, output)
+            output.seek(0)
+        except BaseException:
+            output.close()
+            raise
+        return output
 
 
 def _require_run_id(identity: str) -> None:

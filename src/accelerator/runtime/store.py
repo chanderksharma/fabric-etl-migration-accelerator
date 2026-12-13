@@ -14,10 +14,23 @@ from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
-LATEST_SCHEMA_VERSION = 12
+from accelerator.runtime.principal import RunScope
+
+LATEST_SCHEMA_VERSION = 15
+LEGACY_OWNER = "legacy"
 MAX_IDLE_CONNECTIONS = 8
 CACHE_TOUCH_INTERVAL_SECONDS = 24 * 60 * 60
 TERMINAL_STATUSES = ("completed", "failed", "cancelled")
+
+# Request-scoped scratch directories created below the state root. They are removed when
+# the request finishes, so one older than a day was left behind by a crashed process.
+STAGING_PREFIXES = (
+    "candidate-package-",
+    "candidate-preview-",
+    "workflow-package-",
+    "deployment-plan-",
+)
+STALE_STAGING_SECONDS = 24 * 60 * 60
 
 CacheTable = Literal["cache", "ir_cache"]
 _CACHE_VALUE_COLUMNS: dict[CacheTable, str] = {"cache": "result", "ir_cache": "package_json"}
@@ -31,6 +44,7 @@ class GarbageReport(BaseModel):
     snapshots_deleted: int = 0
     publications_deleted: int = 0
     cache_rows_deleted: int = 0
+    staging_dirs_deleted: int = 0
     bytes_freed: int = 0
 
 
@@ -186,6 +200,71 @@ def _add_pricing_config(connection: sqlite3.Connection) -> None:
     )
 
 
+def _dedupe_active_generation_jobs(connection: sqlite3.Connection) -> None:
+    """Allow one queued or running generation job per run and target.
+
+    Older duplicates are cancelled first (the oldest active job wins) so the unique index
+    can be created on databases that already contain them.
+    """
+    connection.execute(
+        """UPDATE generation_jobs SET status='cancelled', epoch=epoch+1, lease=0
+        WHERE status IN ('queued', 'running') AND EXISTS (
+            SELECT 1 FROM generation_jobs AS older
+            WHERE older.run_id = generation_jobs.run_id
+            AND older.target = generation_jobs.target
+            AND older.status IN ('queued', 'running')
+            AND (older.created_at < generation_jobs.created_at
+                OR (older.created_at = generation_jobs.created_at
+                    AND older.id < generation_jobs.id))
+        )"""
+    )
+    connection.execute(
+        """CREATE UNIQUE INDEX IF NOT EXISTS generation_jobs_active
+        ON generation_jobs (run_id, target) WHERE status IN ('queued', 'running')"""
+    )
+
+
+def _add_audit_events(connection: sqlite3.Connection) -> None:
+    """Add the append-only audit trail of state-changing operator actions."""
+    connection.execute(
+        """CREATE TABLE IF NOT EXISTS audit_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at REAL NOT NULL,
+            actor TEXT NOT NULL,
+            request_id TEXT,
+            action TEXT NOT NULL,
+            run_id TEXT,
+            details TEXT NOT NULL DEFAULT '{}'
+        )"""
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS audit_events_created ON audit_events (created_at, id)"
+    )
+    for operation in ("UPDATE", "DELETE"):
+        connection.execute(
+            f"""CREATE TRIGGER IF NOT EXISTS audit_events_no_{operation.lower()}
+            BEFORE {operation} ON audit_events
+            BEGIN SELECT RAISE(ABORT, 'audit events are append-only'); END"""
+        )
+
+
+def _add_run_ownership(connection: sqlite3.Connection) -> None:
+    """Record who created each run and in which tenant.
+
+    Runs stored before this step belong to nobody: they are marked ``legacy`` with no
+    tenant, which in server mode makes them visible to administrators only. Generation jobs
+    are always reached through their run, so they inherit its ownership.
+    """
+    _add_column(connection, "runs", "owner_subject TEXT")
+    _add_column(connection, "runs", "tenant_id TEXT")
+    connection.execute(
+        "UPDATE runs SET owner_subject=? WHERE owner_subject IS NULL", (LEGACY_OWNER,)
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS runs_owner ON runs (tenant_id, owner_subject, created_at)"
+    )
+
+
 # Ordered, append-only. Each step is idempotent so a partially applied step can be retried,
 # and a step that has shipped must never change: add a new one instead.
 MIGRATIONS: tuple[tuple[int, Callable[[sqlite3.Connection], None]], ...] = (
@@ -198,6 +277,9 @@ MIGRATIONS: tuple[tuple[int, Callable[[sqlite3.Connection], None]], ...] = (
     (10, _add_run_business_metadata),
     (11, _add_feature_flags),
     (12, _add_pricing_config),
+    (13, _dedupe_active_generation_jobs),
+    (14, _add_audit_events),
+    (15, _add_run_ownership),
 )
 
 
@@ -231,7 +313,7 @@ class RunStoreProtocol(Protocol):
     def cache_put(self, table: CacheTable, key: str, value: str) -> None: ...
 
     def list_runs(
-        self, *, limit: int = 50, offset: int = 0
+        self, *, limit: int = 50, offset: int = 0, scope: RunScope | None = None
     ) -> tuple[list[sqlite3.Row], int]: ...
 
     def collect_garbage(
@@ -340,22 +422,40 @@ class RunStore:
             )
 
     def list_runs(
-        self, *, limit: int = 50, offset: int = 0
+        self, *, limit: int = 50, offset: int = 0, scope: RunScope | None = None
     ) -> tuple[list[sqlite3.Row], int]:
-        """Return lightweight run metadata rows ordered newest-first, plus total count."""
+        """Return lightweight run metadata rows ordered newest-first, plus total count.
+
+        ``scope`` restricts both the rows and the count to the runs a caller may see.
+        """
         bounded_limit = max(1, min(limit, 200))
         bounded_offset = max(0, offset)
+        where, params = scope.sql("r") if scope is not None else ("1", ())
         with self.connection() as connection:
-            total = int(connection.execute("SELECT COUNT(*) FROM runs").fetchone()[0])
+            total = int(
+                connection.execute(
+                    f"SELECT COUNT(*) FROM runs r WHERE {where}", params
+                ).fetchone()[0]
+            )
             rows = connection.execute(
-                """SELECT r.id, r.snapshot, r.status, r.processed, r.total, r.cache_hits,
+                f"""SELECT r.id, r.snapshot, r.status, r.processed, r.total, r.cache_hits,
                           r.error, r.timings, s.preview AS snapshot_preview
                 FROM runs r
                 LEFT JOIN snapshots s ON s.id = r.snapshot
+                WHERE {where}
                 ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?""",
-                (bounded_limit, bounded_offset),
+                (*params, bounded_limit, bounded_offset),
             ).fetchall()
         return rows, total
+
+    def run_visible(self, identity: str, scope: RunScope | None) -> bool:
+        """Report whether a run exists and ``scope`` may see it."""
+        where, params = scope.sql("r") if scope is not None else ("1", ())
+        with self.connection() as connection:
+            row = connection.execute(
+                f"SELECT 1 FROM runs r WHERE r.id=? AND {where}", (identity, *params)
+            ).fetchone()
+        return row is not None
 
     def collect_garbage(
         self, *, max_age_days: float, max_cache_bytes: int, dry_run: bool = False
@@ -401,8 +501,12 @@ class RunStore:
             publications = [self.root / "publications" / run_id for run_id in sorted(expired)]
             report.publications_deleted = sum(path.is_dir() for path in publications)
             snapshot_dirs = [self.root / "snapshots" / snapshot_id for snapshot_id in old_snapshots]
+            staging_dirs = self._stale_staging_dirs()
+            report.staging_dirs_deleted = len(staging_dirs)
             report.bytes_freed += sum(
-                _tree_size(path) for path in (*publications, *snapshot_dirs) if path.is_dir()
+                _tree_size(path)
+                for path in (*publications, *snapshot_dirs, *staging_dirs)
+                if path.is_dir()
             )
             if dry_run:
                 return report
@@ -421,11 +525,31 @@ class RunStore:
                 connection.execute("DELETE FROM snapshots WHERE id=?", (snapshot_id,))
             for table, key, _size in cache_victims:
                 connection.execute(f"DELETE FROM {table} WHERE key=?", (key,))
-        for path in (*publications, *snapshot_dirs):
+        for path in (*publications, *snapshot_dirs, *staging_dirs):
             shutil.rmtree(path, ignore_errors=True)
         if expired or old_snapshots or cache_victims:
             self._compact()
         return report
+
+    def _stale_staging_dirs(self) -> list[Path]:
+        """Scratch directories abandoned by a crashed request, never live publications."""
+        cutoff = time.time() - STALE_STAGING_SECONDS
+        candidates = [
+            path
+            for path in self.root.iterdir()
+            if path.name.startswith(STAGING_PREFIXES)
+        ]
+        publications = self.root / "publications"
+        if publications.is_dir() and not publications.is_symlink():
+            candidates.extend(publications.glob("*/.staging-*"))
+        return sorted(
+            path
+            for path in candidates
+            if path.is_dir()
+            and not path.is_symlink()
+            and not path.is_junction()
+            and path.stat().st_mtime < cutoff
+        )
 
     @staticmethod
     def _cache_victims(

@@ -215,7 +215,7 @@ def collect_garbage(
     ] = 512,
     dry_run: Annotated[bool, typer.Option(help="Report what would be deleted")] = False,
 ) -> None:
-    """Apply the retention policy to local runs, snapshots, publications, and caches.
+    """Apply the retention policy to local runs, snapshots, publications, caches, and scratch.
 
     Stop the portal first. Queued and running runs, and the snapshots they use, are kept.
     """

@@ -32,6 +32,7 @@ class SyntheticDatabricksEvaluator:
 class SyntheticDatabricksProvider:
     """Demonstrate an independently installed evaluate-only provider."""
 
+    spi_version = "1.0.0"
     platform_id = "databricks"
     display_name = "Synthetic Databricks example"
     provider_version = "0.1.0"

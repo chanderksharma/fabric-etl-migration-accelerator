@@ -115,6 +115,8 @@ function Get-VenvToolPath {
 
 #region Main Execution
 if ($MyInvocation.InvocationName -ne '.') {
+    # Applied only when run directly so dot-sourcing does not change the caller's scope.
+    Set-StrictMode -Version Latest
     $RepositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
     $DistRoot = if ([IO.Path]::IsPathRooted($WheelDirectory)) {
         [IO.Path]::GetFullPath($WheelDirectory)
@@ -164,13 +166,21 @@ if ($MyInvocation.InvocationName -ne '.') {
             throw "App runtime Python executable not found: $VenvPython"
         }
 
-        & $VenvPython -m pip install --find-links $DistRoot --upgrade `
-            --force-reinstall `
-            'fabric-etl-migration-accelerator'
-        if ($LASTEXITCODE -ne 0) { throw 'Failed to install runtime dependencies into build/app-venv.' }
-
-        & $VenvPython -m pip install --no-deps --force-reinstall @ResolvedWheels
+        # Install the locally built workspace wheels first with --no-index so a
+        # same-named package on PyPI can never be substituted for them.
+        & $VenvPython -m pip install --no-index --find-links $DistRoot --no-deps `
+            --force-reinstall @ResolvedWheels
         if ($LASTEXITCODE -ne 0) { throw 'Failed to install workspace wheels into build/app-venv.' }
+
+        # Then resolve third-party runtime dependencies from the configured
+        # index; workspace requirements are already satisfied by the local wheels.
+        $AcceleratorWheel = @(
+            $ResolvedWheels | Where-Object {
+                [IO.Path]::GetFileName($_) -like 'fabric_etl_migration_accelerator-*.whl'
+            }
+        )[0]
+        & $VenvPython -m pip install --find-links $DistRoot --upgrade $AcceleratorWheel
+        if ($LASTEXITCODE -ne 0) { throw 'Failed to install runtime dependencies into build/app-venv.' }
 
         $VenvTool = Get-VenvToolPath -VenvRoot $AppVenv
 

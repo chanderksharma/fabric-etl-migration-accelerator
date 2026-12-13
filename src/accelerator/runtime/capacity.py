@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from accelerator.runtime.models import Run
-from accelerator.runtime.store import RunStore
+from accelerator.runtime.pricing_config import PricingConfigService
+from accelerator.runtime.run_context import RunContext
+from accelerator.runtime.run_reader import RunReader
+from etl_migration_core.contracts.ir import EtlPackage
 from etl_migration_core.contracts.spi import PricingDiscountProfile, TargetCapacityResult
+from etl_migration_core.intake.domains import resolve_business_domain
+from etl_migration_core.intake.schemas import WorkflowCandidateResponse
+from etl_migration_core.sources.base import SourceCapacityAdapter, SourceDomainCapacityAdapter
 from etl_target_fabric.capacity.model import (
     CAPACITY_MODEL_VERSION,
     CapacityPortfolioEstimate,
@@ -68,11 +74,173 @@ def source_capacity_invalid_rows_csv(estimates: Sequence[TargetCapacityResult]) 
     return "\ufeff" + buffer.getvalue()
 
 
+def source_capacity_pricing_stale(
+    item: TargetCapacityResult,
+    profile: PricingDiscountProfile,
+) -> bool:
+    """Whether a stored source estimate was priced with a different profile than ``profile``."""
+    metrics = item.summary_metrics
+    if str(metrics.get("pricing_basis") or "").casefold() != profile.pricing_basis.casefold():
+        return True
+    if str(metrics.get("pricing_source") or "") != profile.display_name:
+        return True
+    for metric_key, expected in (
+        ("dbu_discount", profile.dbu_discount),
+        ("vm_payg_discount", profile.vm_payg_discount),
+        ("vm_ri_discount", profile.vm_ri_discount),
+    ):
+        raw = metrics.get(metric_key)
+        if isinstance(raw, int | float) and abs(float(raw) - expected) > 1e-6:
+            return True
+    return False
+
+
+def estimate_source_capacity(
+    adapter: SourceCapacityAdapter,
+    package: EtlPackage,
+    pricing_profile: PricingDiscountProfile,
+) -> TargetCapacityResult:
+    """Ask a source plugin for its estimate; plugins predating pricing profiles still work."""
+    try:
+        return adapter.estimate_source_capacity(
+            package,
+            pricing_profile=pricing_profile,  # type: ignore[call-arg]
+        )
+    except TypeError:
+        return adapter.estimate_source_capacity(package)
+
+
+def estimate_source_domain_capacity(
+    adapter: SourceDomainCapacityAdapter,
+    package: EtlPackage,
+    business_domain: str,
+    mappings: dict[str, str],
+    pricing_profile: PricingDiscountProfile,
+) -> TargetCapacityResult:
+    try:
+        return adapter.estimate_source_capacity_for_domain(
+            package,
+            business_domain,
+            mappings,
+            pricing_profile=pricing_profile,  # type: ignore[call-arg]
+        )
+    except TypeError:
+        return adapter.estimate_source_capacity_for_domain(package, business_domain, mappings)
+
+
 class CapacityService:
     """Persist mutable capacity inputs and compute deterministic Fabric capacity estimates."""
 
-    def __init__(self, store: RunStore) -> None:
-        self._store = store
+    def __init__(
+        self,
+        context: RunContext,
+        reader: RunReader,
+        parse_item: Callable[[WorkflowCandidateResponse], EtlPackage],
+        pricing: PricingConfigService,
+    ) -> None:
+        self._context = context
+        self._store = context.store
+        self._reader = reader
+        self._parse_item = parse_item
+        self._pricing = pricing
+
+    def get_capacity(self, identity: str, business_domain: str = "") -> CapacityPortfolioEstimate:
+        """Return the deterministic capacity estimate for a completed run."""
+        return self.estimate_for_run(
+            identity,
+            self._reader.get_run(identity),
+            business_domain,
+            pricing_profile=self._pricing.active_pricing_profile(),
+        )
+
+    def update_capacity(
+        self,
+        identity: str,
+        update: CapacityUpdate,
+        business_domain: str = "",
+    ) -> CapacityPortfolioEstimate:
+        """Persist mutable capacity inputs and return the recomputed estimate."""
+        return self.update(
+            identity,
+            self._reader.get_run(identity),
+            update,
+            business_domain,
+            pricing_profile=self._pricing.active_pricing_profile(),
+        )
+
+    def export_capacity_csv(self, identity: str) -> str:
+        """Export the current capacity estimate as CSV."""
+        return self.to_csv(self.get_capacity(identity))
+
+    def get_source_capacity(
+        self,
+        identity: str,
+        business_domain: str = "",
+    ) -> list[TargetCapacityResult]:
+        """Return capacity estimates contributed by installed source plugins."""
+        run = self._reader.get_run(identity, include_result=False)
+        pricing_profile = self._pricing.active_pricing_profile()
+        registry = self._context.source_registry
+        if business_domain:
+            snapshot = self._reader.snapshot(run.snapshot_id)
+            run_mappings = {
+                **snapshot.business_domains,
+                **run.business_domains,
+            }
+            estimates: list[TargetCapacityResult] = []
+            for item in snapshot.workflows:
+                adapter = registry.get(item.adapter_id)
+                if not isinstance(adapter, SourceDomainCapacityAdapter):
+                    continue
+                package = self._parse_item(item)
+                effective_mappings = dict(run_mappings)
+                for asset in package.assets:
+                    asset_path = "/".join(part for part in (asset.folder, asset.name) if part)
+                    assessment_path = (
+                        f"{item.display_path}!{asset_path}" if asset_path else item.display_path
+                    )
+                    current_domain = str(asset.metadata.get("business_domain") or "Unassigned")
+                    effective_mappings[asset.native_id] = resolve_business_domain(
+                        assessment_path,
+                        asset.native_id,
+                        current_domain,
+                        run_mappings,
+                    )
+                estimates.append(
+                    estimate_source_domain_capacity(
+                        adapter,
+                        package,
+                        business_domain,
+                        effective_mappings,
+                        pricing_profile,
+                    )
+                )
+            return estimates
+        stored = self._context.repository.source_capacity_results(identity)
+        # Recompute live when toggling or editing org pricing so built-in catalogs reflect
+        # the current Azure Retail vs. org discount configuration immediately.
+        if stored and any(
+            source_capacity_pricing_stale(item, pricing_profile) for item in stored
+        ):
+            try:
+                snapshot = self._reader.snapshot(run.snapshot_id, verify_files=False)
+                recomputed: list[TargetCapacityResult] = []
+                for item in snapshot.workflows:
+                    adapter = registry.get(item.adapter_id)
+                    if not isinstance(adapter, SourceCapacityAdapter):
+                        continue
+                    recomputed.append(
+                        estimate_source_capacity(
+                            adapter,
+                            self._parse_item(item),
+                            pricing_profile,
+                        )
+                    )
+                if recomputed:
+                    return recomputed
+            except (KeyError, OSError, ValueError):
+                pass
+        return stored
 
     def estimate_for_run(
         self,

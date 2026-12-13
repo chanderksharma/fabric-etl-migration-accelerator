@@ -7,6 +7,7 @@ import io
 import math
 import re
 from collections.abc import Iterable, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -26,8 +27,9 @@ from etl_migration_core.contracts.ir import (
 from etl_migration_core.contracts.spi import PricingDiscountProfile
 from etl_migration_core.pricing import AZURE_RETAIL_PRICING_PROFILE
 from etl_migration_core.sources.alteryx.graph import GraphNode, WorkflowGraph, parse_graph
+from etl_target_fabric.capacity.catalog import FABRIC_SKU_CATALOG, PricingFreshness
 
-CAPACITY_MODEL_VERSION = "3.3.0"
+CAPACITY_MODEL_VERSION = "3.4.0"
 DEFAULT_REFRESH_INTERVAL_MINUTES = 1440
 DEFAULT_SOURCE_ROWS_PER_RUN = 1000
 DEFAULT_SPARK_VCORES = 8
@@ -41,114 +43,23 @@ SUPPORTED_PLATFORMS = frozenset(
         SourcePlatform.INFORMATICA_IDMC,
     }
 )
-SKU_TIERS = (2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192)
-PRICED_SKU_TIERS = SKU_TIERS[:11]
+# Ladder, burst parameters and weights come from data/fabric-sku-catalog.json; the
+# module-level names below are kept as compatibility aliases.
+SKU_TIERS = FABRIC_SKU_CATALOG.sku_tiers
+PRICED_SKU_TIERS = FABRIC_SKU_CATALOG.priced_sku_tiers
 # Public West Europe Azure Retail list monthly Fabric capacity prices (F2-F2048).
 AZURE_RETAIL_CAPACITY_PRICES: dict[str, tuple[float, float]] = (
     AZURE_RETAIL_PRICING_PROFILE.fabric_sku_monthly_prices(PRICED_SKU_TIERS)
 )
-COUNT_KEYS = (
-    "source",
-    "folder",
-    "dest",
-    "report",
-    "select",
-    "clean",
-    "filter",
-    "calc",
-    "merge",
-    "merge3",
-    "find",
-    "append",
-    "group",
-    "sort",
-    "unique",
-    "sample",
-    "pivot",
-    "unpivot",
-    "arrange",
-    "macro",
-    "spatial",
-    "predictive",
-    "api",
-    "database",
-    "other",
-)
-WEIGHTS = dict(
-    zip(
-        COUNT_KEYS,
-        (
-            0.90,
-            0.90,
-            0.07,
-            0.07,
-            0.04,
-            0.04,
-            0.04,
-            0.05,
-            0.85,
-            0.85,
-            0.21,
-            0.08,
-            0.05,
-            0.05,
-            0.10,
-            0.18,
-            0.08,
-            0.14,
-            0.14,
-            0.45,
-            0.89,
-            1.06,
-            0.53,
-            0.07,
-            0.06,
-        ),
-        strict=True,
-    )
-)
-INFORMATICA_COUNT_KEYS = (
-    "source",
-    "folder",
-    "dest",
-    "filter",
-    "calc",
-    "merge",
-    "merge3",
-    "lookup",
-    "group",
-    "sort",
-    "reshape",
-    "update",
-    "code",
-    "api",
-    "database",
-    "other",
-)
-INFORMATICA_WEIGHTS = dict(
-    zip(
-        INFORMATICA_COUNT_KEYS,
-        (
-            0.90,
-            0.90,
-            0.07,
-            0.04,
-            0.05,
-            0.85,
-            0.85,
-            0.65,
-            0.10,
-            0.08,
-            0.12,
-            0.35,
-            0.85,
-            0.53,
-            0.07,
-            0.06,
-        ),
-        strict=True,
-    )
-)
+WEIGHTS = FABRIC_SKU_CATALOG.alteryx_weights
+COUNT_KEYS = tuple(WEIGHTS)
+INFORMATICA_WEIGHTS = FABRIC_SKU_CATALOG.informatica_weights
+INFORMATICA_COUNT_KEYS = tuple(INFORMATICA_WEIGHTS)
+NO_DEMAND_SKU_LABEL = FABRIC_SKU_CATALOG.no_demand_label
+OVERFLOW_SKU_LABEL = FABRIC_SKU_CATALOG.overflow_label
+_SPARK_BURST = FABRIC_SKU_CATALOG.spark_burst
+_DATAFLOW_BURST_FACTOR = FABRIC_SKU_CATALOG.dataflow_engine_burst_factor
+_DATAFLOW_PARALLEL_FLOORS = FABRIC_SKU_CATALOG.dataflow_parallel_floors
 
 
 class CapacityStaticProfile(BaseModel):
@@ -847,6 +758,26 @@ def estimate_capacity(
     )
 
 
+def capacity_pricing_freshness(
+    pricing_profile: PricingDiscountProfile | None = None,
+    *,
+    now: datetime | None = None,
+) -> PricingFreshness | None:
+    """Age of the catalog reference prices behind ``pricing_profile``.
+
+    Returns ``None`` when the profile's Fabric CU rates are not the catalog's reference
+    list rates (for example an organization rate card), because their capture date is unknown.
+    """
+    active = AZURE_RETAIL_PRICING_PROFILE if pricing_profile is None else pricing_profile
+    reference = FABRIC_SKU_CATALOG.reference_prices
+    if (active.fabric_payg_cu_month_usd, active.fabric_1y_cu_month_usd) != (
+        reference.payg_cu_month_usd,
+        reference.one_year_ri_cu_month_usd,
+    ):
+        return None
+    return FABRIC_SKU_CATALOG.pricing_freshness(now=now)
+
+
 def capacity_csv(estimate: CapacityPortfolioEstimate) -> str:
     """Export workflow contribution and input status without spreadsheet formulas."""
     output = io.StringIO()
@@ -1094,12 +1025,9 @@ def _spark_burst_cu(total_vcores: float) -> float:
     """Convert concurrent capacity-billed Spark vCores into base CUs using Fabric burst limits.
 
     F2 allows 20 burst vCores (5x base); F4 and above allow 3x base vCores (6 vCores per CU).
+    Parameters: ``spark`` in the SKU catalog (ADR-003 single burst rule).
     """
-    if total_vcores <= 0:
-        return 0.0
-    if total_vcores <= 20:
-        return total_vcores / 10.0
-    return total_vcores / 6.0
+    return _SPARK_BURST.burst_base_cu(total_vcores)
 
 
 def _dataflow_burst_cu(
@@ -1110,17 +1038,18 @@ def _dataflow_burst_cu(
 
     Applies Fabric's 12x engine burst scale factor and official parallel task caps
     (96 for F2-F32, 384 for F64-F256, 1,536 for F512+).
+    Parameters: ``dataflow_gen2`` in the SKU catalog.
     """
     if concurrent_dataflows <= 0 or not sorted_df_cu_rates:
         return 0.0
     instantaneous_cu = sum(sorted_df_cu_rates[:concurrent_dataflows])
-    burst_cu = instantaneous_cu / 12.0
-    if concurrent_dataflows <= 96:
-        parallel_floor = 0.0
-    elif concurrent_dataflows <= 384:
-        parallel_floor = 64.0
-    else:
-        parallel_floor = 512.0
+    burst_cu = instantaneous_cu / _DATAFLOW_BURST_FACTOR
+    parallel_floor = next(
+        floor.floor_cu
+        for floor in _DATAFLOW_PARALLEL_FLOORS
+        if floor.max_concurrent_dataflows is None
+        or concurrent_dataflows <= floor.max_concurrent_dataflows
+    )
     return max(burst_cu, parallel_floor)
 
 
@@ -1142,11 +1071,11 @@ def _scenario(
 
 def _sku(required_cu: float) -> str:
     if required_cu <= 0:
-        return "No demand"
+        return NO_DEMAND_SKU_LABEL
     for tier in SKU_TIERS:
         if required_cu <= tier:
             return f"F{tier}"
-    return "Multiple capacities (>F8192)"
+    return OVERFLOW_SKU_LABEL
 
 
 def _classify_node(node: GraphNode) -> str:
