@@ -19,10 +19,6 @@ def register_readiness_check(name: str, check: ReadinessCheck) -> None:
     readiness_checks[name] = check
 
 
-def unregister_readiness_check(name: str) -> None:
-    readiness_checks.pop(name, None)
-
-
 def failed_readiness_checks() -> list[str]:
     """Run every registered check; return the names that failed, logging why."""
     failed: list[str] = []

@@ -291,6 +291,7 @@ def test_build_fema_bundle_creates_clean_manifest(tmp_path: Path) -> None:
         assert "scripts/fabric_rest.py" in files
         assert "scripts/New-PowerBIDesktopProject.ps1" in files
         assert "scripts/generate-powerbi-report.mjs" in files
+        assert "scripts/payload-common.mjs" in files
         assert "notebooks/Deploy_FEMA.ipynb" in files
         assert "notebooks/fabric-portfolio-assessment.ipynb" in files
         assert "notebooks/fabric-alteryx-assessment.ipynb" in files

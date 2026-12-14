@@ -62,10 +62,6 @@ class WorkerLoop:
         self._stopping = False
         self.in_flight: dict[str, tuple[ClaimedWork, Future[None]]] = {}
 
-    @property
-    def stopping(self) -> bool:
-        return self._stopping
-
     def stop(self) -> None:
         """Stop claiming; call on the event loop's thread."""
         self._stopping = True

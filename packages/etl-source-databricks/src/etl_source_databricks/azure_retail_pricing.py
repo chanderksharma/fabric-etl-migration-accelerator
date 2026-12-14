@@ -13,7 +13,7 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date
 from functools import lru_cache
 from importlib.resources import files
 from types import MappingProxyType
@@ -23,11 +23,15 @@ from pydantic import JsonValue
 
 from etl_migration_core.contracts.spi import PricingDiscountProfile
 from etl_migration_core.pricing import AZURE_RETAIL_PRICING_PROFILE
+from etl_target_fabric.capacity.catalog import (
+    PRICING_MAX_AGE_DAYS,
+    PricingFreshness,
+    pricing_freshness,
+)
 
 HOURS_PER_MONTH = 730.0
 HOURS_PER_YEAR = 8760.0
 HOURS_PER_THREE_YEARS = 26280.0
-PRICING_MAX_AGE_DAYS = 30
 DEFAULT_PRICING_REGION = "westeurope"
 SNAPSHOT_SCHEMA_VERSION = 1
 VM_RATE_COLUMNS = ("vcores", "payg_list_hour", "one_year_list_term", "three_year_list_term")
@@ -67,39 +71,6 @@ class AzureRetailPriceSnapshot:
     def pricing_snapshot_serial(self) -> int:
         """Excel serial date of ``captured_at`` (the legacy ``pricing_snapshot_serial``)."""
         return (self.captured_at - _EXCEL_EPOCH).days
-
-
-@dataclass(frozen=True, slots=True)
-class PricingFreshness:
-    """Age of a dated pricing snapshot relative to an injected clock."""
-
-    captured_at: date
-    age_days: int
-    max_age_days: int
-    warning: str | None
-
-
-def pricing_freshness(
-    captured_at: date,
-    *,
-    now: datetime | None = None,
-    max_age_days: int = PRICING_MAX_AGE_DAYS,
-) -> PricingFreshness:
-    """Compute pricing data age in whole days and a warning once it exceeds ``max_age_days``."""
-    today = (now or datetime.now(UTC)).astimezone(UTC).date()
-    age_days = max(0, (today - captured_at).days)
-    warning = (
-        f"Pricing data captured {captured_at.isoformat()} is {age_days} days old "
-        f"(older than {max_age_days} days); refresh it before quoting costs."
-        if age_days > max_age_days
-        else None
-    )
-    return PricingFreshness(
-        captured_at=captured_at,
-        age_days=age_days,
-        max_age_days=max_age_days,
-        warning=warning,
-    )
 
 
 def available_snapshots(region: str = DEFAULT_PRICING_REGION) -> tuple[str, ...]:

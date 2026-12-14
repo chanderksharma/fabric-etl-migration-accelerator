@@ -3,8 +3,8 @@
 ``tests/fixtures/expression-corpus/*.json`` holds expressions from the sample workflows,
 the test fixtures, literal and generated expressions from the test suites, and special
 cases for every branch of the original regex translation ladders. Each entry records the
-output of those ladders for Dataflow (Power Query M) and Notebook (PySpark). The shared
-expression grammar must reproduce every entry byte for byte.
+output for Dataflow (Power Query M) and Notebook (PySpark), including intentional
+PowerCenter condition corrections. The compiler must reproduce each entry byte for byte.
 """
 
 from __future__ import annotations

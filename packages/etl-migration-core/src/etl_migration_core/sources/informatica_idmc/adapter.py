@@ -81,7 +81,7 @@ class IdmcSourceAdapter:
             for entry in _object_list(manifest.get("assets")):
                 asset_path = str(entry.get("path", "")).strip("/")
                 metadata = reader.json(f"{asset_path}/metadata.json")
-                asset_data = reader.optional_json(f"{asset_path}/asset.json")
+                asset_data = _optional_json(reader, f"{asset_path}/asset.json")
                 assets.append(
                     _asset(
                         metadata,
@@ -103,10 +103,14 @@ class IdmcSourceAdapter:
 
 class _Reader(Protocol):
     def json(self, name: str) -> dict[str, JsonValue]:
-        """Read one required JSON object."""
+        """Read one required JSON object; raise ``KeyError`` when it is absent."""
 
-    def optional_json(self, name: str) -> dict[str, JsonValue]:
-        """Read one optional JSON object."""
+
+def _optional_json(reader: _Reader, name: str) -> dict[str, JsonValue]:
+    try:
+        return reader.json(name)
+    except KeyError:
+        return {}
 
 
 class _DirectoryReader:
@@ -123,12 +127,6 @@ class _DirectoryReader:
         if not isinstance(value, dict):
             raise ValueError("IDMC JSON asset must be an object")
         return value
-
-    def optional_json(self, name: str) -> dict[str, JsonValue]:
-        try:
-            return self.json(name)
-        except KeyError:
-            return {}
 
 
 class _ZipReader:
@@ -153,12 +151,6 @@ class _ZipReader:
         if not isinstance(value, dict):
             raise ValueError("IDMC JSON asset must be an object")
         return value
-
-    def optional_json(self, name: str) -> dict[str, JsonValue]:
-        try:
-            return self.json(name)
-        except KeyError:
-            return {}
 
 
 def _validated_names(path: Path, entries: list[zipfile.ZipInfo]) -> set[str]:

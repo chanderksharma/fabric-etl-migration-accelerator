@@ -56,6 +56,7 @@ const copies = [
   ["scripts/fabric_rest.py", "scripts/fabric_rest.py"],
   ["scripts/New-PowerBIDesktopProject.ps1", "scripts/New-PowerBIDesktopProject.ps1"],
   ["scripts/fabric-environment.yml", "scripts/fabric-environment.yml"],
+  ["scripts/payload-common.mjs", "scripts/payload-common.mjs"],
   ["scripts/build-notebook-payload.mjs", "scripts/build-notebook-payload.mjs"],
   ["scripts/build-powerbi-semantic-model-payload.mjs", "scripts/build-powerbi-semantic-model-payload.mjs"],
   ["scripts/build-powerbi-report-payload.mjs", "scripts/build-powerbi-report-payload.mjs"],

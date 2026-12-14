@@ -534,12 +534,16 @@ def _decode_raw_cell(
 def _stream_xml_member(
     workbook: zipfile.ZipFile,
     member_name: str,
-    configure: Callable[[Any], None],
+    start_element: Callable[[str, dict[str, str]], None],
+    end_element: Callable[[str], None],
+    character_data: Callable[[str], None],
 ) -> None:
     if workbook.getinfo(member_name).file_size > MAX_STREAMED_XML_BYTES:
         raise ValueError(f"Workbook member {member_name} exceeds the parser limit")
     parser = _create_defused_expat()
-    configure(parser)
+    parser.StartElementHandler = start_element
+    parser.EndElementHandler = end_element
+    parser.CharacterDataHandler = character_data
     bytes_read = 0
     try:
         with workbook.open(member_name) as stream:
@@ -623,12 +627,7 @@ def _read_header_row(
         if capture:
             chunks.append(data)
 
-    def configure(parser: Any) -> None:
-        parser.StartElementHandler = start_el
-        parser.EndElementHandler = end_el
-        parser.CharacterDataHandler = char_data
-
-    _stream_xml_member(workbook, sheet_path, configure)
+    _stream_xml_member(workbook, sheet_path, start_el, end_el, char_data)
     return header
 
 
@@ -780,12 +779,7 @@ def _parse_inventory_rows(
         if capture:
             chunks.append(data)
 
-    def configure(parser: Any) -> None:
-        parser.StartElementHandler = start_el
-        parser.EndElementHandler = end_el
-        parser.CharacterDataHandler = char_data
-
-    _stream_xml_member(workbook, sheet_path, configure)
+    _stream_xml_member(workbook, sheet_path, start_el, end_el, char_data)
     if is_header:
         raise ValueError("Databricks inventory sheet is empty")
 
@@ -1182,13 +1176,8 @@ def _read_run_settings_from_workbook(
         if capture:
             chunks.append(data)
 
-    def configure(parser: Any) -> None:
-        parser.StartElementHandler = start_el
-        parser.EndElementHandler = end_el
-        parser.CharacterDataHandler = char_data
-
     try:
-        _stream_xml_member(workbook, sheet_path, configure)
+        _stream_xml_member(workbook, sheet_path, start_el, end_el, char_data)
     except ValueError:
         return []
     return entries
@@ -1267,12 +1256,7 @@ def _shared_strings(workbook: zipfile.ZipFile) -> list[str]:
         if in_t:
             chunks.append(data)
 
-    def configure(parser: Any) -> None:
-        parser.StartElementHandler = start_el
-        parser.EndElementHandler = end_el
-        parser.CharacterDataHandler = char_data
-
-    _stream_xml_member(workbook, "xl/sharedStrings.xml", configure)
+    _stream_xml_member(workbook, "xl/sharedStrings.xml", start_el, end_el, char_data)
     return strings
 
 

@@ -76,10 +76,6 @@ class Principal:
     def is_admin(self) -> bool:
         return self.has_role("admin")
 
-    @property
-    def authenticated(self) -> bool:
-        return self.auth_method != "anonymous"
-
     def run_scope(self) -> RunScope | None:
         """The ownership filter for this caller, or ``None`` when runs are not filtered."""
         if self.auth_method not in _ENFORCED_METHODS:

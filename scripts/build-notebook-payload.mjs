@@ -1,6 +1,13 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import {
+  assertGuid,
+  parseOptions,
+  requireOut,
+  writePayload,
+} from "./payload-common.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultSource = path.join(
@@ -8,10 +15,19 @@ const defaultSource = path.join(
   "notebooks",
   "fabric-portfolio-assessment.ipynb",
 );
-const guidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const options = parseOptions(process.argv.slice(2));
+const options = parseOptions(process.argv.slice(2), {
+  flags: { "--force": "force" },
+  values: {
+    "--workspace-id": "workspaceId",
+    "--lakehouse-id": "lakehouseId",
+    "--lakehouse-name": "lakehouseName",
+    "--environment-id": "environmentId",
+    "--display-name": "displayName",
+    "--source": "source",
+    "--out": "out",
+  },
+});
 assertGuid("workspace ID", options.workspaceId);
 assertGuid("Lakehouse ID", options.lakehouseId);
 if (!options.lakehouseName) {
@@ -20,9 +36,7 @@ if (!options.lakehouseName) {
 if (options.environmentId !== undefined) {
   assertGuid("environment ID", options.environmentId);
 }
-if (!options.out) {
-  throw new Error("Provide --out <path> for the generated deployment payload.");
-}
+requireOut(options.out);
 
 const notebookPath = options.source ? path.resolve(options.source) : defaultSource;
 const notebook = JSON.parse(await readFile(notebookPath, "utf8"));
@@ -84,48 +98,5 @@ const payload = {
   },
 };
 
-await writeFile(path.resolve(options.out), `${JSON.stringify(payload, null, 2)}\n`, {
-  encoding: "utf8",
-  flag: options.force ? "w" : "wx",
-});
+await writePayload(options.out, payload, options.force);
 console.log(`Created notebook payload '${displayName}' with Lakehouse binding.`);
-
-function parseOptions(args) {
-  const result = { force: false };
-  for (let index = 0; index < args.length; index += 1) {
-    const name = args[index];
-    if (name === "--force") {
-      result.force = true;
-      continue;
-    }
-    const value = args[index + 1];
-    if (!name?.startsWith("--") || value === undefined) {
-      throw new Error(`Invalid argument sequence near ${name ?? "<end>"}`);
-    }
-    index += 1;
-    if (name === "--workspace-id") {
-      result.workspaceId = value;
-    } else if (name === "--lakehouse-id") {
-      result.lakehouseId = value;
-    } else if (name === "--lakehouse-name") {
-      result.lakehouseName = value;
-    } else if (name === "--environment-id") {
-      result.environmentId = value;
-    } else if (name === "--display-name") {
-      result.displayName = value;
-    } else if (name === "--source") {
-      result.source = value;
-    } else if (name === "--out") {
-      result.out = value;
-    } else {
-      throw new Error(`Unsupported option: ${name}`);
-    }
-  }
-  return result;
-}
-
-function assertGuid(label, value) {
-  if (!guidPattern.test(value ?? "")) {
-    throw new Error(`Provide a valid ${label}.`);
-  }
-}

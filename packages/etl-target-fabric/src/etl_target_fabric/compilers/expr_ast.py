@@ -295,6 +295,36 @@ def _tokenize(text: str, dialect: Dialect) -> list[_Token]:
     return tokens
 
 
+def split_powercenter_conjunction(text: str) -> list[str]:
+    """Return operands of a top-level AND chain, or no split for other expressions."""
+    try:
+        tokens = _tokenize(text, POWERCENTER)
+    except ExpressionParseError:
+        return []
+
+    depth = 0
+    start = 0
+    operands: list[str] = []
+    for token in tokens:
+        if token.kind == "LPAREN":
+            depth += 1
+        elif token.kind == "RPAREN":
+            depth -= 1
+            if depth < 0:
+                return []
+        elif depth == 0 and token.kind == "IDENT":
+            keyword = token.value.upper()
+            if keyword == "OR":
+                return []
+            if keyword == "AND" and 0 < token.start < token.end < len(text):
+                operands.append(text[start:token.start].strip())
+                start = token.end
+    if depth != 0 or not operands:
+        return []
+    operands.append(text[start:].strip())
+    return operands
+
+
 # --------------------------------------------------------------------------- parser
 
 

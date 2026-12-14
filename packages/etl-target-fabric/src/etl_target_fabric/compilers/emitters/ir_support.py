@@ -16,7 +16,11 @@ from etl_target_fabric.compilers.codegen_common import (
     split_top_level_arguments,
     unique_numbered_name,
 )
-from etl_target_fabric.compilers.expr_ast import POWERCENTER, translate_expression_ast
+from etl_target_fabric.compilers.expr_ast import (
+    POWERCENTER,
+    split_powercenter_conjunction,
+    translate_expression_ast,
+)
 from etl_target_fabric.compilers.expr_dialects import (
     NO_MATCH,
     powercenter_trimmed_field,
@@ -215,16 +219,17 @@ def translate_powercenter_condition(
     target: TranslationTarget,
 ) -> str | None:
     value = expression.strip()
-    parts = re.split(r"(?i)\s+AND\s+", value)
-    if len(parts) > 1:
-        translated = [
-            translate_powercenter_condition(part, target) for part in parts
-        ]
+    parts = split_powercenter_conjunction(value)
+    if parts:
+        translated = [_translate_powercenter_predicate(part, target) for part in parts]
         if any(part is None for part in translated):
             return None
         operator = " and " if target == "dataflow" else " & "
         return operator.join(f"({part})" for part in translated if part is not None)
+    return _translate_powercenter_predicate(value, target)
 
+
+def _translate_powercenter_predicate(value: str, target: TranslationTarget) -> str | None:
     shaped = translate_powercenter_condition_shape(value, target)
     if shaped is not NO_MATCH:
         return shaped

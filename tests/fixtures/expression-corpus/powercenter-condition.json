@@ -1,6 +1,6 @@
 {
  "dialect": "powercenter_condition",
- "description": "Expressions and the Fabric translation recorded from the pre-WS1d regex ladder (dataflow = Power Query M, notebook = PySpark). tests/test_expression_corpus.py asserts the current translation matches.",
+ "description": "PowerCenter condition translations (dataflow = Power Query M, notebook = PySpark), including intentional fixes for Boolean precedence, grouping, and quoted literals.",
  "entries": [
   {
    "expression": "",
@@ -76,12 +76,23 @@
   {
    "expression": "(a = 1 AND b = 2)",
    "sources": [
-    "special-case:and_split"
+    "regression:grouped_conjunction"
+   ],
+   "ladder_branch": "ast_fallback",
+   "expected": {
+    "dataflow": "((Record.Field(_, \"a\") = 1) and (Record.Field(_, \"b\") = 2))",
+    "notebook": "((((F.col(\"a\")) == (F.lit(1)))) & (((F.col(\"b\")) == (F.lit(2)))))"
+   }
+  },
+  {
+   "expression": "(a = 1 OR b = 2) AND c = 3",
+   "sources": [
+    "regression:explicit_boolean_grouping"
    ],
    "ladder_branch": "and_split",
    "expected": {
-    "dataflow": null,
-    "notebook": null
+    "dataflow": "(((Record.Field(_, \"a\") = 1) or (Record.Field(_, \"b\") = 2))) and (Record.Field(_, \"c\") = 3)",
+    "notebook": "(((((F.col(\"a\")) == (F.lit(1)))) | (((F.col(\"b\")) == (F.lit(2)))))) & (F.col(\"c\") == F.lit(3))"
    }
   },
   {
@@ -638,12 +649,23 @@
   {
    "expression": "a = 'x AND y'",
    "sources": [
-    "special-case:and_split"
+    "regression:quoted_boolean_keyword"
+   ],
+   "ladder_branch": "comparison",
+   "expected": {
+    "dataflow": "Record.Field(_, \"a\") = \"x AND y\"",
+    "notebook": "F.col(\"a\") == F.lit(\"x AND y\")"
+   }
+  },
+  {
+   "expression": "a = 'x AND y' AND b = 'z OR w'",
+   "sources": [
+    "regression:quoted_keywords_in_conjunction"
    ],
    "ladder_branch": "and_split",
    "expected": {
-    "dataflow": null,
-    "notebook": null
+    "dataflow": "(Record.Field(_, \"a\") = \"x AND y\") and (Record.Field(_, \"b\") = \"z OR w\")",
+    "notebook": "(F.col(\"a\") == F.lit(\"x AND y\")) & (F.col(\"b\") == F.lit(\"z OR w\"))"
    }
   },
   {
@@ -704,12 +726,12 @@
   {
    "expression": "a = 1 OR b = 2 AND c = 3",
    "sources": [
-    "special-case:and_split"
+    "regression:and_binds_tighter_than_or"
    ],
-   "ladder_branch": "and_split",
+   "ladder_branch": "ast_fallback",
    "expected": {
-    "dataflow": "(((Record.Field(_, \"a\") = 1) or (Record.Field(_, \"b\") = 2))) and (Record.Field(_, \"c\") = 3)",
-    "notebook": "(((((F.col(\"a\")) == (F.lit(1)))) | (((F.col(\"b\")) == (F.lit(2)))))) & (F.col(\"c\") == F.lit(3))"
+    "dataflow": "((Record.Field(_, \"a\") = 1) or ((Record.Field(_, \"b\") = 2) and (Record.Field(_, \"c\") = 3)))",
+    "notebook": "((((F.col(\"a\")) == (F.lit(1)))) | (((((F.col(\"b\")) == (F.lit(2)))) & (((F.col(\"c\")) == (F.lit(3)))))))"
    }
   },
   {
