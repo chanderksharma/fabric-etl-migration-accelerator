@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling", "tomlkit==0.15.2"]
+requires = ["hatchling", "tomlkit==0.15.3"]
 build-backend = "hatchling.build"
 
 [project]
@@ -13,7 +13,7 @@ dependencies = [
   "etl-portfolio-assessment>=1.0.0,<2",
   "etl-source-databricks>=1.0.0,<2",
   "etl-target-fabric>=1.0.0,<2",
-  "fastapi==0.165.0",
+  "fastapi==0.168.3",
   "jinja2>=3.1,<4",
   "msal>=1.31,<2",
   "pyjwt[crypto]>=2.10,<3",
@@ -29,7 +29,7 @@ dev = [
   "httpx>=0.28,<1",
   "hypothesis>=6.100,<7",
   "import-linter>=2.1,<3",
-  "mypy>=1.18,<2",
+  "mypy>=1.18,<3",
   "pytest>=9.0.3,<10",
   "pytest-cov>=7,<8",
   "ruff>=0.14,<1",
