@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling", "tomlkit==0.15.2"]
+requires = ["hatchling", "tomlkit==0.15.3"]
 build-backend = "hatchling.build"
 
 [project]
